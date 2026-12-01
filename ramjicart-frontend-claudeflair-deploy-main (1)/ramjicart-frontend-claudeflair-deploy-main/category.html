@@ -45,6 +45,7 @@
     .size-picker{display:block;width:100%;max-width:220px;margin-top:8px;padding:9px;border:1px solid #dfe3e8;border-radius:9px;background:#fff;font-size:14px}
   </style>
     <script src="js/layout.js" defer></script>
+    <script src="js/analytics.js" defer></script>
 </head>
 <body>
   <header><a href="index.html">← Ramjicart</a></header>
@@ -55,6 +56,7 @@
     <section class="filters" aria-label="Filters"><input id="search" type="search" placeholder="Search shops and items in this category" aria-label="Search this category"><select id="sort"><option value="recommended">Sort: Recommended</option><option value="price">Price: Low to high</option><option value="rating">Rating: High to low</option></select><select id="veg"><option value="all">All items</option><option value="veg">Veg only</option></select><select id="open"><option value="all">Any availability</option><option value="open">Open now</option></select><select id="rating"><option value="all">Any rating</option><option value="4">Rating 4.0+</option></select></section>
     <p id="message" class="loading" aria-live="polite"><span class="skeleton"></span><span class="skeleton"></span></p><section id="shops"></section>
   </main>
+  <script src="js/product-detail.js" defer></script>
   <script src="js/category.js" defer></script>
 </body>
 </html>

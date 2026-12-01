@@ -13,7 +13,7 @@
                         <a href="contact.html">contact us</a>
                     </div>
                     <div class="account-menu">
-                        <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">📍 Location</button>
+                        <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">📍 Choose location</button>
                         <a href="login.html" id="accountLink">Sign in</a>
                         <section id="customerProfile" aria-label="Customer profile" hidden>
                             <h2>Your profile</h2>
@@ -66,7 +66,8 @@
     });
 
     const homepageLocationButton = document.getElementById("homepageLocationButton");
-    if (homepageLocationButton && !document.getElementById("shopsNearYou")) {
+    if (homepageLocationButton && !document.getElementById("shopsNearYou")
+            && !document.getElementById("restaurants")) {
         homepageLocationButton.hidden = true;
     }
 

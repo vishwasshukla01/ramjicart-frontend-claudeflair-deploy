@@ -7,6 +7,7 @@
     const originalFetch = window.fetch.bind(window);
     const apiBase = String(API_BASE || "").replace(/\/+$/, "");
     const menuCachePrefix = "ramjicart:menu:";
+    const CUSTOMER_LOCATION_KEY = "ramjicart:customer-location";
     let refreshPromise = null;
 
     if (!apiBase) {
@@ -16,6 +17,140 @@
     function apiPath(input) {
         const url = new URL(input instanceof Request ? input.url : input, window.location.href);
         return url.pathname.startsWith("/api/") ? url.pathname + url.search : null;
+    }
+
+    function savedCustomerLocation() {
+        const storages = [];
+        let local = null;
+        let session = null;
+        try {
+            local = localStorage;
+        } catch (error) {
+            console.warn("Local storage is unavailable for customer location.", error);
+        }
+        try {
+            session = sessionStorage;
+        } catch (error) {
+            console.warn("Session storage is unavailable for customer location.", error);
+        }
+        const candidates = [
+            [local, CUSTOMER_LOCATION_KEY],
+            [local, "restaurantSearchLocation"],
+            [session, CUSTOMER_LOCATION_KEY],
+            [session, "restaurantSearchLocation"]
+        ];
+        for (const [storage, key] of candidates) {
+            if (!storage) continue;
+            try {
+                const raw = storage.getItem(key);
+                if (!raw) continue;
+                const location = JSON.parse(raw);
+                if (location && typeof location === "object") return location;
+            } catch (error) {
+                console.warn("Saved customer location could not be read.", error);
+            }
+        }
+        return null;
+    }
+
+    function withCustomerLocation(path) {
+        const url = new URL(path, window.location.origin);
+        if (!/^\/api\/customer\/(?:foods(?:\/popular)?|restaurants)$/.test(url.pathname)) {
+            return path;
+        }
+        const isFoodList = /^\/api\/customer\/foods(?:\/popular)?$/.test(url.pathname);
+        const restaurantId = url.searchParams.get("restaurantId");
+        if ((!isFoodList || !restaurantId) && !url.searchParams.has("v")) {
+            url.searchParams.set("v", "2");
+        }
+        if (isFoodList && restaurantId) return url.pathname + url.search;
+        const location = savedCustomerLocation();
+        if (!location) return url.pathname + url.search;
+        ["latitude", "longitude", "city", "pincode"].forEach(function (key) {
+            const value = key === "latitude"
+                ? (location.latitude !== undefined ? location.latitude : location.lat)
+                : key === "longitude"
+                    ? (location.longitude !== undefined ? location.longitude : location.lng)
+                    : location[key];
+            if (value !== undefined && value !== null && String(value).trim()
+                    && !url.searchParams.has(key)) {
+                url.searchParams.set(key, String(value).trim());
+            }
+        });
+        return url.pathname + url.search;
+    }
+
+    function saveCustomerLocation(location) {
+        const source = location && typeof location === "object" ? location : {};
+        const rawLatitude = source.latitude !== undefined ? source.latitude : source.lat;
+        const rawLongitude = source.longitude !== undefined ? source.longitude : source.lng;
+        let latitude = Number(rawLatitude);
+        let longitude = Number(rawLongitude);
+        const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude)
+            && rawLatitude !== null && rawLatitude !== undefined && rawLatitude !== ""
+            && rawLongitude !== null && rawLongitude !== undefined && rawLongitude !== "";
+        if (hasCoordinates) {
+            const previous = savedCustomerLocation();
+            const previousRawLatitude = previous && (
+                previous.latitude !== undefined ? previous.latitude : previous.lat
+            );
+            const previousRawLongitude = previous && (
+                previous.longitude !== undefined ? previous.longitude : previous.lng
+            );
+            const previousLatitude = Number(previousRawLatitude);
+            const previousLongitude = Number(previousRawLongitude);
+            if (previousRawLatitude !== null && previousRawLatitude !== undefined
+                    && previousRawLatitude !== "" && previousRawLongitude !== null
+                    && previousRawLongitude !== undefined && previousRawLongitude !== ""
+                    && Number.isFinite(previousLatitude) && Number.isFinite(previousLongitude)) {
+                const radians = Math.PI / 180;
+                const deltaLatitude = (latitude - previousLatitude) * radians;
+                const deltaLongitude = (longitude - previousLongitude) * radians;
+                const haversine = Math.sin(deltaLatitude / 2) ** 2
+                    + Math.cos(previousLatitude * radians) * Math.cos(latitude * radians)
+                    * Math.sin(deltaLongitude / 2) ** 2;
+                const distanceKm = 6371 * 2 * Math.atan2(
+                    Math.sqrt(haversine),
+                    Math.sqrt(1 - haversine)
+                );
+                if (distanceKm <= 0.3) {
+                    latitude = previousLatitude;
+                    longitude = previousLongitude;
+                }
+            }
+            latitude = Number(latitude.toFixed(4));
+            longitude = Number(longitude.toFixed(4));
+        } else {
+            latitude = null;
+            longitude = null;
+        }
+        const normalized = {
+            lat: latitude,
+            lng: longitude,
+            latitude: latitude,
+            longitude: longitude,
+            label: String(source.label || source.city || source.pincode || "Current location").trim(),
+            pincode: String(source.pincode || "").trim(),
+            city: String(source.city || "").trim(),
+            savedAt: new Date().toISOString()
+        };
+        const serialized = JSON.stringify(normalized);
+        let saved = false;
+        try {
+            localStorage.setItem(CUSTOMER_LOCATION_KEY, serialized);
+            saved = true;
+        } catch (error) {
+            console.warn("Customer location could not be saved to local storage.", error);
+        }
+        try {
+            sessionStorage.setItem(CUSTOMER_LOCATION_KEY, serialized);
+            sessionStorage.setItem("restaurantSearchLocation", serialized);
+            saved = true;
+        } catch (error) {
+            console.warn("Customer location could not be saved to session storage.", error);
+        }
+        if (!saved) throw new Error("Location could not be saved in this browser.");
+        return normalized;
     }
 
     function requiresAuth(path) {
@@ -90,13 +225,14 @@
         });
         if (food) return food;
 
-        const response = await window.fetch("/api/customer/foods");
+        const response = await window.fetch(
+            "/api/customer/foods/" + encodeURIComponent(foodId)
+        );
         if (!response.ok) throw new Error("Item details could not be loaded. Please reload the menu.");
-        const foods = await response.json();
-        food = foods.find(function (item) {
-            return String(item.id) === String(foodId);
-        });
-        if (!food) throw new Error("This item is no longer available.");
+        food = await response.json();
+        if (!food || String(food.id) !== String(foodId)) {
+            throw new Error("This item is no longer available.");
+        }
         return food;
     }
 
@@ -263,8 +399,9 @@
     }
 
     async function apiFetch(input, init) {
-        const path = apiPath(input);
-        if (!path) return originalFetch(input, init);
+        const originalPath = apiPath(input);
+        if (!originalPath) return originalFetch(input, init);
+        const path = withCustomerLocation(originalPath);
         if (path === "/api/customer/cart" || path.startsWith("/api/customer/cart/")) {
             try {
                 return await localCart(path, init);
@@ -313,7 +450,11 @@
             localStorage.removeItem(ACCESS_TOKEN_KEY);
             localStorage.removeItem(REFRESH_TOKEN_KEY);
         }
-        if (response.ok && (path.endsWith("auth/login") || path.endsWith("auth/refresh"))) {
+        if (response.ok && (
+            path.endsWith("auth/login")
+            || path.endsWith("auth/register")
+            || path.endsWith("auth/refresh")
+        )) {
             const tokens = await response.clone().json().catch(function () { return null; });
             if (tokens && tokens.accessToken && tokens.refreshToken) {
                 localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
@@ -356,6 +497,10 @@
     }
 
     window.fetch = apiFetch;
+    window.RamjicartLocation = Object.freeze({
+        get: savedCustomerLocation,
+        save: saveCustomerLocation
+    });
     window.RamjicartAPI = Object.freeze({
         fetch: apiFetch,
         download: download,

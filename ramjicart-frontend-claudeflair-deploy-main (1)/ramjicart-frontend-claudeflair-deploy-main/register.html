@@ -87,6 +87,68 @@
             text-align: left;
         }
 
+        #googleRegisterButton {
+            width: 100%;
+            min-height: 48px;
+            padding: 12px;
+            margin: 0 0 16px;
+            border: 1px solid #d5c9da;
+            border-radius: 12px;
+            background: #fff;
+            color: #321550;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #registerButton:disabled {
+            background: #b7b2ba;
+            box-shadow: none;
+            cursor: not-allowed;
+            opacity: .8;
+        }
+
+        #registerRequirement {
+            min-height: 20px;
+            margin: 8px 0 12px;
+            color: #655b6b;
+            font-size: 13px;
+        }
+
+        #existingAccountMessage {
+            margin: 14px 0;
+            padding: 12px;
+            border-radius: 10px;
+            background: #fff3e8;
+            color: #7d3515;
+        }
+
+        #registrationLock {
+            position: fixed;
+            z-index: 20;
+            inset: 0;
+            display: grid;
+            place-content: center;
+            gap: 12px;
+            background: rgba(31, 20, 39, .62);
+            color: #fff;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        #registrationLock[hidden] { display: none; }
+
+        .registration-spinner {
+            width: 38px;
+            height: 38px;
+            margin: auto;
+            border: 4px solid rgba(255,255,255,.5);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: registration-spin .7s linear infinite;
+        }
+
+        @keyframes registration-spin { to { transform: rotate(360deg); } }
+
         .form-group {
             margin-bottom: 17px;
         }
@@ -293,6 +355,7 @@
 
     <script src="js/auth-client.js" defer></script>
     <script src="js/layout.js" defer></script>
+    <script src="js/analytics.js" defer></script>
 </head>
 
 
@@ -343,7 +406,7 @@
 
                 <div class="form-group">
 
-                    <label for="mobile">
+                    <label for="email">
                         Email Address
                     </label>
 
@@ -353,7 +416,8 @@
                         name="email"
                         placeholder="Email Address"
                         required
-                        autocomplete="email">
+                        autocomplete="email"
+                        readonly>
 
                 </div>
 
@@ -412,8 +476,8 @@
 
                 </div>
 
-                <button type="button" id="googleRegisterButton" style="width:100%;padding:12px;margin-bottom:18px;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;cursor:pointer">
-                    Firstly verify your google account
+                <button type="button" id="googleRegisterButton">
+                    Verify with Google
                 </button>
 
                 <!-- Terms -->
@@ -452,7 +516,8 @@
 
                     <button
                         type="submit"
-                        id="registerButton">
+                        id="registerButton"
+                        disabled>
 
                         Registration
 
@@ -460,12 +525,13 @@
 
                 </div>
 
+                <p id="registerRequirement" role="status" aria-live="polite">Pehle Google verify karein.</p>
+                <p id="existingAccountMessage" hidden>
+                    Account already exists.
+                    <a href="login.html">Login with Google</a>
+                </p>
 
                 <p id="registerMessage"></p>
-
-                 <button type="button" id="googleRegisterButton" hidden style="width:100%;padding:12px;margin-bottom:18px;background:#fff;color:#222;border:1px solid #bbb;border-radius:8px;cursor:pointer">
-                    Continue with Google
-                </button>
 
 
             </form>
@@ -493,169 +559,209 @@
 
     </main>
 
+    <div id="registrationLock" hidden role="status" aria-live="assertive">
+        <span class="registration-spinner" aria-hidden="true"></span>
+        <span>Creating your account…</span>
+    </div>
 
 
     <script>
         document.addEventListener("DOMContentLoaded", function () {
-
-
-        const registrationForm =
-            document.getElementById("registrationForm");
-        let googleRegistrationIdentity = null;
-
-        document.getElementById("googleRegisterButton").addEventListener("click", async function() {
-            const button = this;
+            const registrationForm = document.getElementById("registrationForm");
+            const nameInput = document.getElementById("fullname");
+            const emailInput = document.getElementById("email");
+            const mobileInput = document.getElementById("mobile");
+            const termsInput = document.getElementById("terms");
+            const googleButton = document.getElementById("googleRegisterButton");
+            const registerButton = document.getElementById("registerButton");
+            const requirement = document.getElementById("registerRequirement");
             const message = document.getElementById("registerMessage");
-            button.disabled = true;
-            message.textContent = "Connecting your Google account...";
-            try {
-                googleRegistrationIdentity = await RamjicartAuth.startGoogleSignIn();
-                document.getElementById("email").value = googleRegistrationIdentity.email;
-                const nameInput = document.getElementById("fullname");
-                if (!nameInput.value.trim()) nameInput.value = googleRegistrationIdentity.displayName;
+            const existingAccountMessage = document.getElementById("existingAccountMessage");
+            const lockOverlay = document.getElementById("registrationLock");
+            let googleRegistrationIdentity = null;
+            let isSubmitting = false;
+
+            function validName() {
+                return nameInput.value.trim().length >= 3;
+            }
+
+            function validMobile() {
+                const digits = mobileInput.value.replace(/\D/g, "");
+                return (digits.length === 10 && /^[6-9]/.test(digits))
+                    || (digits.length === 12 && digits.indexOf("91") === 0
+                        && /^[6-9]/.test(digits.slice(2)));
+            }
+
+            function canRegister() {
+                return Boolean(googleRegistrationIdentity
+                    && googleRegistrationIdentity.email
+                    && emailInput.value.trim().toLowerCase()
+                        === googleRegistrationIdentity.email.trim().toLowerCase()
+                    && validName()
+                    && validMobile()
+                    && termsInput.checked
+                    && !isSubmitting);
+            }
+
+            function updateRequirements() {
+                registerButton.disabled = !canRegister();
+                if (!googleRegistrationIdentity) {
+                    requirement.textContent = "Pehle Google verify karein.";
+                } else if (!validName()) {
+                    requirement.textContent = "Naam kam se kam 3 characters ka enter karein.";
+                } else if (!validMobile()) {
+                    requirement.textContent = "Valid 10-digit Indian mobile number enter karein.";
+                } else if (!termsInput.checked) {
+                    requirement.textContent = "Terms aur Privacy Policy accept karein.";
+                } else {
+                    requirement.textContent = "Sab sahi. Account create karne ke liye ready.";
+                }
+            }
+
+            function applyGoogleIdentity(identity) {
+                googleRegistrationIdentity = identity;
+                emailInput.value = identity.email || "";
+                if (!nameInput.value.trim() && identity.displayName) {
+                    nameInput.value = identity.displayName;
+                }
                 ["password", "confirmPassword"].forEach(function(id) {
                     const input = document.getElementById(id);
                     input.required = false;
                     input.closest(".form-group").hidden = true;
                 });
-                message.textContent = "Google connected. Complete your name and phone number, then create the account.";
-            } catch (error) {
-                message.textContent = error.message || "Could not connect Google account.";
-            } finally {
-                button.disabled = false;
+                message.textContent = "Google verified. Naam, mobile aur terms confirm karein.";
+                message.style.color = "#17833d";
+                updateRequirements();
             }
-        });
 
+            function lockPage() {
+                isSubmitting = true;
+                const controls = Array.from(document.querySelectorAll(
+                    "input, button, select, textarea"
+                ));
+                const links = Array.from(document.querySelectorAll("a[href]"));
+                controls.forEach(function(control) {
+                    control.dataset.wasDisabled = String(control.disabled);
+                    control.disabled = true;
+                });
+                links.forEach(function(link) {
+                    link.dataset.wasTabindex = link.getAttribute("tabindex") || "";
+                    link.dataset.hadTabindex = String(link.hasAttribute("tabindex"));
+                    link.dataset.wasAriaDisabled = link.getAttribute("aria-disabled") || "";
+                    link.dataset.hadAriaDisabled = String(link.hasAttribute("aria-disabled"));
+                    link.setAttribute("tabindex", "-1");
+                    link.setAttribute("aria-disabled", "true");
+                });
+                lockOverlay.hidden = false;
+                registerButton.textContent = "Creating account...";
+            }
 
-        registrationForm.addEventListener(
-            "submit",
-            async function (event) {
+            function unlockPage() {
+                document.querySelectorAll("input, button, select, textarea").forEach(function(control) {
+                    if (control.dataset.wasDisabled !== undefined) {
+                        control.disabled = control.dataset.wasDisabled === "true";
+                        delete control.dataset.wasDisabled;
+                    }
+                });
+                document.querySelectorAll("a[href]").forEach(function(link) {
+                    if (link.dataset.hadTabindex === "true") {
+                        link.setAttribute("tabindex", link.dataset.wasTabindex);
+                    } else {
+                        link.removeAttribute("tabindex");
+                    }
+                    if (link.dataset.hadAriaDisabled === "true") {
+                        link.setAttribute("aria-disabled", link.dataset.wasAriaDisabled);
+                    } else {
+                        link.removeAttribute("aria-disabled");
+                    }
+                    delete link.dataset.wasTabindex;
+                    delete link.dataset.hadTabindex;
+                    delete link.dataset.wasAriaDisabled;
+                    delete link.dataset.hadAriaDisabled;
+                });
+                lockOverlay.hidden = true;
+                isSubmitting = false;
+                registerButton.textContent = "Registration";
+                updateRequirements();
+            }
 
+            [nameInput, mobileInput, termsInput].forEach(function(input) {
+                input.addEventListener("input", updateRequirements);
+                input.addEventListener("change", updateRequirements);
+            });
+
+            googleButton.addEventListener("click", async function() {
+                googleButton.disabled = true;
+                message.textContent = "Google account verify ho raha hai...";
+                message.style.color = "#655b6b";
+                try {
+                    applyGoogleIdentity(await RamjicartAuth.startGoogleSignIn());
+                } catch (error) {
+                    message.textContent = error && error.code === "auth/popup-closed-by-user"
+                        ? "Google sign-in cancel hua. Dobara try karein."
+                        : error && error.code === "auth/popup-blocked"
+                            ? "Google popup block hua. Popup allow karke dobara try karein."
+                            : error && error.message
+                                || "Google verify nahi ho saka. Dobara try karein.";
+                    message.style.color = "#c62828";
+                } finally {
+                    googleButton.disabled = false;
+                    updateRequirements();
+                }
+            });
+
+            registrationForm.addEventListener("submit", async function(event) {
                 event.preventDefault();
-
-
-                const fullname =
-                    document.getElementById("fullname").value.trim();
-
-
-                const email =
-                    document.getElementById("email").value.trim();
-
-
-                const mobile =
-                    document.getElementById("mobile").value.trim();
-
-
-                const password =
-                    document.getElementById("password").value;
-
-
-                const confirmPassword =
-                    document.getElementById("confirmPassword").value;
-
-
-                const message =
-                    document.getElementById("registerMessage");
-
-
-                const button =
-                    document.getElementById("registerButton");
-
-
-
-                /* Password check */
-
-                if (!googleRegistrationIdentity && password !== confirmPassword) {
-
-                    message.textContent =
-                        "Passwords do not match.";
-
-                    message.style.color =
-                        "#c62828";
-
+                if (isSubmitting || !canRegister()) {
+                    updateRequirements();
                     return;
                 }
-
-
-
+                existingAccountMessage.hidden = true;
+                message.textContent = "";
+                lockPage();
                 try {
-
-                    button.disabled = true;
-
-                    button.textContent =
-                        "Registering...";
-
-
                     const response = await RamjicartAuth.registerCustomer({
-                        fullname: fullname,
-                        email: email,
-                        mobile: mobile,
-                        password: password
+                        fullname: nameInput.value.trim(),
+                        email: emailInput.value.trim(),
+                        mobile: mobileInput.value.trim(),
+                        password: ""
                     }, googleRegistrationIdentity);
-
-
-                    const data =
-                        await response.json();
-
-
+                    const data = await response.json();
                     if (!response.ok) {
-
-                        throw new Error(
-                            data.message ||
-                            "Registration failed."
-                        );
-
+                        if (response.status === 409
+                                || String(data.message || "").toLowerCase().includes("already exists")) {
+                            existingAccountMessage.hidden = false;
+                            throw new Error("Account already exists. Login with Google instead.");
+                        }
+                        throw new Error(data.message || "Registration failed. Please try again.");
                     }
-
-
-                    message.textContent =
-                        data.message ||
-                        "Registration successful.";
-
-                    message.style.color =
-                        "#17833d";
-
-
-                    if (data.redirect) {
-
-                        setTimeout(
-                            function () {
-
-                                window.location.href =
-                                    data.redirect;
-
-                            },
-                            600
-                        );
-
-                    }
-
+                    message.textContent = data.message || "Registration successful.";
+                    message.style.color = "#17833d";
+                    window.setTimeout(function() {
+                        window.location.href = data.redirect || "index.html";
+                    }, 400);
+                } catch (error) {
+                    message.textContent = error.message || "Registration failed. Please try again.";
+                    message.style.color = "#c62828";
+                    unlockPage();
                 }
+            });
 
-                catch (error) {
-
-                    message.textContent =
-                        error.message ||
-                        "Something went wrong.";
-
-                    message.style.color =
-                        "#c62828";
-
-                }
-
-                finally {
-
-                    button.disabled = false;
-
-                    button.textContent =
-                        "Registration";
-
-                }
-
+            if (new URLSearchParams(window.location.search).get("google") === "1") {
+                googleButton.disabled = true;
+                RamjicartAuth.currentGoogleIdentity().then(function(identity) {
+                    if (!identity) throw new Error("Google session expired. Verify your account again.");
+                    applyGoogleIdentity(identity);
+                }).catch(function(error) {
+                    message.textContent = error.message || "Google session expired. Verify your account again.";
+                    message.style.color = "#c62828";
+                }).finally(function() {
+                    googleButton.disabled = false;
+                    updateRequirements();
+                });
             }
-        );
 
-    
+            updateRequirements();
         });
     </script>
 

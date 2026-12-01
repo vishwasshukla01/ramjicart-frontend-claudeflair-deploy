@@ -166,6 +166,17 @@
         };
     }
 
+    async function currentGoogleIdentity() {
+        const firebase = await getFirebase();
+        const user = firebase.auth.currentUser;
+        if (!user || !user.email) return null;
+        return {
+            email: user.email,
+            displayName: user.displayName || "",
+            firebaseIdToken: await user.getIdToken(true)
+        };
+    }
+
     async function loginWithGoogle(expectedRole) {
         const firebase = await getFirebase();
         const provider = new firebase.methods.GoogleAuthProvider();
@@ -221,13 +232,14 @@
                 !== String(identity.email || "").toLowerCase()) {
             throw new Error("Your Google session changed. Continue with Google again.");
         }
-        const response = await request(endpoint, "POST", Object.assign({}, profile, {
+        const registrationPayload = Object.assign({}, profile, {
             email: currentUser.email,
             firebaseIdToken: await currentUser.getIdToken(true)
-        }));
-        if (response.ok) {
-            await firebase.methods.signOut(firebase.auth);
+        });
+        if (endpoint === "/api/auth/register") {
+            registrationPayload.loginImmediately = true;
         }
+        const response = await request(endpoint, "POST", registrationPayload);
         return response;
     }
 
@@ -262,6 +274,7 @@
         },
         login: login,
         startGoogleSignIn: startGoogleSignIn,
+        currentGoogleIdentity: currentGoogleIdentity,
         loginWithGoogle: loginWithGoogle,
         completeGoogleRedirectLogin: completeGoogleRedirectLogin,
         logout: logout,

@@ -153,6 +153,39 @@
         }
     }
 
+    async function reverseGeocode(latitude, longitude) {
+        await loadGoogleMaps(["maps"]);
+        if (!window.google.maps.Geocoder) {
+            throw new Error("Google Maps geocoding is unavailable.");
+        }
+        const geocoder = new window.google.maps.Geocoder();
+        const result = await geocoder.geocode({
+            location: { lat: Number(latitude), lng: Number(longitude) }
+        });
+        const address = result.results && result.results[0];
+        if (!address) return {};
+        const components = address.address_components || [];
+        function component(type) {
+            const match = components.find(function (item) {
+                return item.types && item.types.includes(type);
+            });
+            return match ? match.long_name : "";
+        }
+        const city = component("locality")
+            || component("postal_town")
+            || component("administrative_area_level_2");
+        const pincode = component("postal_code");
+        const area = component("sublocality_level_1")
+            || component("sublocality")
+            || component("neighborhood")
+            || city;
+        return {
+            label: [area, city && city !== area ? city : ""].filter(Boolean).join(", "),
+            city: city,
+            pincode: pincode
+        };
+    }
+
     window.RamjicartMaps = Object.freeze({
         loadGoogleMaps: loadGoogleMaps,
         renderMap: renderMap,
@@ -160,6 +193,7 @@
         directionsUrl: directionsUrl,
         getCurrentPosition: getCurrentPosition,
         watchPosition: watchPosition,
-        clearWatch: clearWatch
+        clearWatch: clearWatch,
+        reverseGeocode: reverseGeocode
     });
 })();

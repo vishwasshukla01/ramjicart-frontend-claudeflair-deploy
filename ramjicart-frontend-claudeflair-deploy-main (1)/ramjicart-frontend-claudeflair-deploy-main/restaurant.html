@@ -586,6 +586,8 @@
         }
     </style>
     <script src="js/layout.js" defer></script>
+    <script src="js/product-detail.js" defer></script>
+    <script src="js/analytics.js" defer></script>
 </head>
 <body>
 
@@ -913,11 +915,24 @@
                     footer.append(price, addBtn);
                     body.append(title, desc, footer);
                     card.append(img, body);
+                    window.RamjicartProductDetail.bind(card, item, function(selection, quantity) {
+                        if (variantSelect) variantSelect.value = selection.variantId;
+                        selectedAddons.forEach(input => {
+                            input.checked = selection.addonIds.includes(input.value);
+                        });
+                        return handleAddToCart(
+                            item,
+                            addBtn,
+                            variantSelect,
+                            selection.addonIds,
+                            quantity
+                        );
+                    });
                     foodGrid.appendChild(card);
                 });
             }
 
-            async function handleAddToCart(item, button, variantSelect, addonIds) {
+            async function handleAddToCart(item, button, variantSelect, addonIds, quantity = 1) {
                 button.disabled = true;
                 const prevText = button.textContent;
                 button.textContent = "Adding...";
@@ -934,7 +949,7 @@
                         },
                         body: JSON.stringify({
                             foodId: item.id,
-                            quantity: 1,
+                            quantity: quantity,
                             variantId: variantSelect ? variantSelect.value : "",
                             addonIds: addonIds
                         })
@@ -950,6 +965,7 @@
                     button.textContent = "Added ✓";
                     showToast(`${item.name} added to cart! 🛒`);
                     updateCartBadge(data);
+                    return true;
 
                     setTimeout(() => {
                         button.textContent = prevText;
@@ -959,6 +975,7 @@
                     button.textContent = prevText;
                     button.disabled = false;
                     showToast(error.message, true);
+                    return false;
                     if (error.message.toLowerCase().includes("log in") || error.message.toLowerCase().includes("customer account required")) {
                         setTimeout(() => {
                             window.location.href = "login.html";

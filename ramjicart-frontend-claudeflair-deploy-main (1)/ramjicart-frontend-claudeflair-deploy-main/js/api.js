@@ -8,6 +8,7 @@
     const apiBase = String(API_BASE || "").replace(/\/+$/, "");
     const menuCachePrefix = "ramjicart:menu:";
     const CUSTOMER_LOCATION_KEY = "ramjicart:customer-location";
+    const FRIENDLY_API_ERROR = "Kuch gadbad hui, dobara koshish karein";
     let refreshPromise = null;
 
     if (!apiBase) {
@@ -173,6 +174,13 @@
             status: status,
             headers: { "Content-Type": "application/json" }
         });
+    }
+
+    function friendlyErrorResponse(status) {
+        return responseJson({
+            detail: FRIENDLY_API_ERROR,
+            message: FRIENDLY_API_ERROR
+        }, status);
     }
 
     function readCart() {
@@ -362,6 +370,23 @@
         }
     }
 
+    async function fetchWithRetry(url, options) {
+        let lastError;
+        const method = String(options.method || "GET").toUpperCase();
+        const maxAttempts = method === "GET" || method === "HEAD" ? 2 : 1;
+        for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+            try {
+                const response = await fetchWithTimeout(url, options);
+                if (response.status < 500 || attempt === maxAttempts - 1) return response;
+            } catch (error) {
+                lastError = error;
+                if (attempt === maxAttempts - 1) throw error;
+            }
+        }
+        if (lastError) throw lastError;
+        return friendlyErrorResponse(503);
+    }
+
     async function refreshTokens() {
         const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
         if (!refreshToken) return false;
@@ -388,12 +413,24 @@
 
     function cacheMenuResponse(path, response) {
         const isMenuPath = /^\/api\/customer\/(?:foods(?:\/popular)?|categories(?:\/[^/?]+)?|restaurants(?:\/[^/?]+)?)(?:\?|$)/.test(path);
-        if (response.ok && isMenuPath) {
+        const contentType = response.headers.get("Content-Type") || "";
+        if (response.ok && isMenuPath && contentType.toLowerCase().includes("application/json")) {
             response.clone().json().then(function (data) {
-                sessionStorage.setItem(menuCachePrefix + path, JSON.stringify({
-                    savedAt: Date.now(),
-                    data: data
-                }));
+                const hasData = Array.isArray(data)
+                    ? data.length > 0
+                    : data && !data.location_required
+                        && ["foods", "restaurants", "categories"].some(function (key) {
+                            return Array.isArray(data[key]) && data[key].length > 0;
+                        });
+                if (!hasData || (data && data.location_required)) return;
+                try {
+                    sessionStorage.setItem(menuCachePrefix + path, JSON.stringify({
+                        savedAt: Date.now(),
+                        data: data
+                    }));
+                } catch (error) {
+                    console.warn("Menu response could not be cached.", error);
+                }
             }).catch(function () {});
         }
     }
@@ -406,18 +443,27 @@
             try {
                 return await localCart(path, init);
             } catch (error) {
-                return responseJson({ detail: error.message || "Cart could not be updated." }, 400);
+                return friendlyErrorResponse(400);
             }
         }
 
         const method = String((init && init.method) || (input instanceof Request ? input.method : "GET")).toUpperCase();
         const cacheKey = menuCachePrefix + path;
         if (method === "GET" && path.startsWith("/api/customer/")) {
-            const cached = sessionStorage.getItem(cacheKey);
-            if (cached) {
-                const entry = JSON.parse(cached);
-                if (Date.now() - entry.savedAt < 5 * 60 * 1000) {
-                    return responseJson(entry.data, 200);
+            try {
+                const cached = sessionStorage.getItem(cacheKey);
+                if (cached) {
+                    const entry = JSON.parse(cached);
+                    if (Date.now() - entry.savedAt < 5 * 60 * 1000) {
+                        return responseJson(entry.data, 200);
+                    }
+                }
+            } catch (error) {
+                console.warn("A saved menu response could not be read.", error);
+                try {
+                    sessionStorage.removeItem(cacheKey);
+                } catch (storageError) {
+                    console.warn("An unreadable menu response could not be cleared.", storageError);
                 }
             }
         }
@@ -426,11 +472,11 @@
         const url = apiBase + path.slice(4);
         let response;
         try {
-            response = await fetchWithTimeout(url, requestInit(input, init, token));
+            response = await fetchWithRetry(url, requestInit(input, init, token));
             if (response.status === 401 && requiresAuth(path)
                     && !path.includes("auth/refresh") && !path.includes("auth/logout")) {
                 if (token && await refreshTokens()) {
-                    response = await fetchWithTimeout(
+                    response = await fetchWithRetry(
                         url,
                         requestInit(input, init, localStorage.getItem(ACCESS_TOKEN_KEY))
                     );
@@ -443,9 +489,21 @@
                 }
             }
         } catch (error) {
-            return responseJson({ detail: error.message || "Could not connect to the server." }, 503);
+            return friendlyErrorResponse(503);
         }
 
+        if (!path.endsWith("certificate/download")) {
+            const contentType = response.headers.get("Content-Type") || "";
+            if (!contentType.toLowerCase().includes("application/json")) {
+                return friendlyErrorResponse(response.ok ? 502 : response.status);
+            }
+            if (response.status >= 500) return friendlyErrorResponse(response.status);
+            try {
+                await response.clone().json();
+            } catch (error) {
+                return friendlyErrorResponse(response.ok ? 502 : response.status);
+            }
+        }
         if (response.ok && path.endsWith("auth/logout")) {
             localStorage.removeItem(ACCESS_TOKEN_KEY);
             localStorage.removeItem(REFRESH_TOKEN_KEY);

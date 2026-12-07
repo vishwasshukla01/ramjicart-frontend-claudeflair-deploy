@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Explore food on Ramjicart.">
+    <link rel="manifest" href="/manifest.json">
+    <script src="/js/pwa.js" defer></script>
+    <link rel="stylesheet" href="css/site.css">
+    <link rel="stylesheet" href="css/product-page.css">
+    <script src="config.js"></script>
+    <script src="js/config.js" defer></script>
+    <script src="js/api.js" defer></script>
+    <script src="js/cart.js" defer></script>
+    <script src="js/layout.js" defer></script>
+    <script src="js/product-detail.js" defer></script>
+    <script src="js/product-page.js" defer></script>
+    <script src="js/analytics.js" defer></script>
+    <title>Food details | Ramjicart</title>
+</head>
+<body>
+    <header class="product-site-header">
+        <a href="index.html" aria-label="Ramjicart home">← Ramjicart</a>
+        <a href="cartpage.html" class="product-cart-link">🛒 Cart</a>
+    </header>
+    <main class="product-page" data-product-page>
+        <nav class="product-breadcrumb" aria-label="Breadcrumb">
+            <a href="index.html">Home</a><span aria-hidden="true">›</span>
+            <a id="productRestaurantCrumb" href="resturentpage.html">Restaurant</a>
+            <span aria-hidden="true">›</span><span id="productBreadcrumbName">Food</span>
+        </nav>
+
+        <section class="product-detail-layout" aria-labelledby="productName">
+            <div class="product-gallery">
+                <div class="product-gallery-stage" id="productGalleryStage">
+                    <button class="gallery-arrow gallery-previous" type="button" aria-label="Previous photo" hidden>‹</button>
+                    <img id="productHeroImage" src="images/food-placeholder.svg" alt="Food photo">
+                    <button class="gallery-arrow gallery-next" type="button" aria-label="Next photo" hidden>›</button>
+                </div>
+                <div class="product-gallery-dots" id="productGalleryDots" aria-label="Product photos"></div>
+                <div class="product-gallery-thumbnails" id="productGalleryThumbnails" aria-label="Choose product photo"></div>
+            </div>
+
+            <div class="product-information">
+                <p class="product-type" id="productType" hidden></p>
+                <h1 id="productName" class="product-title">Loading food...</h1>
+                <a class="product-restaurant-link" id="productRestaurantLink" href="resturentpage.html"></a>
+                <div class="product-meta">
+                    <span id="productDistance" hidden></span>
+                    <span id="productAvailability" class="product-availability"></span>
+                </div>
+                <p id="productDescription" class="product-description"></p>
+                <div id="productOptions" class="product-options"></div>
+                <label class="product-quantity-label" for="productQuantity">
+                    Quantity <span id="productQuantityUnit"></span>
+                    <input id="productQuantity" type="number" min="1" step="1" value="1" disabled>
+                </label>
+                <p class="product-price" id="productPrice" aria-live="polite"></p>
+                <p class="product-action-message" id="productActionMessage" role="status" aria-live="polite"></p>
+                <div class="product-actions">
+                    <button type="button" class="product-add-button" id="productAddButton" disabled>Add to Cart</button>
+                    <button type="button" class="product-buy-button" id="productBuyButton" disabled>Buy now</button>
+                </div>
+                <p class="product-load-error" id="productLoadError" role="alert" hidden></p>
+            </div>
+        </section>
+
+        <section class="related-products-section" id="moreFromRestaurant" aria-labelledby="moreFromRestaurantTitle" hidden>
+            <h2 id="moreFromRestaurantTitle">More from this restaurant</h2>
+            <div class="related-products-grid" id="restaurantRelatedGrid"></div>
+        </section>
+        <section class="related-products-section" id="youMayLike" aria-labelledby="youMayLikeTitle" hidden>
+            <h2 id="youMayLikeTitle">You may also like</h2>
+            <div class="related-products-grid" id="nearbyRelatedGrid"></div>
+        </section>
+        <div class="related-loading" id="relatedLoading" hidden aria-label="Loading recommendations">
+            <span></span><span></span><span></span>
+        </div>
+        <p class="related-message" id="relatedMessage" role="status" aria-live="polite"></p>
+        <div id="relatedSentinel" aria-hidden="true"></div>
+    </main>
+    <div class="product-sticky-bar" id="productStickyBar" hidden>
+        <strong id="stickyProductPrice"></strong>
+        <button type="button" id="stickyAddButton">Add to Cart</button>
+    </div>
+</body>
+</html>

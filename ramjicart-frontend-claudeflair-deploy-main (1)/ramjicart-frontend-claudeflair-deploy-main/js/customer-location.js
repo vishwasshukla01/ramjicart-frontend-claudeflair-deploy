@@ -54,7 +54,10 @@
 
         function setTriggerLabel(location) {
             if (!trigger || !location) return;
-            trigger.textContent = "📍 " + (location.label || location.city || location.pincode || "Choose location");
+            const label = trigger.querySelector(".location-label");
+            if (label) {
+                label.textContent = location.label || location.city || location.pincode || "Choose location";
+            }
             trigger.title = location.label || "Change delivery location";
         }
 

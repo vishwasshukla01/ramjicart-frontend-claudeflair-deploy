@@ -274,5 +274,8 @@
         historyEntry = true;
     }
 
-    window.RamjicartProductDetail = Object.freeze({ bind: bind });
+    window.RamjicartProductDetail = Object.freeze({
+        bind: bind,
+        renderOptions: renderOptions
+    });
 })();

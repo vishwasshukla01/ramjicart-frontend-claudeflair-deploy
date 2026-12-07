@@ -5,7 +5,7 @@
         homeHeader: `
             <header>
                 <nav>
-                    <h1><img loading="lazy" src="images/logo%20(2).png" alt="Ramjicart logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Ramjicart</h1>
+                    <h1><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Ramjicart</h1>
                     <div class="nav-links">
                         <a href="resturentpage.html">Restaurants</a>
                         <a href="#orderHistory">Order history</a>
@@ -13,7 +13,10 @@
                         <a href="contact.html">contact us</a>
                     </div>
                     <div class="account-menu">
-                        <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">📍 Choose location</button>
+                        <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">
+                            <span class="location-pin" aria-hidden="true">📍</span>
+                            <span class="location-label">Choose location</span>
+                        </button>
                         <a href="login.html" id="accountLink">Sign in</a>
                         <section id="customerProfile" aria-label="Customer profile" hidden>
                             <h2>Your profile</h2>
@@ -45,13 +48,17 @@
                     <a href="refund.html">Cancellation &amp; Refund Policy</a> ·
                     <a href="contact.html">Contact &amp; Support</a> ·
                     <a href="about.html">About Us</a> ·
-                    <a href="articles.html">Food Articles</a>
+                    <a href="articles.html">Food Articles</a> ·
+                    <a href="https://ramjicart.in/">Ramjicart</a> ·
+                    <a href="https://www.instagram.com/ramjicart.in/" target="_blank" rel="noopener noreferrer">Instagram</a> ·
+                    <a href="https://www.facebook.com/profile.php?id=61597360348491" target="_blank" rel="noopener noreferrer">Facebook</a> ·
+                    <a href="https://www.youtube.com/@Ramjicart" target="_blank" rel="noopener noreferrer">YouTube</a>
                 </p>
             </footer>`,
         legalHeader: `
             <header>
                 <div class="header-inner">
-                    <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/logo%20(2).png" alt="Ramjicart logo"></a>
+                    <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo"></a>
                     <a class="brand" href="index.html">Ramjicart</a>
                 </div>
             </header>`

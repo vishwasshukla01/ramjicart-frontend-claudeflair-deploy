@@ -61,6 +61,29 @@
             background: white;
         }
 
+        .restaurant-logo-fallback,
+        .profile-logo-fallback {
+            display: grid;
+            flex: 0 0 auto;
+            place-items: center;
+            border-radius: 50%;
+            background: #fff0e9;
+            color: #a93219;
+            font-weight: 700;
+        }
+
+        .restaurant-logo-fallback { width: 38px; height: 38px; }
+
+        .profile-logo-fallback {
+            width: 120px;
+            height: 120px;
+            margin: auto;
+            font-size: 40px;
+        }
+
+        .restaurant-logo-fallback[hidden],
+        .profile-logo-fallback[hidden] { display: none; }
+
         .logout-button {
             min-height: 36px;
             padding: 0 12px;
@@ -349,10 +372,11 @@
     <!-- Header -->
     <header>
 
-        <h2><img loading="lazy" src="images/logo%20(2).png" alt="Ramjicart logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle;background:white;border-radius:5px"> Ramjicart</h2>
+        <h2><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle;background:white;border-radius:5px"> Ramjicart</h2>
 
         <div class="restaurant-info">
-            <img loading="lazy" id="headerLogo" src="" alt="Restaurant">
+            <img loading="lazy" id="headerLogo" src="" alt="Restaurant" hidden>
+            <span class="restaurant-logo-fallback" id="headerLogoFallback" aria-hidden="true">R</span>
             <p id="resturant-name">Restaurant</p>
             <button type="button" class="logout-button" id="restaurantLogoutButton">Sign out</button>
         </div>
@@ -384,7 +408,9 @@
                     class="profile-logo"
                     src=""
                     alt="Restaurant Logo"
+                    hidden
                 >
+                <span class="profile-logo-fallback" id="profileLogoFallback" aria-hidden="true">R</span>
 
                 <h2 id="profileRestaurantName">Restaurant</h2>
 
@@ -698,15 +724,36 @@
                 document.getElementById("resturant-name").textContent =
                     data.restaurantName || "Restaurant";
 
+                const restaurantName = data.restaurantName || data.name || "Restaurant";
+                const initial = restaurantName.trim().charAt(0).toUpperCase() || "R";
+                const profileLogo = document.getElementById("profileLogo");
+                const headerLogo = document.getElementById("headerLogo");
+                const profileFallback = document.getElementById("profileLogoFallback");
+                const headerFallback = document.getElementById("headerLogoFallback");
+                [profileFallback, headerFallback].forEach(function (fallback) {
+                    fallback.textContent = initial;
+                });
+                [profileLogo, headerLogo].forEach(function (image) {
+                    image.onerror = function () {
+                        image.hidden = true;
+                        if (image === profileLogo) profileFallback.hidden = false;
+                        else headerFallback.hidden = false;
+                    };
+                });
 
                 if (data.logo) {
-
-                    document.getElementById("profileLogo").src =
-                        data.logo;
-
-                    document.getElementById("headerLogo").src =
-                        data.logo;
-
+                    const logoUrl = window.RamjicartImageViewer.resolve(data.logo);
+                    profileLogo.hidden = false;
+                    headerLogo.hidden = false;
+                    profileFallback.hidden = true;
+                    headerFallback.hidden = true;
+                    profileLogo.src = logoUrl;
+                    headerLogo.src = logoUrl;
+                } else {
+                    profileLogo.hidden = true;
+                    headerLogo.hidden = true;
+                    profileFallback.hidden = false;
+                    headerFallback.hidden = false;
                 }
 
             } catch (error) {
@@ -906,13 +953,13 @@
 
 
                 if (data.logo) {
-
-                    document.getElementById("profileLogo").src =
-                        data.logo;
-
-                    document.getElementById("headerLogo").src =
-                        data.logo;
-
+                    const logoUrl = window.RamjicartImageViewer.resolve(data.logo);
+                    document.getElementById("profileLogo").src = logoUrl;
+                    document.getElementById("headerLogo").src = logoUrl;
+                    document.getElementById("profileLogo").hidden = false;
+                    document.getElementById("headerLogo").hidden = false;
+                    document.getElementById("profileLogoFallback").hidden = true;
+                    document.getElementById("headerLogoFallback").hidden = true;
                 }
 
 

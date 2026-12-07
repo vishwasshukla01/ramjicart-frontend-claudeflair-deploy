@@ -587,6 +587,7 @@
     </style>
     <script src="js/layout.js" defer></script>
     <script src="js/product-detail.js" defer></script>
+    <script src="js/product-page.js" defer></script>
     <script src="js/analytics.js" defer></script>
 </head>
 <body>
@@ -595,7 +596,7 @@
     <header>
         <nav>
             <a href="index.html" class="nav-brand">
-                <img loading="lazy" src="images/logo%20(2).png" alt="Ramjicart logo">
+                <img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo">
                 <span>Ramjicart</span>
             </a>
             <div class="nav-links">
@@ -750,7 +751,12 @@
                     const detail = document.createElement("p");
                     detail.className = "empty-state-desc";
                     detail.textContent = error.message;
-                    state.append(title, detail);
+                    const retry = document.createElement("button");
+                    retry.type = "button";
+                    retry.className = "restaurant-menu-button";
+                    retry.textContent = "Retry";
+                    retry.addEventListener("click", loadRestaurantMenu);
+                    state.append(title, detail, retry);
                     foodGrid.replaceChildren(state);
                     itemCountLabel.textContent = "0 items";
                 }
@@ -915,19 +921,7 @@
                     footer.append(price, addBtn);
                     body.append(title, desc, footer);
                     card.append(img, body);
-                    window.RamjicartProductDetail.bind(card, item, function(selection, quantity) {
-                        if (variantSelect) variantSelect.value = selection.variantId;
-                        selectedAddons.forEach(input => {
-                            input.checked = selection.addonIds.includes(input.value);
-                        });
-                        return handleAddToCart(
-                            item,
-                            addBtn,
-                            variantSelect,
-                            selection.addonIds,
-                            quantity
-                        );
-                    });
+                    window.RamjicartProductPage.bindCard(card, item);
                     foodGrid.appendChild(card);
                 });
             }

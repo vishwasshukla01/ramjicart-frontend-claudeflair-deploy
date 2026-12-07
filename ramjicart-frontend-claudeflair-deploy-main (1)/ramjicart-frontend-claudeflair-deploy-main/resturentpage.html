@@ -56,6 +56,10 @@ header b {
 }
 
 #homepageLocationButton {
+    display: inline-flex;
+    max-width: 260px;
+    align-items: center;
+    gap: 5px;
     min-height: 42px;
     margin: 0 0 18px;
     padding: 9px 14px;
@@ -66,6 +70,13 @@ header b {
     font: inherit;
     font-weight: 700;
     cursor: pointer;
+}
+
+#homepageLocationButton .location-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 header h1 {
@@ -506,6 +517,17 @@ form > .message {
     box-shadow: 0 9px 22px rgba(0, 0, 0, 0.09);
 }
 
+.restaurant-card-skeleton {
+    min-height: 150px;
+    background: linear-gradient(90deg, #fff 25%, #f3f5f7 50%, #fff 75%);
+    background-size: 200% 100%;
+    animation: restaurant-skeleton-shimmer 1.25s ease-in-out infinite;
+}
+
+@keyframes restaurant-skeleton-shimmer {
+    to { background-position: -200% 0; }
+}
+
 
 /* ==============================
    RESTAURANT IMAGE
@@ -783,6 +805,7 @@ form > .message {
     .restaurant-image { width: 86px; min-width: 86px; height: 92px; }
     .restaurant-bottom { gap: 8px; }
     #category-product-list { gap: 12px; }
+    #homepageLocationButton { width: min(110px, 30vw); max-width: 110px; min-height: 42px; padding: 8px; font-size: 13px; }
 }
 
 @media (max-width: 360px) {
@@ -796,16 +819,21 @@ form > .message {
     <script src="js/customer-location.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/product-detail.js" defer></script>
+    <script src="js/product-page.js" defer></script>
+    <script src="js/product-detail.js" defer></script>
     <script src="js/analytics.js" defer></script>
 </head>
 <body>
     <header>
         <div>
-         <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/logo%20(2).png" alt="Ramjicart logo" style="width:58px;height:58px;object-fit:contain"></a>
+         <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:58px;height:58px;object-fit:contain"></a>
          <b>   Good Food . Good Mood  </b>
          <h1>Discover The Best Restaurants<br> Near You</h1>
             <h4> Explore top resturents,delicious food and amazing offers <br>- all in one place.</h4>
-<button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">📍 Choose location</button>
+<button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">
+    <span class="location-pin" aria-hidden="true">📍</span>
+    <span class="location-label">Choose location</span>
+</button>
 
 <div class="search-container">
     <div class="search-box">
@@ -977,9 +1005,7 @@ async function loadCategoryFoods(categoryId, categoryName) {
                 addCategoryFoodToCart(food);
             });
             card.append(image, title, restaurant, description, price, addButton);
-            window.RamjicartProductDetail.bind(card, food, function(selection, quantity) {
-                return addCategoryFoodToCart(food, quantity, selection);
-            });
+            window.RamjicartProductPage.bindCard(card, food);
             categoryProductList.appendChild(card);
         });
     } catch (error) {
@@ -1136,8 +1162,14 @@ loadMoreRestaurantsButton.addEventListener("click", function() {
 });
 
 async function loadNearbyRestaurants(location, scrollToResults) {
-    restaurantMessage.textContent = "Finding restaurants...";
-    restaurantList.innerHTML = "";
+    restaurantMessage.textContent = "";
+    restaurantList.replaceChildren();
+    for (let index = 0; index < 3; index += 1) {
+        const skeleton = document.createElement("div");
+        skeleton.className = "restaurant-card restaurant-card-skeleton";
+        skeleton.setAttribute("aria-hidden", "true");
+        restaurantList.appendChild(skeleton);
+    }
     visibleRestaurantCount = 15;
     try {
         const response = await fetch("/api/customer/restaurants");
@@ -1158,7 +1190,18 @@ async function loadNearbyRestaurants(location, scrollToResults) {
             document.getElementById("restaurants").scrollIntoView({ behavior: "smooth", block: "start" });
         }
     } catch (error) {
-        restaurantMessage.textContent = error.message;
+        restaurantList.replaceChildren();
+        restaurantMessage.replaceChildren(document.createTextNode(
+            error.message || "Kuch gadbad hui, dobara koshish karein"
+        ));
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "search-btn";
+        retry.textContent = "Retry";
+        retry.addEventListener("click", function() {
+            loadNearbyRestaurants(location, scrollToResults);
+        });
+        restaurantMessage.appendChild(retry);
     }
 }
 

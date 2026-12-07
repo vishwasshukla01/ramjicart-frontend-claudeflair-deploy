@@ -18,7 +18,63 @@
     <script src="js/offers-banner.js" defer></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ramjicart - Food Delivery</title>
+    <meta name="description" content="Order food and groceries online for delivery in Basti, Uttar Pradesh. Discover participating local restaurants and shops with Ramjicart.">
+    <link rel="canonical" href="https://ramjicart.in/">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Ramjicart">
+    <meta property="og:title" content="Ramjicart | Food &amp; Grocery Delivery in Basti">
+    <meta property="og:description" content="Order food and groceries online for delivery in Basti, Uttar Pradesh. Discover participating local restaurants and shops with Ramjicart.">
+    <meta property="og:url" content="https://ramjicart.in/">
+    <meta property="og:image" content="https://ramjicart.in/images/ramjicart-logo.png">
+    <meta property="og:locale" content="en_IN">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Ramjicart | Food &amp; Grocery Delivery in Basti">
+    <meta name="twitter:description" content="Order food and groceries online for delivery in Basti, Uttar Pradesh. Discover participating local restaurants and shops with Ramjicart.">
+    <meta name="twitter:image" content="https://ramjicart.in/images/ramjicart-logo.png">
+    <title>Ramjicart | Food &amp; Grocery Delivery in Basti, Uttar Pradesh</title>
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://ramjicart.in/#organization",
+          "name": "Ramjicart",
+          "url": "https://ramjicart.in/",
+          "description": "Online food and grocery ordering and delivery in Basti, Uttar Pradesh, India, with plans to expand across India by opening Ramjicart's own restaurants and shops.",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://ramjicart.in/images/ramjicart-logo.png"
+          },
+          "areaServed": {
+            "@type": "AdministrativeArea",
+            "name": "Basti, Uttar Pradesh, India"
+          },
+          "employee": {
+            "@type": "Person",
+            "name": "Vishal Shukla",
+            "jobTitle": "Chief Executive Officer",
+            "image": "https://ramjicart.in/images/vishal-shukla-ceo-ramjicart.png"
+          },
+          "sameAs": [
+            "https://www.instagram.com/ramjicart.in/",
+            "https://www.facebook.com/profile.php?id=61597360348491",
+            "https://www.youtube.com/@Ramjicart"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://ramjicart.in/#website",
+          "url": "https://ramjicart.in/",
+          "name": "Ramjicart",
+          "publisher": {
+            "@id": "https://ramjicart.in/#organization"
+          },
+          "inLanguage": "en-IN"
+        }
+      ]
+    }
+    </script>
 
     <style>
         * {
@@ -77,6 +133,10 @@
         }
 
         #homepageLocationButton {
+            display: inline-flex;
+            max-width: 260px;
+            align-items: center;
+            gap: 5px;
             min-height: 34px;
             margin-right: 8px;
             padding: 5px 9px;
@@ -84,7 +144,82 @@
             border-radius: 20px;
             background: #fff7f3;
             color: #a93219;
-            font: 14px Arial, sans-serif;
+            font: 13px Arial, sans-serif;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        #homepageLocationButton .location-label {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .food-card-skeleton {
+            min-height: 220px;
+            padding: 14px;
+            border: 1px solid #e8ebef;
+            border-radius: 14px;
+            background: #fff;
+        }
+
+        .food-card-skeleton::before,
+        .food-card-skeleton::after {
+            display: block;
+            content: "";
+            border-radius: 9px;
+            background: linear-gradient(90deg, #edf0f4 25%, #f8f9fb 50%, #edf0f4 75%);
+            background-size: 200% 100%;
+            animation: home-skeleton-shimmer 1.25s ease-in-out infinite;
+        }
+
+        .food-card-skeleton::before { height: 125px; margin-bottom: 14px; }
+        .food-card-skeleton::after { width: 68%; height: 16px; }
+
+        @keyframes home-skeleton-shimmer {
+            to { background-position: -200% 0; }
+        }
+
+        .area-unavailable-card {
+            max-width: 920px;
+            margin: 28px auto !important;
+            padding: clamp(24px, 5vw, 48px) !important;
+            border: 1px solid #f4d8c8;
+            border-radius: 24px;
+            background: linear-gradient(135deg, #fff8f1, #fff);
+            box-shadow: 0 16px 42px rgba(90, 43, 20, .1);
+            color: #38281f;
+            text-align: center;
+        }
+
+        .area-unavailable-card h2 {
+            margin-bottom: 12px;
+            color: #a63e1d;
+            font-size: clamp(23px, 4vw, 32px);
+        }
+
+        .area-unavailable-card p { margin: 10px auto; max-width: 700px; line-height: 1.6; }
+
+        .area-unavailable-card button {
+            min-height: 44px;
+            margin-top: 12px;
+            padding: 10px 20px;
+            border: 0;
+            border-radius: 12px;
+            background: #e94d2b;
+            color: #fff;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .inline-retry-button {
+            margin-left: 8px;
+            padding: 6px 12px;
+            border: 0;
+            border-radius: 8px;
+            background: #e94d2b;
+            color: #fff;
             font-weight: 700;
             cursor: pointer;
         }
@@ -1152,24 +1287,30 @@
 
             .account-menu > #homepageLocationButton {
                 display: flex;
-                width: auto;
-                min-width: 48px;
-                max-width: 34vw;
+                width: min(110px, 30vw);
+                min-width: 74px;
+                max-width: 110px;
                 height: 48px;
                 min-height: 48px;
                 flex-direction: row;
                 align-items: center;
                 justify-content: center;
-                gap: 1px;
+                gap: 4px;
                 margin: 0;
-                padding: 7px 9px;
+                padding: 7px 8px;
                 overflow: hidden;
-                font-size: 10px;
+                font-size: 13px;
                 line-height: 1.1;
-                text-align: center;
-                white-space: nowrap;
-                text-overflow: ellipsis;
-                overflow-wrap: normal;
+                text-align: left;
+            }
+
+            .account-menu > #homepageLocationButton .location-pin {
+                flex: 0 0 auto;
+            }
+
+            .account-menu > #homepageLocationButton .location-label {
+                max-width: 76px;
+                font-size: 13px;
             }
 
             #customerProfile {
@@ -1835,6 +1976,7 @@
     <script src="js/customer-location.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/product-detail.js" defer></script>
+    <script src="js/product-page.js" defer></script>
     <script src="js/analytics.js" defer></script>
 </head>
 
@@ -1915,6 +2057,13 @@
 
         </section>
 
+        <section id="areaUnavailable" class="area-unavailable-card" aria-live="polite" hidden>
+            <h2>We're not in your area yet</h2>
+            <p>Thanks for your interest! We haven't reached your location yet, but we're growing fast. Please try a nearby area or check back soon.</p>
+            <p lang="hi">Hum abhi aapke area me nahi pahunche hain. Aapki dilchaspi ke liye shukriya, jaldi hi aapke paas aayenge.</p>
+            <button type="button" id="changeAreaLocation">Change location</button>
+        </section>
+
 
         <!-- POPULAR FOOD -->
 
@@ -1958,7 +2107,7 @@
             </div>
             <div id="shopsNearYouList" aria-live="polite"></div>
             <p id="shopsNearYouMessage" class="message" role="status" aria-live="polite">
-                Choose a location to see nearby shops.
+                Location chuniye
             </p>
         </section>
 
@@ -2062,6 +2211,54 @@
         let generalRequestSequence = 0;
         let popularDataReady = false;
 
+        function hasHomepageLocation() {
+            const location = RamjicartLocation.get();
+            if (!location) return false;
+            const latitude = location.latitude !== undefined ? location.latitude : location.lat;
+            const longitude = location.longitude !== undefined ? location.longitude : location.lng;
+            return (latitude !== null && latitude !== undefined && latitude !== ""
+                    && longitude !== null && longitude !== undefined && longitude !== ""
+                    && Number.isFinite(Number(latitude)) && Number.isFinite(Number(longitude)))
+                || Boolean(location.city || location.pincode);
+        }
+
+        function updateAreaAvailability() {
+            const emptyState = document.getElementById("areaUnavailable");
+            const sections = [
+                document.getElementById("popular-food"),
+                document.getElementById("all-food-section"),
+                document.getElementById("shopsNearYou")
+            ];
+            const noResults = hasHomepageLocation()
+                && popularLoadFinished && generalLoadFinished && shopLoadFinished
+                && !homeFeedFailed && popularFoodIds.size === 0
+                && lastGeneralFoods.length === 0 && nearbyShops.length === 0;
+            sections.forEach(function (section) { section.hidden = noResults; });
+            emptyState.hidden = !noResults;
+        }
+
+        function showRetryMessage(messageElement, message, retry) {
+            messageElement.replaceChildren(document.createTextNode(
+                message || "Kuch gadbad hui, dobara koshish karein"
+            ));
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "inline-retry-button";
+            button.textContent = "Retry";
+            button.addEventListener("click", retry);
+            messageElement.appendChild(button);
+        }
+
+        function renderLoadingCards(container, count) {
+            container.replaceChildren();
+            for (let index = 0; index < count; index += 1) {
+                const skeleton = document.createElement("div");
+                skeleton.className = "food-card-skeleton";
+                skeleton.setAttribute("aria-hidden", "true");
+                container.appendChild(skeleton);
+            }
+        }
+
         const searchInput =
             document.getElementById("searchInput");
 
@@ -2079,6 +2276,10 @@
         const shopsNearYouMessage = document.getElementById("shopsNearYouMessage");
         let nearbyShops = [];
         let homepageShopCategories = [];
+        let popularLoadFinished = false;
+        let generalLoadFinished = false;
+        let shopLoadFinished = false;
+        let homeFeedFailed = false;
 
         function normalizeShopCategory(value) {
             return String(value || "").trim().toLowerCase();
@@ -2203,6 +2404,8 @@
         }
 
         async function loadNearbyShops(location) {
+            shopLoadFinished = false;
+            homeFeedFailed = false;
             shopsNearYouList.replaceChildren();
             shopsNearYouMessage.textContent = "Finding shops...";
             try {
@@ -2213,9 +2416,12 @@
                 }
                 if (data.location_required) {
                     shopsNearYouMessage.textContent = "Location chuniye";
+                    shopLoadFinished = true;
+                    updateAreaAvailability();
                     return false;
                 }
                 nearbyShops = Array.isArray(data.restaurants) ? data.restaurants : [];
+                shopLoadFinished = true;
                 shopsNearYouLocation.textContent = homepageLocationLabel(location)
                     || "Nearby location";
 
@@ -2230,12 +2436,19 @@
                 });
                 populateShopCategoryFilter(categories);
                 renderNearbyShops();
+                updateAreaAvailability();
                 return true;
             } catch (error) {
                 nearbyShops = [];
+                shopLoadFinished = true;
+                homeFeedFailed = true;
                 populateShopCategoryFilter();
-                shopsNearYouMessage.textContent =
-                    error.message || "Nearby shops could not be loaded.";
+                showRetryMessage(
+                    shopsNearYouMessage,
+                    error.message || "Kuch gadbad hui, dobara koshish karein",
+                    function () { loadNearbyShops(location); }
+                );
+                updateAreaAvailability();
                 return false;
             }
         }
@@ -2267,8 +2480,20 @@
         }
         document.addEventListener("ramjicart:location-changed", function (event) {
             const location = event.detail || RamjicartLocation.get();
+            popularLoadFinished = false;
+            generalLoadFinished = false;
+            shopLoadFinished = false;
+            homeFeedFailed = false;
+            lastGeneralFoods = [];
+            updateAreaAvailability();
             Promise.all([loadPopularFoods(), loadFoods()]);
             loadNearbyShops(location || {});
+        });
+
+        document.getElementById("changeAreaLocation").addEventListener("click", function () {
+            if (window.RamjicartCustomerLocation) {
+                window.RamjicartCustomerLocation.open();
+            }
         });
 
         async function signOut() {
@@ -2490,13 +2715,7 @@
                 mapLink.textContent = "View restaurant location";
                 card.appendChild(mapLink);
             }
-            window.RamjicartProductDetail.bind(card, food, async function(selection, quantity) {
-                const added = await addToCart(food, quantity, null, selection);
-                if (!added) throw new Error(
-                    generalFoodMessage.textContent || "Could not add this item to your cart."
-                );
-                return true;
-            });
+            window.RamjicartProductPage.bindCard(card, food);
             return card;
         }
 
@@ -2527,10 +2746,11 @@
         async function loadPopularFoods() {
             const requestSequence = ++popularRequestSequence;
             popularDataReady = false;
+            popularLoadFinished = false;
             popularFoodIds = new Set();
-            foodList.replaceChildren();
-            foodMessage.textContent = "Loading customer favourites...";
-            generalFoodList.replaceChildren();
+            renderLoadingCards(foodList, 4);
+            foodMessage.textContent = "";
+            renderLoadingCards(generalFoodList, 6);
             generalFoodMessage.textContent = "Loading food...";
             try {
                 const response = await fetch(popularFoodsApi);
@@ -2542,18 +2762,23 @@
                 if (!Array.isArray(payload)) {
                     popularFoodIds = new Set();
                     popularDataReady = true;
+                    popularLoadFinished = true;
                     renderFoodList(
                         foodList,
                         [],
                         foodMessage,
-                        payload.location_required ? "Location chuniye" : "No popular food available."
+                        payload.location_required && !hasHomepageLocation()
+                            ? "Location chuniye"
+                            : "No popular food available."
                     );
                     renderFoodCards(lastGeneralFoods);
+                    updateAreaAvailability();
                     return;
                 }
                 const foods = payload.slice(0, 12);
                 popularFoodIds = new Set(foods.map(function(food) { return String(food.id); }));
                 popularDataReady = true;
+                popularLoadFinished = true;
                 const orderedItems = foods.filter(function(food) {
                     return Number(food.orderCount || 0) > 0;
                 }).length;
@@ -2566,17 +2791,27 @@
                             : "Recommended dishes to try";
                 renderFoodList(foodList, foods, foodMessage, headingMessage);
                 renderFoodCards(lastGeneralFoods);
+                updateAreaAvailability();
             } catch (error) {
                 if (requestSequence !== popularRequestSequence) return;
                 popularDataReady = true;
+                popularLoadFinished = true;
+                homeFeedFailed = true;
                 popularFoodIds = new Set();
                 foodList.replaceChildren();
-                foodMessage.textContent = error.message || "Popular food could not be loaded.";
+                showRetryMessage(
+                    foodMessage,
+                    error.message || "Kuch gadbad hui, dobara koshish karein",
+                    loadPopularFoods
+                );
                 renderFoodCards(lastGeneralFoods);
+                updateAreaAvailability();
             }
         }
 
         async function loadCategories() {
+
+            categoryMessage.textContent = "Loading categories...";
 
             try {
 
@@ -2659,8 +2894,11 @@
 
             } catch (error) {
 
-                categoryMessage.textContent =
-                    error.message;
+                showRetryMessage(
+                    categoryMessage,
+                    error.message || "Kuch gadbad hui, dobara koshish karein",
+                    loadCategories
+                );
 
             }
 
@@ -2675,8 +2913,9 @@
 
         async function loadFoods(categoryId = "", searchText = "") {
             const requestSequence = ++generalRequestSequence;
-            generalFoodList.replaceChildren();
-            generalFoodMessage.textContent = "Loading food...";
+            generalLoadFinished = false;
+            renderLoadingCards(generalFoodList, 6);
+            generalFoodMessage.textContent = "";
             try {
                 const params = new URLSearchParams();
                 const restaurantId = new URLSearchParams(window.location.search)
@@ -2691,11 +2930,20 @@
                 if (!response.ok) {
                     throw new Error(payload.message || payload.detail || "Food load nahi hua.");
                 }
+                generalLoadFinished = true;
                 renderFoodCards(payload);
+                updateAreaAvailability();
             } catch (error) {
                 if (requestSequence !== generalRequestSequence) return;
+                generalLoadFinished = true;
+                homeFeedFailed = true;
                 generalFoodList.replaceChildren();
-                generalFoodMessage.textContent = error.message || "Food load nahi hua.";
+                showRetryMessage(
+                    generalFoodMessage,
+                    error.message || "Kuch gadbad hui, dobara koshish karein",
+                    function () { loadFoods(categoryId, searchText); }
+                );
+                updateAreaAvailability();
             }
         }
 
@@ -2707,14 +2955,14 @@
                     [],
                     generalFoodMessage,
                     payload && payload.location_required
-                        ? "Location chuniye"
+                    ? hasHomepageLocation() ? "No food available." : "Location chuniye"
                         : "No food available."
                 );
                 return;
             }
             lastGeneralFoods = payload;
             if (!popularDataReady) {
-                generalFoodList.replaceChildren();
+                renderLoadingCards(generalFoodList, 6);
                 generalFoodMessage.textContent = "Loading customer favourites...";
                 return;
             }

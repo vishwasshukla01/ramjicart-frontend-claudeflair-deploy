@@ -248,9 +248,7 @@
                     }
                 });
                 row.append(info, add);
-                window.RamjicartProductDetail.bind(row, food, function (selection, quantity) {
-                    return RamjicartCart.add(food, quantity, selection);
-                });
+                window.RamjicartProductPage.bindCard(row, food);
                 items.appendChild(row);
             });
             heading.addEventListener("click", function () { items.hidden = !items.hidden; });

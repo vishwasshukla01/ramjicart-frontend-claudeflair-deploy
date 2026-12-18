@@ -2,8 +2,10 @@
     const GOOGLE_LOGIN_REDIRECT_ROLE = "ramjicart.googleLoginRedirectRole";
     let configPromise;
     let firebasePromise;
+    let firebaseApp;
     let firebaseAuth;
     let firebaseMethods;
+    let firebaseSdkVersion;
 
     function csrfToken() {
         const cookie = document.cookie.split("; ")
@@ -52,6 +54,7 @@
                     throw new Error("Firebase sign-in configuration is invalid.");
                 }
                 const version = encodeURIComponent(config.firebaseSdkVersion || "13.1.0");
+                firebaseSdkVersion = config.firebaseSdkVersion || "13.1.0";
                 const appSdk = await import(
                     "https://www.gstatic.com/firebasejs/" + version + "/firebase-app.js"
                 );
@@ -69,6 +72,7 @@
                     );
                     app = appSdk.initializeApp(firebaseConfig);
                 }
+                firebaseApp = app;
                 firebaseAuth = authSdk.getAuth(app);
                 firebaseMethods = authSdk;
                 return firebaseAuth;
@@ -78,7 +82,7 @@
             });
         }
         await firebasePromise;
-        return { auth: firebaseAuth, methods: firebaseMethods };
+        return { auth: firebaseAuth, methods: firebaseMethods, app: firebaseApp };
     }
 
     async function firebaseRegistration(profile, endpoint, email, password, displayName) {
@@ -244,10 +248,10 @@
     }
 
     async function logout() {
-        const refreshToken = localStorage.getItem("ramjicart.refreshToken");
         const response = await request("/api/auth/logout", "POST", {
-            refreshToken: refreshToken
+            pushToken: localStorage.getItem("ramjicart.push.device")
         });
+        if (response.ok) localStorage.removeItem("ramjicart.push.device");
         const config = await clientConfig().catch(function() { return null; });
         if (config && config.firebaseEnabled) {
             const firebase = await getFirebase();

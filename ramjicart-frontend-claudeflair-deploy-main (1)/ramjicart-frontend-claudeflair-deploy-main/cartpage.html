@@ -2,17 +2,17 @@
 <html lang="hi">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
 
-    <meta charset="UTF-8">
+    
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -796,14 +796,30 @@
             padding: 28px 18px;
         }
 
+    
+        #clearCartButton { min-height: 44px; padding: 0 16px; border: 1px solid currentColor; border-radius: 12px; color: inherit; background: transparent; font: inherit; cursor: pointer; }
+        .cart-page .cart-message:empty { display: none; }
+        .cart-page .browse-menu {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: #bd3919; color: white; font-weight: 700;
+            padding: 0 22px; margin-top: 20px; min-height: 48px;
+            border-radius: 14px; text-decoration: none;
+        }
+        .cart-page .cart-layout { align-items: start; }
+        @media (max-width: 600px) {
+            .cart-page header { padding: 14px; }
+            .cart-page .checkout { width: 100%; min-height: 50px; }
+        }
     </style>
 
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <script src="js/mobile-nav.js" defer></script>
 </head>
 
 
-<body>
+<body data-page="cartpage" data-surface="night">
 
     <main class="cart-page">
 
@@ -812,10 +828,10 @@
     <header>
 
         <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:64px;height:64px;object-fit:contain"></a>
-        <h1>🛒 Your Cart</h1>
+        <h1>Your cart</h1>
 
         <p>
-            Review your item before checkout
+            Review items before checkout
         </p>
 
     </header>
@@ -841,7 +857,7 @@
 
 
             <p
-                id="cartMessage"
+                id="cartMessage" role="status"
                 class="cart-message"
             >
                 Loading cart...
@@ -855,14 +871,13 @@
                 id="emptyCart"
             >
 
-                <h2>
-                    Your Cart is Empty 🛒
-                </h2>
+                <h2>Your cart is empty</h2>
 
 
                 <p>
-                    Add some delicious food to your cart.
+                    Find your next meal from nearby restaurants.
                 </p>
+                <a class="browse-menu" href="index.html#popular-food">Browse food</a>
 
             </div>
 
@@ -877,11 +892,10 @@
             id="billSummary"
         >
 
-            <h2>
-                Bill summary
-            </h2>
-
-            <button type="button" id="clearCartButton">Clear Cart</button>
+            <div class="bill-heading">
+                <h2>Bill summary</h2>
+                <button type="button" id="clearCartButton">Clear Cart</button>
+            </div>
 
 
             <hr>
@@ -953,7 +967,7 @@
 
             </div>
 
-            </main>
+
 
 
             <!-- Checkout -->
@@ -963,7 +977,7 @@
                 class="checkout"
                 type="button"
             >
-                Proceed To Checkout
+                Proceed to checkout
             </button>
 
 
@@ -971,6 +985,7 @@
 
 
     </div>
+    </main>
 
 
 
@@ -1109,9 +1124,6 @@
 
         function displayCart(data) {
 
-            localStorage.setItem("ramjicart-cart", JSON.stringify(data.items || []));
-            emptyCart.style.display = data.items && data.items.length ? "none" : "block";
-            if (!data.items || !data.items.length) emptyCart.querySelector("h2").textContent = "Cart khali hai";
 
 
             cartItems
@@ -1626,12 +1638,8 @@
         document.getElementById("clearCartButton").addEventListener("click", async function() {
             if (!confirm("Saare cart items hata dein?")) return;
             try {
-                const response = await fetch(cartApi);
-                const data = await response.json();
-                if (!response.ok) {
-                    throw new Error(data.message || data.detail || "Cart could not be loaded.");
-                }
-                for (const item of data.items || []) await removeFromCart(item.id);
+                RamjicartCart.clear();
+                await loadCart();
             } catch (error) {
                 alert(error.message || "Cart could not be cleared. Please try again.");
             }

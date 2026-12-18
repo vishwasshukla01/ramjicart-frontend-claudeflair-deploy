@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ramjicart-pages-v1';
+const CACHE_NAME = 'ramjicart-pages-v2';
 
 self.addEventListener('install', () => {
   self.skipWaiting();
@@ -18,7 +18,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate') {
+  if (request.method !== 'GET' || request.mode !== 'navigate'
+      || /^\/(api|admin)(\/|$)/.test(new URL(request.url).pathname)) {
     return;
   }
 
@@ -39,4 +40,26 @@ self.addEventListener('fetch', (event) => {
       )
     )
   );
+});
+
+self.addEventListener('push', event => {
+  let payload;
+  try { payload = event.data?.json(); } catch { return; }
+  if (payload?.data?.ramjicart !== 'inbox') return;
+  event.waitUntil(Promise.all([
+    self.registration.showNotification('Ramjicart', {
+      body: 'Open Ramjicart to view your latest updates.',
+      tag: 'ramjicart-' + payload.data.notice,
+      icon: '/images/ramjicart-192.png',
+      data: {ramjicart: 'inbox'}
+    }),
+    self.clients.matchAll({type:'window'}).then(tabs => {
+      for (const tab of tabs) tab.postMessage({ramjicart:'inbox'});
+    })
+  ]));
+});
+self.addEventListener('notificationclick', event => {
+  if (event.notification.data?.ramjicart !== 'inbox') return;
+  event.notification.close();
+  event.waitUntil(self.clients.openWindow('/index.html#notifications'));
 });

@@ -72,6 +72,7 @@
         document.title = current.name + " shops & products | Ramjicart";
         document.querySelector('meta[name="description"]').content =
             "Shop " + current.name.toLowerCase() + " from nearby Ramjicart stores.";
+        window.detailSEO?.("category", slug);
         veg.hidden = slug !== "fast-food";
     }
 
@@ -271,6 +272,8 @@
             const result = await categoryResponse.json();
             if (!categoryResponse.ok) throw new Error(result.detail || "Category could not be loaded.");
             categoryData = result;
+            attachSuggestions(search, () => categoryData.shops.flatMap(shop =>
+                [shop.name, ...shop.items.map(food => food.name)]))();
             render();
         } catch (error) {
             message.hidden = false;

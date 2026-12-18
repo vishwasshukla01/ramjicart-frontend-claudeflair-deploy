@@ -1,0 +1,109 @@
+#fresh {--leaf:#146b4a;--spice:#bb390e}
+#fresh[data-theme="6"] {background:#fffaf5!important;color:#202124!important;color-scheme:light}
+#fresh[data-theme="6"] header,#fresh[data-theme="6"] header nav,#fresh[data-theme="6"] .rc-dock {background:#fff!important;border-color:#eee5da;box-shadow:0 3px 18px #38240c0c}
+#fresh[data-theme="6"] header nav h1,#fresh[data-theme="6"] header nav a,#fresh[data-theme="6"] .rc-dock a {color:#202124!important;text-shadow:none}
+#fresh header nav h1 span {color:#f4511e}
+#fresh[data-theme="6"] .rc-dock a[aria-current],#fresh[data-theme="6"] #accountLink {color:#a73711!important;background:#ffeadd}
+#fresh main{max-width:1140px;margin:auto;padding:0 18px}
+#fresh main>section{width:100%;padding:0;margin:26px 0}
+#fresh .hero-search{margin:16px auto;width:100%;max-width:none;box-shadow:0 2px 10px #3524110b;border:1px solid #ebe5db}
+#fresh #searchButton{background:#fff2e7;color:var(--spice)}
+#fresh #searchButton svg{stroke:var(--spice)}
+#fresh .highlights,#fresh .discover>div{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+#fresh .special,#fresh .market,#fresh .discover>div a{position:relative;isolation:isolate;overflow:hidden;display:block;text-decoration:none;padding:28px 32px 14px;border-radius:24px;background:#103e30;color:white;text-align:left}
+#fresh .special h1{font:700 clamp(42px,4vw,60px)/.98 Georgia;letter-spacing:-.045em;text-shadow:none;color:white;margin:12px 0 18px}
+#fresh .special em{color:#ffd071;font-style:normal}
+#fresh .special small,#fresh .market small,#fresh .discover small{font-size:11px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;display:block}
+#fresh .dish-art,#fresh .market:after,#fresh #categoryList span.fresh-photo{background-image:url('../images/fresh-food.png');background-size:407% 407%;background-repeat:no-repeat}
+#fresh .dish-art,#fresh .market:after{position:absolute;width:64%;aspect-ratio:1;top:50%;right:0;transform:translateY(-50%);mask-image:linear-gradient(90deg,transparent,#000 55%);z-index:-1}
+#fresh .market:after{content:"";width:72%;right:-14%;bottom:-32%;top:auto;transform:none;border-radius:50%;mask-image:none;background-position:66.667% 66.667%;box-shadow:0 0 0 9px #fff6}
+#fresh .market{background:#daf0ce;color:#12472f}
+#fresh .market strong{display:block;font:700 clamp(24px,2.5vw,34px)/1.04 Georgia;letter-spacing:-1px;margin:12px 0 20px}
+#fresh .special a,#fresh .market span{display:inline-block;padding:12px 18px;color:white;background:#b9340a;font-weight:700;font-size:14px;text-decoration:none;border-radius:24px}
+#fresh .market span{background:var(--leaf)}
+#fresh .slide-controls{display:flex;margin-top:8px}
+#fresh .slide-controls button{width:30px;min-height:28px;background:none;box-shadow:none;border:0;padding:3px;margin:0}
+#fresh .slide-controls button:before{content:"";display:block;height:5px;border-radius:9px;background:#ffffff80}
+#fresh .slide-controls button[aria-pressed=true]:before{background:#ffbc71}
+#fresh #categoryList {display:flex;gap:14px;overflow-x:auto;padding:5px 2px 10px;justify-content:space-between}
+#fresh #categoryList .category-card{flex:0 0 100px;min-width:0;background:none;border:0;padding:0;box-shadow:none}
+#fresh #categoryList .category-card span:first-child{display:grid;place-items:center;width:85px;height:85px;border:3px solid white;border-radius:50%;box-shadow:0 3px 12px #32160018;margin:auto auto 7px}
+#fresh[data-theme="6"] main :is(h2,h3,.food-restaurant,.category-card span:last-child,.message,.food-price),#fresh[data-theme="6"] main>.discover p{color:#202124!important;text-shadow:none}
+#fresh[data-theme="6"] main :is(.food-card,.craving-food-card){background:white!important;color:#202124!important;border:1px solid #ece5dc;box-shadow:0 4px 15px #35240108;border-radius:19px}
+#fresh :is(#foodList,#generalFoodList)>.food-card{position:relative;overflow:hidden}
+#fresh :is(#foodList,#generalFoodList)>.food-card img{object-fit:cover;aspect-ratio:1.4;height:auto;width:100%}
+#fresh .save-holder{position:absolute;top:15px;right:15px;z-index:2}
+#fresh .save-holder .save-item,#fresh #savedList button{color:#b63a17!important;background:white!important;border-radius:50%;font:700 23px/1 Arial;width:38px;min-height:38px;height:38px;margin:0;padding:0;border:1px solid #eee}
+#fresh .save-holder .save-item:after{content:none}
+#fresh #showSaved,#fresh #savedList a,#fresh .discover p a{color:#116042;background:#e6f5e9;border:none;border-radius:16px;padding:7px 11px;text-decoration:none;font-size:14px;font-weight:700}
+#fresh #showSaved{float:right}
+#fresh #savedList>div{display:inline-flex;align-items:center;margin:4px}
+#fresh #savedPanel[hidden]{display:none!important}
+#fresh :is(#foodList,#generalFoodList)>.food-card>button:not(:disabled){background:#146b4a!important;color:white!important;font-size:14px!important}
+#fresh .discover>div{grid-template-columns:1fr 1fr}
+#fresh .discover>div a{background:#ffe7ce;color:#53240e;padding:24px;font:bold 23px Georgia}
+#fresh .discover>div a+a{background:#dfefda;color:#154933}
+#fresh .discover small{margin-bottom:10px;font-family:system-ui}
+#fresh .discover p{line-height:2.3}
+@media(max-width:760px){
+#fresh main{padding:0 15px}
+#fresh .highlights{display:block}
+#fresh .special{padding:21px 17px 7px}
+#fresh .special h1{font-size:clamp(28px,8.5vw,43px)}
+#fresh .dish-art{width:71%;right:-8%}
+#fresh .market{padding:15px 18px;margin-top:16px}
+#fresh .market:after{width:48%;bottom:auto;top:50%;transform:translateY(-50%);right:-4%}
+#fresh .market strong{font-size:23px;margin:8px 0}
+#fresh .market span,#fresh .special a{padding:10px 15px;font-size:13px}
+#fresh #categoryList{gap:10px}
+#fresh #categoryList .category-card{flex-basis:62px;font-size:12px}
+#fresh #categoryList .category-card span:first-child{width:56px;height:56px}
+#fresh .discover>div a{font-size:17px;padding:15px}
+#fresh :is(#foodList,#generalFoodList)>.food-card>button:not(:disabled):not(.is-adding){font-size:0!important}
+#fresh :is(#foodList,#generalFoodList)>.food-card>button:after{color:#fff!important}
+}
+#fresh #searchButton {border:0;width:46px;min-width:46px;display:grid;place-items:center;padding:0}
+#fresh #searchButton .search-button-label {display:none}
+#fresh #searchButton .search-button-icon {display:block;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2}
+#fresh .message:empty{display:none}
+#fresh .special h1 em{font:inherit;color:#ffd071}
+#fresh[data-theme="6"] .food-card :is(label,select,input){color:#202124}
+#fresh[data-theme="6"] .food-card :is(select,input){background:#fff}
+#fresh #themeSwitcherBar [data-theme-choice="6"]{background:#146b4a;color:white}
+@media(max-width:760px){
+    #fresh #categoryList{gap:8px}
+    #fresh #categoryList .category-card{flex-basis:clamp(47px,13vw,72px);font-size:11px;overflow-wrap:anywhere}
+    #fresh #categoryList .category-card span:first-child{width:clamp(45px,12vw,65px);height:clamp(45px,12vw,65px)}
+    #fresh main>section{margin-block:19px}
+    #fresh header nav h1 span{font:inherit;margin-left:-6px}
+    #fresh .hero-search{margin:10px auto;height:48px}
+    #fresh #categoryList .category-card span:last-child{white-space:normal}
+}
+@media(max-width:760px){
+    #fresh #categoryList{gap:6px}
+    #fresh #categoryList .category-card{flex-basis:calc((100% - 36px)/7);min-width:44px}
+    #fresh #categoryList .category-card span:first-child{max-width:100%;height:auto;aspect-ratio:1;border-width:2px}
+    #fresh #categoryList .category-card span:last-child{font-size:clamp(10px,2.7vw,13px)}
+    #fresh :is(#foodList,#generalFoodList)>.food-card h3{min-height:0}
+    #fresh :is(#foodList,#generalFoodList)>.food-card:not(.by-weight){grid-template-rows:auto auto auto 1fr}
+    #fresh .special{padding-block:17px 5px}
+    #fresh .special h1{margin:9px 0 14px}
+}
+
+/* Basti browsing menu. Only location-specific API results have ordering controls. */
+#fresh :is(#bastiMenu,#popular-food,#all-food-section,#shopsNearYou)[hidden],
+#bastiMenu [hidden]{display:none!important}
+#fresh #bastiMenu{scroll-margin-top:88px}
+.basti-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#fresh .basti-head small{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:1.25px}
+#fresh .basti-head h2{font-size:clamp(18px,4.7vw,28px);margin:4px 0;text-align:left;overflow-wrap:anywhere}
+#fresh #bastiMenu button{background:#146b4a;color:white;border:none;border-radius:22px;min-height:44px;font-size:13px;font-weight:700;padding:9px 14px;flex-shrink:0}
+#fresh #bastiMenu>p{font-size:14px;line-height:1.5;color:inherit;margin:8px 0 16px}
+.basti-products{display:grid;gap:16px;grid-template-columns:repeat(5,minmax(0,1fr))}
+#fresh .basti-products article{display:flex;flex-direction:column;background:white;color:#202124;border:1px solid #ece5dc;border-radius:18px;overflow:hidden;box-shadow:0 3px 14px #45240609}
+.basti-pic{aspect-ratio:1.28;background:url(../images/fresh-food.png) no-repeat;background-size:407% 407%}
+#fresh .basti-products h3{font-size:17px;margin:12px 12px 5px;color:#202124!important;text-align:left}
+#fresh .basti-products p{font-size:13px;line-height:1.45;color:#625b53!important;margin:0 12px 12px}
+.basti-products strong{margin:auto 12px 13px;color:#146b4a;font-size:17px}
+@media(max-width:940px){.basti-products{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.basti-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#fresh .basti-products h3{font-size:15px}#fresh #bastiMenu button{padding:8px 11px;font-size:12px}}

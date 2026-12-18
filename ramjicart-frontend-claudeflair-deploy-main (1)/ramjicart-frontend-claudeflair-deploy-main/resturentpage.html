@@ -1,18 +1,27 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="css/search-suggestions.css">
+    <script defer src="js/search-suggestions.js"></script>
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>resturent page</title>
+    <title>Restaurants &amp; Grocery Shops in Basti | Ramjicart</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="Restaurants &amp; Grocery Shops in Basti | Ramjicart">
+    <meta property="og:description" content="Find restaurants and grocery shops in Basti, Uttar Pradesh. Choose your area to explore nearby menus, prices and available delivery options.">
+    <meta property="og:url" content="https://ramjicart.in/resturentpage">
+    <meta property="og:image" content="https://ramjicart.in/images/ramjicart-logo.png">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://ramjicart.in/resturentpage">
+    <meta name="description" content="Find restaurants and grocery shops in Basti, Uttar Pradesh. Choose your area to explore nearby menus, prices and available delivery options.">
     <style>
     /* ==============================
    BASIC RESET
@@ -161,32 +170,6 @@ main {
     max-width: 1200px;
     margin: 35px auto;
     padding: 0 20px;
-}
-
-.ad-slot {
-    display: grid;
-    min-height: 88px;
-    align-content: center;
-    justify-items: center;
-    gap: 7px;
-    margin: 0 0 35px;
-    padding: 14px 20px;
-    border: 1px dashed #d5dbe3;
-    border-radius: 12px;
-    background: #fff;
-    color: #667085;
-    text-align: center;
-}
-
-.ad-slot span {
-    color: #8995a5;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 1.5px;
-}
-
-.ad-slot p {
-    font-size: 14px;
 }
 
 main > h1 {
@@ -822,30 +805,32 @@ form > .message {
     <script src="js/product-page.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <script src="js/mobile-nav.js" defer></script>
 </head>
-<body>
+<body data-page="resturentpage" data-surface="paper">
     <header>
         <div>
          <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:58px;height:58px;object-fit:contain"></a>
-         <b>   Good Food . Good Mood  </b>
-         <h1>Discover The Best Restaurants<br> Near You</h1>
-            <h4> Explore top resturents,delicious food and amazing offers <br>- all in one place.</h4>
+         <b>Ramjicart</b>
+         <h1>Find your next meal</h1>
+            <h4>Explore menus from nearby restaurants.</h4>
 <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">
     <span class="location-pin" aria-hidden="true">📍</span>
-    <span class="location-label">Choose location</span>
+    <span class="location-label">Location</span>
 </button>
 
 <div class="search-container">
     <div class="search-box">
         <i class="fa-solid fa-magnifying-glass search-icon"></i>
-        <input type="search" id="restaurantSearchInput" placeholder="Search restaurant or food">
+        <input type="search" id="restaurantSearchInput" aria-label="Search restaurants or food" placeholder="Search restaurants or food">
     </div>
     <button class="search-btn" id="restaurantSearchButton" type="button">Search</button>
 </div>
 </div>
     </header>
 <main>
-    <h1>Restaurants and food near you</h1>
+    
     
     <section id="categories" aria-label="Food categories"></section>
 
@@ -896,6 +881,9 @@ const categoryProductsTitle = document.getElementById("category-products-title")
 const categoryProductsMessage = document.getElementById("category-products-message");
 const loadMoreRestaurantsButton = document.getElementById("loadMoreRestaurants");
 let availableRestaurants = [];
+const refreshRestaurants = attachSuggestions(restaurantSearchInput,
+    () => availableRestaurants.flatMap(shop => [shop.name, ...(shop.categories || []), shop.market]),
+    () => filterRestaurants(true));
 let searchText = "";
 let visibleRestaurantCount = 15;
 
@@ -1161,7 +1149,11 @@ loadMoreRestaurantsButton.addEventListener("click", function() {
     renderRestaurants();
 });
 
+let restaurantRequest = 0;
 async function loadNearbyRestaurants(location, scrollToResults) {
+    const request = ++restaurantRequest;
+    availableRestaurants = [];
+    refreshRestaurants();
     restaurantMessage.textContent = "";
     restaurantList.replaceChildren();
     for (let index = 0; index < 3; index += 1) {
@@ -1174,6 +1166,7 @@ async function loadNearbyRestaurants(location, scrollToResults) {
     try {
         const response = await fetch("/api/customer/restaurants");
         const data = await response.json();
+        if (request !== restaurantRequest) return;
         if (!response.ok) {
             throw new Error(data.message || "Restaurants could not be loaded.");
         }
@@ -1184,12 +1177,14 @@ async function loadNearbyRestaurants(location, scrollToResults) {
             return;
         }
         availableRestaurants = data.restaurants || [];
+        refreshRestaurants();
         locationLabel.textContent = location.label || location.city || location.pincode || "";
         renderRestaurants();
         if (scrollToResults) {
             document.getElementById("restaurants").scrollIntoView({ behavior: "smooth", block: "start" });
         }
     } catch (error) {
+        if (request !== restaurantRequest) return;
         restaurantList.replaceChildren();
         restaurantMessage.replaceChildren(document.createTextNode(
             error.message || "Kuch gadbad hui, dobara koshish karein"

@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Ramjicart - Delivery Partner</title>
@@ -448,9 +448,13 @@ button {
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <link rel="stylesheet" href="css/delivery.css">
+    <link rel="stylesheet" href="css/notifications.css">
+    <script src="js/notifications.js" defer></script>
 </head>
 
-<body>
+<body data-page="resturentdeliverypage" data-surface="paper">
 
 <!-- Header -->
 
@@ -466,7 +470,7 @@ button {
             Delivery Partner
         </div>
         <div class="header-actions">
-            <button type="button" id="refreshDashboardButton">Refresh</button>
+            <button type="button" id="refreshDashboardButton" aria-label="Refresh dashboard"><svg width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 0 5M20 4v6h-6"/></svg></button>
             <button type="button" id="deliveryLogoutButton">Sign out</button>
         </div>
 
@@ -481,37 +485,18 @@ button {
     <!-- Welcome -->
 
     <section class="welcome">
-
-        <h1 id="welcomeText">
-            Welcome
-        </h1>
-
-        <p>
-            Manage your deliveries and deliver orders safely.
-        </p>
-
-    </section>
-
-    <section class="orders-box" aria-labelledby="dispatchLocationHeading">
-        <div class="section-title-row">
-            <div>
-                <h2 id="dispatchLocationHeading">Nearby delivery offers</h2>
-                <p id="dispatchLocationMessage" class="message" role="status">
-                    Share your current location to check which offers are within 10 km.
-                </p>
-            </div>
-            <button type="button" id="dispatchLocationButton">Share location</button>
-        </div>
-    </section>
-
-
-    <!-- Stats -->
-
-    <section class="stats">
+        <svg class="route" viewBox="0 0 110 84" fill="none" aria-hidden="true">
+            <path d="M12 59h43q18 0 18-11T55 37H41Q26 37 26 26T41 15h24" stroke="#ffb082" stroke-width="3" stroke-dasharray="5 4"/>
+            <circle cx="12" cy="59" r="6" fill="#fff1cb"/>
+            <path d="M81 43Q51 11 81 5Q111 11 81 43" fill="#ff945b"/><circle cx="81" cy="19" r="6" fill="#311e36"/>
+        </svg>
+        <p class="eyebrow">Delivery partner</p>
+        <h1 id="welcomeText">Welcome</h1>
+        <section class="stats">
 
         <div class="stat-card">
 
-            <p>Today's Deliveries</p>
+            <p>Today</p>
 
             <h2 id="todayDeliveries">
                 0
@@ -522,7 +507,7 @@ button {
 
         <div class="stat-card">
 
-            <p>Completed Deliveries</p>
+            <p>All time</p>
 
             <h2 id="completedDeliveries">
                 0
@@ -533,23 +518,38 @@ button {
 
         <div class="stat-card">
 
-            <p>Earnings (payment tracking off)</p>
+            <p>Earnings</p>
 
-            <h2 id="todayEarnings">
-                ₹0
-            </h2>
+            <h2 id="todayEarnings">&mdash;</h2>
 
         </div>
 
     </section>
+    </section>
+
+    <section class="orders-box dispatch" aria-labelledby="dispatchLocationHeading">
+        <div class="section-title-row">
+            <div>
+                <h2 id="dispatchLocationHeading">Delivery location</h2>
+                <p id="dispatchLocationMessage" class="message" role="status">
+                    Share your current location to check which offers are within 10 km.
+                </p>
+            </div>
+            <button type="button" id="dispatchLocationButton">Share location</button>
+        </div>
+    </section>
 
 
-    <!-- Available Orders -->
+    <div class="run-tabs" role="group" aria-label="Delivery lists">
+        <button data-panel="offers" aria-controls="offers">Offers <span id="offerCount"></span></button>
+        <button data-panel="active" aria-controls="active">Active <span id="activeCount"></span></button>
+        <button data-panel="history" aria-controls="history">History</button>
+    </div>
 
-    <section class="orders-box">
+    <section class="orders-box run-panel" id="offers">
 
         <div class="section-title-row">
-            <h2>Available Delivery Orders</h2>
+            <h2>Available orders</h2>
             <button type="button" class="section-refresh" id="refreshOrdersButton">Refresh list</button>
         </div>
 
@@ -565,9 +565,9 @@ button {
 
     <!-- Current Delivery -->
 
-    <section class="current-delivery">
+    <section class="current-delivery run-panel" id="active" hidden>
 
-        <h2>Active Deliveries</h2>
+        <h2>Active deliveries</h2>
 
         <div id="currentDelivery">
 
@@ -579,7 +579,7 @@ button {
 
     </section>
 
-    <section class="orders-box">
+    <section class="orders-box run-panel" id="history" hidden>
         <div class="section-title-row">
             <h2>Recent completed deliveries</h2>
         </div>
@@ -595,7 +595,44 @@ button {
         document.addEventListener("DOMContentLoaded", function () {
 
 
-/* Current delivery */
+const tabs = document.querySelector(".run-tabs");
+function showPanel(id) {
+    for (const button of tabs.querySelectorAll("button")) {
+        const selected = button.dataset.panel === id;
+        button.setAttribute("aria-pressed", String(selected));
+        document.getElementById(button.dataset.panel).hidden = !selected;
+    }
+    if (tabs.getBoundingClientRect().top <= 1) tabs.scrollIntoView();
+}
+tabs.addEventListener("click", event => {
+    const button = event.target.closest("[data-panel]");
+    if (button) showPanel(button.dataset.panel);
+});
+showPanel("offers");
+let pendingAction = false;
+document.querySelector(".delivery-page").addEventListener("click", async event => {
+    const button = event.target.closest("[data-action]");
+    if (!button || pendingAction) return;
+    const id = button.dataset.order;
+    button.disabled = true;
+    pendingAction = true;
+    try {
+        switch (button.dataset.action) {
+            case "accept": await acceptDelivery(id); break;
+            case "pickup": await updateDeliveryStatus(id, "PICKED_UP"); break;
+            case "depart": await updateDeliveryStatus(id, "ON_THE_WAY"); break;
+            case "verify": await verifyDeliveryOtp(id); break;
+            case "track":
+                if (activeLocationWatches.has(id)) await stopDeviceLocation(id);
+                else await shareDeviceLocation(id);
+                button.textContent = activeLocationWatches.has(id) ? "Stop trip location" : "Share trip location";
+                break;
+        }
+    } finally {
+        button.disabled = false;
+        pendingAction = false;
+    }
+});
 
 let currentDeliveryIds = new Set();
 let dispatchLocationWatch = null;
@@ -730,6 +767,14 @@ async function loadDashboard() {
 
 }
 
+function deliveryOptionSummary(order) {
+    if (!order.deliveryOptionName) return "";
+    const timeText = order.deliveryTimeText
+        ? ` · ${escapeHtml(order.deliveryTimeText)}`
+        : "";
+    return `<p class="message">Delivery speed: ${escapeHtml(order.deliveryOptionName)}${timeText}</p>`;
+}
+
 function renderDeliveryHistory(orders) {
     const container = document.getElementById("deliveryHistory");
     if (!orders.length) {
@@ -751,6 +796,7 @@ function renderDeliveryHistory(orders) {
                     <span class="status">Delivered</span>
                 </div>
                 <p class="message">${escapeHtml(order.date)}</p>
+                ${deliveryOptionSummary(order)}
                 <p><strong>${escapeHtml(order.restaurant?.name || "Restaurant")}</strong> → ${escapeHtml(order.customer?.name || "Customer")}</p>
                 <div class="order-items">
                     ${items}
@@ -787,6 +833,7 @@ async function loadAvailableOrders() {
 
         container.innerHTML = "";
         document.getElementById("ordersMessage").textContent = "";
+        document.getElementById("offerCount").textContent = data.orders?.length || "";
         if (data.orders && data.orders.length && data.orders.every(function(order) {
             return !order.nearbyPartnerCount;
         })) {
@@ -825,7 +872,7 @@ async function loadAvailableOrders() {
                     ? ` · ${escapeHtml(order.distanceKm)} km away`
                     : "");
             const acceptButton = order.eligible
-                ? `<button class="accept-btn" onclick="acceptDelivery('${order.id}')">Accept Delivery</button>`
+                ? `<button class="accept-btn" data-order="${escapeHtml(order.id)}" data-action="accept">Accept Delivery</button>`
                 : `<button class="accept-btn" disabled title="Location must be shared and the restaurant must be within 10 km">Outside dispatch range</button>`;
 
 
@@ -845,6 +892,7 @@ async function loadAvailableOrders() {
                 </div>
 
                 <p class="message">${escapeHtml(order.date)}</p>
+                ${deliveryOptionSummary(order)}
                 <p class="message" role="status">${eligibility}</p>
 
 
@@ -984,6 +1032,7 @@ async function acceptDelivery(orderId) {
 
         await loadAvailableOrders();
         await loadCurrentDelivery();
+        showPanel("active");
 
 
     } catch (error) {
@@ -1029,6 +1078,7 @@ async function loadCurrentDelivery() {
 
 
         const orders = data.orders || (data.order ? [data.order] : []);
+        document.getElementById("activeCount").textContent = orders.length || "";
         currentDeliveryIds = new Set(orders.map(function(order) {
             return order.id;
         }));
@@ -1061,22 +1111,26 @@ async function loadCurrentDelivery() {
             let actionButtons = "";
             if (order.statusCode === "assigned") {
                 actionButtons = `
-                    <button class="pickup-btn" onclick="updateDeliveryStatus('${order.id}', 'PICKED_UP')">
+                    <button class="pickup-btn" data-order="${escapeHtml(order.id)}" data-action="pickup">
                         Confirm restaurant pickup
                     </button>`;
             } else if (order.statusCode === "picked_up") {
                 actionButtons = `
-                    <button class="delivery-btn" onclick="updateDeliveryStatus('${order.id}', 'ON_THE_WAY')">
+                    <button class="delivery-btn" data-order="${escapeHtml(order.id)}" data-action="depart">
                         Start delivery / On the way
                     </button>`;
             } else if (order.statusCode === "out_for_delivery") {
                 actionButtons = `<p class="message">Use the dashboard location control to share your position for active deliveries.</p>`;
+            }
+            if (order.statusCode === "out_for_delivery") {
+                actionButtons = `<button data-action="track" data-order="${escapeHtml(order.id)}">${activeLocationWatches.has(order.id) ? "Stop trip location" : "Share trip location"}</button>`;
             }
             return `
                 <article class="order-card" data-active-order="${order.id}">
                     <div class="delivery-status">
                         <h3>${escapeHtml(order.status || "")}</h3>
                         <p><strong>Order #${escapeHtml(order.orderNumber)}</strong> · ${escapeHtml(order.date)}<br><span style="font-size: 13px; color: #666;">Daily order no: #${escapeHtml(order.dailyOrderNumber ?? "—")}</span></p>
+                        ${deliveryOptionSummary(order)}
                         <p>Restaurant: ${escapeHtml(order.restaurant?.name || "")}</p>
                         <p>Pickup: ${escapeHtml(order.restaurant?.address || "Address not provided")}</p>
                         ${mapsSearchLink(
@@ -1114,14 +1168,14 @@ async function loadCurrentDelivery() {
                         <div class="order-total"><span>Restaurant payout</span><span>₹${escapeHtml(order.restaurantPayout)}</span></div>
                     </div>
                     <div class="button-group">${actionButtons}</div>
-                    <div class="otp-box">
+                    <div class="otp-box" ${order.statusCode === "assigned" ? "hidden" : ""}>
                         <h3>Customer Delivery OTP</h3>
                         <p>Customer se OTP lekar isi order ki delivery confirm karein.</p>
                         <input
                             type="text"
                             id="deliveryOtp-${order.id}"
                             data-delivery-otp="${order.id}"
-                            placeholder="Enter 4-digit code"
+                            aria-label="Customer delivery code" placeholder="Enter 4-digit code"
                             inputmode="numeric"
                             maxlength="4"
                             pattern="[0-9]{4}"
@@ -1129,7 +1183,7 @@ async function loadCurrentDelivery() {
                         >
                         <button
                             id="verifyOtpButton-${order.id}"
-                            onclick="verifyDeliveryOtp('${order.id}')"
+                            data-order="${escapeHtml(order.id)}" data-action="verify"
                         >
                             Confirm Delivery
                         </button>
@@ -1399,6 +1453,7 @@ async function verifyDeliveryOtp(orderId) {
 
 
         await refreshDeliveryDashboard();
+        if (!currentDeliveryIds.size) showPanel("history");
 
 
     } catch (error) {
@@ -1441,7 +1496,7 @@ document.getElementById("deliveryLogoutButton").addEventListener("click", async 
         if (!response.ok) {
             throw new Error(data.message || "Could not sign out.");
         }
-        window.location.href = "resturentloginpage.html";
+        window.location.href = "resturentloginpage.html?partner=delivery";
     } catch (error) {
         alert(error.message || "Could not sign out. Try again.");
     }
@@ -1452,7 +1507,7 @@ document.getElementById("deliveryLogoutButton").addEventListener("click", async 
 refreshDeliveryDashboard();
 
 window.setInterval(function() {
-    if (!document.hidden) {
+    if (!document.hidden && !pendingAction && !document.activeElement.matches("[data-delivery-otp]")) {
         loadDashboard();
         loadAvailableOrders();
         loadCurrentDelivery();

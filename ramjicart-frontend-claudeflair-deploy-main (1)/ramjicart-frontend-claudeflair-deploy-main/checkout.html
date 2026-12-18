@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Checkout - Ramjicart</title>
     <style>
@@ -28,6 +28,10 @@
         textarea { min-height: 90px; resize: vertical; }
         .type-option { display: inline-flex; align-items: center; gap: 8px; margin: 8px 20px 8px 0; }
         .type-option input { width: auto; }
+        .delivery-speed-options { display: grid; gap: 10px; }
+        .delivery-option { display: flex; align-items: flex-start; gap: 10px; padding: 12px; border: 1px solid #ccd1d8; border-radius: 8px; cursor: pointer; }
+        .delivery-option input { width: auto; margin-top: 3px; }
+        .delivery-option span { line-height: 1.4; }
         .row { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid #eee; }
         .row.total { font-size: 20px; font-weight: 700; border: 0; }
         button { width: 100%; padding: 14px; border: 0; border-radius: 9px; background: #ff4d2d; color: white; font-size: 17px; font-weight: 700; cursor: pointer; }
@@ -46,30 +50,42 @@
             .note { font-size: 15px; }
             button { min-height: 48px; }
         }
+    
+        [hidden] { display: none !important; }
+        @media (max-width: 700px) {
+            .type-option:not([hidden]) { display: flex; padding: 10px; border: 1px solid #ccd1d8; border-radius: 12px; }
+            :is(.type-option,.delivery-option):has(input:checked) { border-color: #dc4a25; background: #fff5ef; }
+            input[type="radio"] { accent-color: #bf381c; flex: none; }
+            .row strong { flex-shrink: 0; max-width: 48%; }
+            .card h2 { font-size: 20px; margin-top: 0; }
+        }
     </style>
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
 </head>
-<body>
+<body data-page="checkout" data-surface="night">
 <main>
-    <a class="site-brand" href="index.html"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo">Ramjicart</a>
+    <div class="checkout-top">
+        <a class="site-brand" href="index.html"><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo">Ramjicart</a>
+        <p><a href="cartpage.html">← Back to cart</a></p>
+    </div>
     <h1>Checkout</h1>
-    <p class="note">Before ordering, review our <a href="terms.html">Terms</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Cancellation &amp; Refund Policy</a>. Need help? <a href="contact.html">Contact support</a>.</p>
-    <p><a href="cartpage.html">← Back to cart</a></p>
     <div class="layout">
         <section class="card">
             <h2>Order details</h2>
             <div class="field">
                 <label>Order type</label>
-                <label class="type-option"><input type="radio" name="orderType" value="pickup" checked> On the way (I'll collect from the restaurant)</label>
-                <label class="type-option"><input type="radio" name="orderType" value="delivery" hidden> Delivery</label>
+                <label class="type-option"><input type="radio" name="orderType" value="pickup" checked> Pickup at the restaurant</label>
+                <label class="type-option" id="deliveryTypeLabel"><input id="deliveryOrderType" type="radio" name="orderType" value="delivery" disabled> Home delivery</label>
+                <p id="deliveryAvailability" class="note" role="status">Checking delivery options...</p>
             </div>
             <p id="customerInfo" class="note"></p>
             <div class="field" id="addressField" hidden>
                 <label for="deliveryAddress">Delivery address</label>
-                <textarea id="deliveryAddress" autocomplete="street-address"></textarea>
+                <textarea id="deliveryAddress" maxlength="2000" autocomplete="street-address"></textarea>
                 <button id="captureDeliveryLocationButton" type="button">
                     Use my current location
                 </button>
@@ -79,14 +95,19 @@
                 <input id="deliveryLatitude" type="hidden">
                 <input id="deliveryLongitude" type="hidden">
             </div>
+            <div class="field" id="deliverySpeedField" hidden>
+                <label>Delivery speed</label>
+                <div id="deliverySpeedOptions" class="delivery-speed-options"></div>
+                <p id="deliveryOptionMessage" class="note" role="status" aria-live="polite"></p>
+            </div>
         </section>
         <aside class="card">
             <h2>Order summary</h2>
             <div class="row"><span>Food total</span><strong id="itemTotal">₹0.00</strong></div>
             <div class="row" hidden><span>Restaurant commission (online)</span><strong id="commissionFee">₹0.00</strong></div>
-            <div class="row" id="deliveryRow" hidden><span>Delivery charge</span><strong id="deliveryFee">₹0.00</strong></div>
+            <div class="row" id="deliveryRow" hidden><span id="deliveryFeeLabel">Delivery charge</span><strong id="deliveryFee">₹0.00</strong></div>
             <div class="row" id="platformRow"><span>Platform fee</span><strong id="platformFee">₹10.00</strong></div>
-            <div class="row"><span>pay at checkout</span><strong id="onlinePaymentAmount">₹0.00</strong></div>
+            <div class="row"><span>Pay at checkout</span><strong id="onlinePaymentAmount">₹0.00</strong></div>
             <div class="row"><span id="payLaterLabel">Pay at restaurant</span><strong id="payLaterAmount">₹0.00</strong></div>
             <div class="row total"><span>Total order amount</span><strong id="customerTotal">₹0.00</strong></div>
             <p id="paymentNote" class="note">Payment gateway is not connected yet. This is the planned payment split only; no online money is collected right now. Clicking Place order will place the order without taking payment.</p>
@@ -94,6 +115,7 @@
             <button id="payButton" type="button">Place order</button>
         </aside>
     </div>
+    <p class="note">Before ordering, review our <a href="terms.html">Terms</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Cancellation &amp; Refund Policy</a>. Need help? <a href="contact.html">Contact support</a>.</p>
 </main>
 <script>
         document.addEventListener("DOMContentLoaded", function () {
@@ -101,6 +123,16 @@
     const message = document.getElementById("message");
     const payButton = document.getElementById("payButton");
     let activeQuote = null;
+    let quotedCart = "";
+    let submitting = false;
+    function checkoutItems(items) {
+        return items.map(item => ({
+            foodId: item.foodId || item.id, quantity: item.quantity,
+            variantId: item.variantId || "", addonIds: item.addonIds || []
+        }));
+    }
+    let quoteRequestId = 0;
+    let deliveryOptions = [];
     let cashfreeConfig = null;
 
     async function loadCashfreeSdk() {
@@ -184,7 +216,55 @@
         return "₹" + Number(value || 0).toFixed(2);
     }
 
+    function selectedDeliveryOptionCode() {
+        const selected = document.querySelector('input[name="deliveryOption"]:checked');
+        return selected ? selected.value : "";
+    }
+
+    function renderDeliveryOptions(options, selectedCode) {
+        deliveryOptions = options;
+        const deliveryLabel = document.getElementById("deliveryTypeLabel");
+        const deliveryInput = document.getElementById("deliveryOrderType");
+        const container = document.getElementById("deliverySpeedOptions");
+        const freeMessage = document.getElementById("deliveryOptionMessage");
+        const availability = document.getElementById("deliveryAvailability");
+        availability.hidden = options.length > 0;
+        availability.textContent = options.length ? "" : "Home delivery is currently unavailable. You can still pick up your order.";
+        deliveryLabel.setAttribute("aria-disabled", String(!options.length));
+        deliveryInput.disabled = options.length === 0;
+        container.replaceChildren();
+
+        const selection = options.some(function(option) {
+            return option.code === selectedCode;
+        }) ? selectedCode : (options[0] ? options[0].code : "");
+        options.forEach(function(option) {
+            const label = document.createElement("label");
+            label.className = "delivery-option";
+            const input = document.createElement("input");
+            input.type = "radio";
+            input.name = "deliveryOption";
+            input.value = option.code;
+            input.checked = option.code === selection;
+            input.addEventListener("change", updateQuote);
+            const description = document.createElement("span");
+            description.textContent = `${option.name} · ${option.scheduledDate ? option.scheduledDate + " - " : ""}${option.timeText} · ${
+                option.isFree ? "Free delivery" : formatRupees(option.price)
+            }`;
+            label.append(input, description);
+            container.appendChild(label);
+        });
+
+        document.getElementById("deliverySpeedField").hidden =
+            selectedOrderType() !== "delivery" || options.length === 0;
+        freeMessage.textContent = "";
+    }
+
     async function updateQuote() {
+        if (submitting || pendingOrderUrl) return;
+        const requestId = ++quoteRequestId;
+        payButton.disabled = true;
+        document.getElementById("deliveryAvailability").hidden = true;
+        activeQuote = null;
         const delivery = selectedOrderType() === "delivery";
         let cartItems;
         try {
@@ -211,29 +291,48 @@
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
                 body: JSON.stringify({
                     orderType: selectedOrderType(),
-                    items: cartItems.map(function(item) {
-                        return {
-                            foodId: item.foodId || item.id,
-                            quantity: item.quantity,
-                            variantId: item.variantId || "",
-                            addonIds: item.addonIds || []
-                        };
-                    })
+                    deliveryOption: delivery ? selectedDeliveryOptionCode() : "",
+                    items: checkoutItems(cartItems)
                 })
             });
             const data = await response.json();
+            if (requestId !== quoteRequestId) return;
             if (!response.ok) throw new Error(data.detail || data.message || "Could not calculate order total.");
+            const selectedCode = delivery
+                ? (data.deliveryOption || selectedDeliveryOptionCode())
+                : selectedDeliveryOptionCode();
+            renderDeliveryOptions(data.deliveryOptions || [], selectedCode);
             activeQuote = data;
+            quotedCart = JSON.stringify(cartItems);
+            payButton.disabled = false;
             document.getElementById("itemTotal").textContent = formatRupees(data.itemTotal);
             document.getElementById("deliveryFee").textContent = formatRupees(data.deliveryFee);
+            document.getElementById("deliveryFeeLabel").textContent =
+                data.deliveryOptionName
+                    ? `${data.deliveryOptionName} delivery`
+                    : "Delivery charge";
             document.getElementById("platformFee").textContent = formatRupees(data.platformFee);
             document.getElementById("commissionFee").textContent = formatRupees(data.commissionAmount);
             document.getElementById("onlinePaymentAmount").textContent = formatRupees(data.gatewayAmount);
             document.getElementById("payLaterAmount").textContent = formatRupees(data.payLaterAmount);
             document.getElementById("customerTotal").textContent = formatRupees(data.customerTotal);
+            const selectedOption = deliveryOptions.find(function(option) {
+                return option.code === data.deliveryOption;
+            });
+            const freeMessage = document.getElementById("deliveryOptionMessage");
+            if (selectedOption && selectedOption.isFree) {
+                freeMessage.textContent = "Free delivery";
+            } else if (selectedOption && selectedOption.amountUntilFree > 0) {
+                freeMessage.textContent =
+                    `Add ${formatRupees(selectedOption.amountUntilFree)} more for free delivery`;
+            } else {
+                freeMessage.textContent = "";
+            }
             message.textContent = "";
         } catch (error) {
+            if (requestId !== quoteRequestId) return;
             activeQuote = null;
+            payButton.disabled = false;
             message.textContent = error.message;
         }
     }
@@ -242,14 +341,28 @@
         input.addEventListener("change", updateQuote);
     });
 
+    let pendingOrderUrl = "";
     payButton.addEventListener("click", async function() {
-        if (!activeQuote) {
-            await updateQuote();
-            if (!activeQuote) return;
+        if (pendingOrderUrl) {
+            window.location.assign(pendingOrderUrl);
+            return;
         }
-        const deliveryAddress = document.getElementById("deliveryAddress").value.trim();
-        const deliveryLatitude = document.getElementById("deliveryLatitude").value;
-        const deliveryLongitude = document.getElementById("deliveryLongitude").value;
+        if (submitting) return;
+        if (!activeQuote || JSON.stringify(RamjicartCart.items()) !== quotedCart) {
+            await updateQuote();
+            if (activeQuote) message.textContent = "Please review the updated total before placing your order.";
+            return;
+        }
+        const orderType = selectedOrderType();
+        const delivery = orderType === "delivery";
+        const deliveryOption = delivery ? selectedDeliveryOptionCode() : "";
+        if (activeQuote.orderType !== orderType || (delivery && activeQuote.deliveryOption !== deliveryOption)) {
+            await updateQuote();
+            return;
+        }
+        const deliveryAddress = delivery ? document.getElementById("deliveryAddress").value.trim() : "";
+        const deliveryLatitude = delivery ? document.getElementById("deliveryLatitude").value : "";
+        const deliveryLongitude = delivery ? document.getElementById("deliveryLongitude").value : "";
         if (selectedOrderType() === "delivery" && !deliveryAddress) {
             message.textContent = "Please enter a delivery address.";
             return;
@@ -259,32 +372,38 @@
             return;
         }
 
+        submitting = true;
+        const controls = document.querySelectorAll('.layout section :is(input,button,textarea):enabled');
+        controls.forEach(control => { control.disabled = true; });
         payButton.disabled = true;
         payButton.textContent = "Placing order...";
         message.textContent = "";
         try {
+            const cartSnapshot = quotedCart;
+            if (cashfreeConfig?.cashfreeEnabled) await loadCashfreeSdk();
+            const payload = {
+                orderType, deliveryOption,
+                items: checkoutItems(JSON.parse(cartSnapshot)),
+                scheduledDate: activeQuote.scheduledDate || "",
+                customerTotal: activeQuote.customerTotal,
+                gatewayAmount: activeQuote.gatewayAmount,
+                ...(delivery ? { deliveryAddress, latitude: deliveryLatitude, longitude: deliveryLongitude } : {})
+            };
+            const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
+            const retrySlot = "checkout:" + Array.from(new Uint8Array(digest)).join("-");
+            const checkoutKey = sessionStorage.getItem(retrySlot) || crypto.randomUUID();
+            sessionStorage.setItem(retrySlot, checkoutKey);
             const response = await fetch("/api/customer/orders", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
-                body: JSON.stringify({
-                    orderType: selectedOrderType(),
-                    items: RamjicartCart.items().map(function(item) {
-                        return {
-                            foodId: item.foodId || item.id,
-                            quantity: item.quantity,
-                            variantId: item.variantId || "",
-                            addonIds: item.addonIds || []
-                        };
-                    }),
-                    deliveryAddress: deliveryAddress,
-                    latitude: deliveryLatitude,
-                    longitude: deliveryLongitude
-                })
+                body: JSON.stringify({ ...payload, checkoutKey })
             });
             const data = await response.json();
+            if (response.ok || data.closed) sessionStorage.removeItem(retrySlot);
             if (!response.ok) throw new Error(data.detail || data.message || "Could not place order.");
-            RamjicartCart.clear();
             if (data.paymentRequired) {
+                pendingOrderUrl = "orderpage.html?id=" + encodeURIComponent(data.orderId) + "&payment=return";
+                sessionStorage.setItem("pending-cart:" + data.orderId, cartSnapshot);
                 await loadCashfreeSdk();
                 const cashfree = window.Cashfree({ mode: data.cashfreeMode });
                 const result = await cashfree.checkout({
@@ -296,15 +415,19 @@
                 }
                 return;
             }
+            if (JSON.stringify(RamjicartCart.items()) === cartSnapshot) RamjicartCart.clear();
             sessionStorage.setItem("orderConfirmationCode", data.confirmationCode);
             window.location.href = "orderpage.html?id=" + encodeURIComponent(data.orderId);
         } catch (error) {
             message.textContent = error.message;
             payButton.disabled = false;
-            payButton.textContent = "Place order";
+            submitting = false;
+            if (!pendingOrderUrl) controls.forEach(control => { control.disabled = false; });
+            payButton.textContent = pendingOrderUrl ? "Check order and retry payment" : "Place order";
         }
     });
 
+    window.addEventListener("storage", event => { if (event.key === "ramjicart-cart") updateQuote(); });
     loadCustomer();
     loadPaymentConfig();
     updateQuote();

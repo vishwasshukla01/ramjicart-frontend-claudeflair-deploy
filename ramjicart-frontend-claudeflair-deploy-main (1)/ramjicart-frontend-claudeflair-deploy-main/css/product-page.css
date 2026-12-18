@@ -1,3 +1,7 @@
+body, .product-site-header, .product-page, .product-page * { box-sizing: border-box; }
+.product-page > *, .product-page input { min-width: 0; max-width: 100%; }
+.product-page { overflow-wrap: anywhere; }
+
 :root {
     color-scheme: light;
     --product-accent: #e94d2b;

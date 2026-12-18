@@ -1,22 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="css/search-suggestions.css">
+    <script defer src="js/search-suggestions.js"></script>
+    <meta name="google-adsense-account" content="ca-pub-4193609364468205">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
-    <link rel="stylesheet" href="css/campaign-ads.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/campaign-ads-fetch.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <script src="js/galaxy-bg.js" defer></script>
-    <script src="js/ads.js" defer></script>
-    <script src="js/campaign-ads.js" defer></script>
-    <script src="js/offers-banner.js" defer></script>
-    <meta charset="UTF-8">
+
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Order food and groceries online for delivery in Basti, Uttar Pradesh. Discover participating local restaurants and shops with Ramjicart.">
     <link rel="canonical" href="https://ramjicart.in/">
@@ -415,33 +412,6 @@
             max-width: 1200px;
             margin: 60px auto;
             padding: 0 25px;
-        }
-
-        .ad-slot {
-            display: grid;
-            min-height: 96px;
-            width: min(1150px, calc(100% - 40px));
-            align-content: center;
-            justify-items: center;
-            gap: 7px;
-            margin: 24px auto 0;
-            padding: 14px 20px;
-            border: 1px dashed #d5dbe3;
-            border-radius: 12px;
-            background: #fff;
-            color: #667085;
-            text-align: center;
-        }
-
-        .ad-slot span {
-            color: #8995a5;
-            font-size: 10px;
-            font-weight: 700;
-            letter-spacing: 1.5px;
-        }
-
-        .ad-slot p {
-            font-size: 14px;
         }
 
         main > section h2 {
@@ -915,7 +885,7 @@
             #generalFoodList > .food-card .food-restaurant { font-size: 10px; }
             #generalFoodList > .food-card p:not(.food-price):not(.food-restaurant) { display: none; }
             #generalFoodList > .food-card .food-price { grid-column: 1; margin: 2px 0 0; font-size: 12px; }
-            #generalFoodList > .food-card button {
+            #generalFoodList > .food-card > button {
                 display: grid;
                 width: 30px;
                 min-width: 30px;
@@ -929,7 +899,7 @@
                 color: transparent;
                 font-size: 0;
             }
-            #generalFoodList > .food-card button::after { content: "+"; color: #fff; font-size: 22px; }
+            #generalFoodList > .food-card > button::after { content: "+"; color: #fff; font-size: 22px; }
             .product-detail-dialog { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 88vh; margin: 0; border-radius: 20px 20px 0 0; }
             .product-detail-panel { padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); }
             .product-detail-photo { max-height: 250px; }
@@ -1453,7 +1423,6 @@
                 box-shadow: 0 4px 14px rgba(37, 29, 25, .07);
             }
 
-            .ad-slot { width: calc(100% - 32px); min-height: 76px; margin-top: 14px; }
             #orderTracking { padding: 17px; border-radius: 16px; }
             #trackingSteps p { min-height: 44px; display: flex; align-items: center; }
             .order-history-card { border-radius: 15px; }
@@ -1579,7 +1548,7 @@
             }
 
             #foodList > .craving-food-card button,
-            #foodList > .food-card button {
+            #foodList > .food-card > button {
                 display: grid;
                 width: 30px;
                 min-width: 30px;
@@ -1601,7 +1570,7 @@
             }
 
             #foodList > .craving-food-card button::after,
-            #foodList > .food-card button::after {
+            #foodList > .food-card > button::after {
                 content: "+";
                 color: #fff;
                 font-size: 22px;
@@ -1610,7 +1579,7 @@
             }
 
             #foodList > .craving-food-card button.is-adding,
-            #foodList > .food-card button.is-adding {
+            #foodList > .food-card > button.is-adding {
                 width: auto;
                 min-width: 68px;
                 padding: 0 7px;
@@ -1622,12 +1591,12 @@
             }
 
             #foodList > .craving-food-card button.is-adding::after,
-            #foodList > .food-card button.is-adding::after {
+            #foodList > .food-card > button.is-adding::after {
                 content: none;
             }
 
             #foodList > .craving-food-card button:hover,
-            #foodList > .food-card button:hover {
+            #foodList > .food-card > button:hover {
                 background: #e94328;
                 box-shadow: 0 4px 10px rgba(255, 77, 46, .3);
             }
@@ -1645,22 +1614,18 @@
         body[data-theme="1"] .craving-food-card,
         body[data-theme="1"] #orderTracking,
         body[data-theme="1"] .order-history-card,
-        body[data-theme="1"] .ad-slot,
         body[data-theme="2"] .food-card,
         body[data-theme="2"] .craving-food-card,
         body[data-theme="2"] #orderTracking,
         body[data-theme="2"] .order-history-card,
-        body[data-theme="2"] .ad-slot,
         body[data-theme="3"] .food-card,
         body[data-theme="3"] .craving-food-card,
         body[data-theme="3"] #orderTracking,
         body[data-theme="3"] .order-history-card,
-        body[data-theme="3"] .ad-slot,
         body[data-theme="5"] .food-card,
         body[data-theme="5"] .craving-food-card,
         body[data-theme="5"] #orderTracking,
-        body[data-theme="5"] .order-history-card,
-        body[data-theme="5"] .ad-slot {
+        body[data-theme="5"] .order-history-card {
             color: #ffffff;
             backdrop-filter: blur(14px);
             -webkit-backdrop-filter: blur(14px);
@@ -1689,19 +1654,15 @@
         body[data-theme="1"] .food-card p,
         body[data-theme="1"] .order-history-meta,
         body[data-theme="1"] #trackingSteps p,
-        body[data-theme="1"] .ad-slot p,
         body[data-theme="2"] .food-card p,
         body[data-theme="2"] .order-history-meta,
         body[data-theme="2"] #trackingSteps p,
-        body[data-theme="2"] .ad-slot p,
         body[data-theme="3"] .food-card p,
         body[data-theme="3"] .order-history-meta,
         body[data-theme="3"] #trackingSteps p,
-        body[data-theme="3"] .ad-slot p,
         body[data-theme="5"] .food-card p,
         body[data-theme="5"] .order-history-meta,
-        body[data-theme="5"] #trackingSteps p,
-        body[data-theme="5"] .ad-slot p {
+        body[data-theme="5"] #trackingSteps p {
             color: #cbd5e1 !important;
         }
 
@@ -1709,8 +1670,7 @@
         body[data-theme="1"] .food-card,
         body[data-theme="1"] .craving-food-card,
         body[data-theme="1"] #orderTracking,
-        body[data-theme="1"] .order-history-card,
-        body[data-theme="1"] .ad-slot {
+        body[data-theme="1"] .order-history-card {
             background: rgba(22, 16, 44, 0.82) !important;
             border: 1px solid rgba(183, 156, 255, 0.22) !important;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
@@ -1731,8 +1691,7 @@
         body[data-theme="2"] .food-card,
         body[data-theme="2"] .craving-food-card,
         body[data-theme="2"] #orderTracking,
-        body[data-theme="2"] .order-history-card,
-        body[data-theme="2"] .ad-slot {
+        body[data-theme="2"] .order-history-card {
             background: rgba(15, 23, 42, 0.88) !important;
             border: 1px solid rgba(99, 102, 241, 0.24) !important;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
@@ -1753,8 +1712,7 @@
         body[data-theme="3"] .food-card,
         body[data-theme="3"] .craving-food-card,
         body[data-theme="3"] #orderTracking,
-        body[data-theme="3"] .order-history-card,
-        body[data-theme="3"] .ad-slot {
+        body[data-theme="3"] .order-history-card {
             background: rgba(24, 24, 30, 0.92) !important;
             border: 1px solid rgba(255, 255, 255, 0.14) !important;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
@@ -1775,8 +1733,7 @@
         body[data-theme="4"] .food-card,
         body[data-theme="4"] .craving-food-card,
         body[data-theme="4"] #orderTracking,
-        body[data-theme="4"] .order-history-card,
-        body[data-theme="4"] .ad-slot {
+        body[data-theme="4"] .order-history-card {
             background: rgba(243, 240, 255, 0.92) !important;
             border: 1px solid rgba(183, 156, 255, 0.35) !important;
             color: #1e1b4b !important;
@@ -1791,8 +1748,7 @@
         }
         body[data-theme="4"] .food-card p,
         body[data-theme="4"] .order-history-meta,
-        body[data-theme="4"] #trackingSteps p,
-        body[data-theme="4"] .ad-slot p {
+        body[data-theme="4"] #trackingSteps p {
             color: #475569 !important;
         }
         body[data-theme="4"] #trackingSteps p {
@@ -1811,8 +1767,7 @@
         body[data-theme="5"] .food-card,
         body[data-theme="5"] .craving-food-card,
         body[data-theme="5"] #orderTracking,
-        body[data-theme="5"] .order-history-card,
-        body[data-theme="5"] .ad-slot {
+        body[data-theme="5"] .order-history-card {
             background: rgba(34, 18, 34, 0.88) !important;
             border: 1px solid rgba(255, 138, 92, 0.28) !important;
             box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45) !important;
@@ -1854,133 +1809,57 @@
             }
         }
 
-        /* AD CSS */
-        .ad-wrapper .ad-label {
-            font-size: 11px;
-            letter-spacing: 1px;
-        }
-
-        body .ad-wrapper > .ad-slot {
-            display: block;
-            width: 100%;
-            min-height: 100px;
-            margin: 0;
-            padding: 0;
-            overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.10) !important;
-            border-radius: 12px;
-            background: rgba(255, 255, 255, 0.04) !important;
-            box-shadow: none !important;
-            box-sizing: border-box;
-        }
-
-        .promo-offers-banner {
-            width: min(1100px, calc(100% - 28px));
-            margin: 18px auto;
-            padding: clamp(22px, 5vw, 42px);
-            overflow: hidden;
-            border-radius: 24px;
-            background: linear-gradient(120deg, #f15a24 0%, #d93d69 52%, #35134f 100%);
-            color: #fff;
-            box-shadow: 0 16px 36px rgba(58, 18, 68, .2);
-        }
-
-        .promo-offers-banner__label {
-            margin: 0 0 10px;
-            color: #ffe2c8;
-            font-size: 12px;
-            font-weight: 800;
-            letter-spacing: 1.4px;
-            text-transform: uppercase;
-        }
-
-        .promo-offers-banner h2 {
-            max-width: 650px;
-            margin: 0 0 20px;
-            color: #fff;
-            font-size: clamp(26px, 5vw, 42px);
-            line-height: 1.08;
-        }
-
-        .promo-offers-banner__details {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            margin-bottom: 22px;
-        }
-
-        .promo-offers-banner__info {
-            display: grid;
-            min-width: 0;
-            gap: 4px;
-            padding: 11px 14px;
-            border-radius: 14px;
-            background: #fff;
-            color: #341750;
-        }
-
-        .promo-offers-banner__info span {
-            color: #766b7d;
-            font-size: 10px;
-            font-weight: 800;
-            letter-spacing: .8px;
-            text-transform: uppercase;
-        }
-
-        .promo-offers-banner__info strong { font-size: 14px; }
-        .promo-offers-banner__plus { color: #ffe279; font-size: 21px; font-weight: 900; }
-
-        .promo-offers-banner__button {
-            display: inline-flex;
-            min-height: 48px;
-            align-items: center;
-            justify-content: center;
-            padding: 12px 24px;
-            border-radius: 999px;
-            background: #ffdf57;
-            color: #311248;
-            font-weight: 900;
-            text-decoration: none;
-            box-shadow: 0 6px 16px rgba(26, 10, 39, .2);
-        }
-
-        .promo-offers-banner__button:hover { background: #ffe98e; }
-
-        .promo-offers-banner__dots {
-            display: flex;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 16px;
-        }
-
-        .promo-offers-banner__dot {
-            width: 9px;
-            height: 9px;
-            padding: 0;
-            border: 0;
-            border-radius: 50%;
-            background: rgba(255,255,255,.55);
-            cursor: pointer;
-        }
-
-        .promo-offers-banner__dot[aria-current="true"] { background: #ffdf57; }
-
-        @media (max-width: 480px) {
-            .promo-offers-banner { border-radius: 19px; }
-            .promo-offers-banner__info { padding: 10px 11px; }
-            .promo-offers-banner__info strong { font-size: 12px; }
+    
+        @media (max-width: 767px) {
+            .nav-links #cartLink { font-size: 11px; font-weight: 700; }
+            .nav-links #cartLink::before { content: "\01F6D2"; font-size: 19px; }
+            .account-menu > a { color: #fff; max-width: 64px; overflow-wrap: anywhere; }
+            body[data-theme="4"] .account-menu > a { color: #30204e; }
+            .account-menu > #homepageLocationButton { padding-inline: 5px; }
+            main > section:first-child { padding-block: 26px 12px; }
+            main > section:first-child h1 { font-size: clamp(23px,6.5vw,30px); line-height: 1.18; text-wrap: balance; }
+            main > section:not(:first-child) { margin-block: 24px; }
+            .message:empty { display: none; }
+            .message:not(:empty) { color: inherit; line-height: 1.5; }
+            .message button { min-height: 44px; padding: 0 16px; }
+            :is(#foodList,#generalFoodList) { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+            :is(#foodList,#generalFoodList) > .food-card { padding: 10px; border-radius: 18px; gap: 6px; }
+            :is(#foodList,#generalFoodList) > .food-card img { aspect-ratio: 5/4; object-fit: cover; border-radius: 12px; }
+            :is(#foodList,#generalFoodList) > .food-card h3 {
+                font-size: 15px; line-height: 1.3; min-height: 2.6em; white-space: normal; overflow-wrap: anywhere;
+                display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+            }
+            :is(#foodList,#generalFoodList) > .food-card .food-restaurant { font-size: 12px; color: inherit !important; opacity: .84; }
+            :is(#foodList,#generalFoodList) > .food-card .food-price { font-size: 15px; overflow-wrap: anywhere; }
+            :is(#foodList,#generalFoodList) > .food-card > button { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
+            :is(#foodList,#generalFoodList) > .food-card > :is(a, label, select, input, .weight-choices) {
+                grid-column: 1 / -1; min-width: 0; min-height: 44px; font-size: 14px; overflow-wrap: anywhere;
+            }
+            .food-card .weight-choices { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; }
+            .food-card .weight-choices button { grid-column: auto; margin: 0; padding: 4px; font-size: 13px; background: #fff0e9; color: #982f15; border-radius: 10px; }
+            :is(#foodList,#generalFoodList) > .by-weight { grid-column: 1 / -1; grid-template-columns: minmax(0,1fr) 94px; }
+            :is(#foodList,#generalFoodList) > .by-weight > input { grid-column: 1; }
+            .food-card.by-weight > :is(input,select) { padding: 8px 12px; border: 1px solid #d5cedc; border-radius: 12px; background: #fff; color: #231832; }
+            :is(#foodList,#generalFoodList) > .by-weight > select { grid-column: 2; }
+            :is(#foodList,#generalFoodList) > .by-weight img { max-height: 180px; }
         }
     </style>
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
-    <script src="js/customer-location.js" defer></script>
     <script src="js/layout.js" defer></script>
+    <script src="js/customer-location.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/product-page.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <script src="js/mobile-nav.js" defer></script>
+    <link rel="stylesheet" href="css/fresh.css">
+    <script src="js/fresh.js" defer></script>
+    <link rel="stylesheet" href="css/notifications.css">
+    <script src="js/notifications.js" defer></script>
 </head>
 
-<body>
+<body id="fresh" data-page="index" data-surface="night">
 
     <!-- NAVBAR -->
 
@@ -1993,23 +1872,12 @@
 
         <!-- HERO -->
 
-        <section class="hero-section">
-            
-            <h1>
-                Delicious Food, Delivered Fast 🍕
-            </h1>
-
-            <p>
-                Order your favourite food from the best restaurants
-                near you.
-            </p>
-
             <div class="hero-search">
 
                 <input
                     type="text"
-                    id="searchInput"
-                    placeholder="Search for food or restaurant"
+                    id="searchInput" aria-label="Search food or restaurants" enterkeyhint="search"
+                    placeholder="Search food or shops"
                 >
 
                 <button id="searchButton" type="button" aria-label="Search">
@@ -2022,22 +1890,20 @@
 
             </div>
 
-        </section>
-
-        <section class="promo-offers-banner" data-offer-banner aria-label="Offers" hidden>
-        </section>
-
-        <section class="campaign-carousel" data-campaign-carousel aria-label="Sponsored offers" hidden>
-            <div class="campaign-ad-track" data-ad-track></div>
-            <div class="campaign-ad-dots" data-ad-dots aria-label="Offer slides"></div>
-        </section>
-
-        <!-- // AD SLOT -->
-        <div class="ad-wrapper" id="homepage-ad-slot" data-ad-slot="home-top" aria-label="Advertisement">
-            <span class="ad-label">ADVERTISEMENT</span>
-            <div class="ad-slot"></div>
+        <div class="highlights">
+            <div class="special">
+                <div class="dish-art" aria-hidden="true"></div>
+                <small>Local favourites</small>
+                <h1>Pizza night,<br><em>any night.</em></h1>
+                <a href="#popular-food" id="browseSpecial">Explore menu →</a>
+                <div class="slide-controls" aria-label="Featured collections">
+                    <button type="button" aria-label="Pizza" aria-pressed="true"></button>
+                    <button type="button" aria-label="Indian meals" aria-pressed="false"></button>
+                    <button type="button" aria-label="Desserts" aria-pressed="false"></button>
+                </div>
+            </div>
+            <a class="market" href="#categoryList"><small>Farm picks</small><strong>Fresh from<br>the market</strong><span>Shop veggies →</span></a>
         </div>
-
         <!-- CATEGORIES -->
 
         <section>
@@ -2067,7 +1933,61 @@
 
         <!-- POPULAR FOOD -->
 
-        <section id="popular-food">
+        <section id="bastiMenu" aria-labelledby="bastiName">
+            <div class="basti-head">
+                <div><small>Basti, UP · Sample menu</small>
+                    <h2 id="bastiName">ramjicart-resturent</h2>
+                </div>
+                <button type="button" id="bastiLocation">Set location</button>
+            </div>
+            <p>Explore sample dishes and prices. Choose your location to see available shops and order.</p>
+            <div class="basti-products">
+                <article data-tags="fast food">
+                    <div class="basti-pic" style="background-position:0% 0%" aria-hidden="true"></div>
+                    <h3>Garden Pizza</h3><p>Basil, tomato and melted cheese</p><strong>₹179</strong>
+                </article>
+                <article data-tags="fast food">
+                    <div class="basti-pic" style="background-position:33.333333333333336% 0%" aria-hidden="true"></div>
+                    <h3>Crispy Veg Burger</h3><p>Veg patty with lettuce and tomato</p><strong>₹99</strong>
+                </article>
+                <article data-tags="meals">
+                    <div class="basti-pic" style="background-position:66.66666666666667% 33.333333333333336%" aria-hidden="true"></div>
+                    <h3>Paneer Biryani</h3><p>Fragrant rice, paneer and mint</p><strong>₹189</strong>
+                </article>
+                <article data-tags="meals">
+                    <div class="basti-pic" style="background-position:100% 33.333333333333336%" aria-hidden="true"></div>
+                    <h3>Paneer Butter Masala</h3><p>Paneer in a creamy tomato gravy</p><strong>₹165</strong>
+                </article>
+                <article data-tags="meals">
+                    <div class="basti-pic" style="background-position:0% 66.66666666666667%" aria-hidden="true"></div>
+                    <h3>Masala Dosa</h3><p>Crisp dosa with potato filling</p><strong>₹90</strong>
+                </article>
+                <article data-tags="fast food">
+                    <div class="basti-pic" style="background-position:33.333333333333336% 66.66666666666667%" aria-hidden="true"></div>
+                    <h3>Steamed Veg Momos</h3><p>Vegetable dumplings with chilli dip</p><strong>₹85</strong>
+                </article>
+                <article data-tags="meals">
+                    <div class="basti-pic" style="background-position:100% 66.66666666666667%" aria-hidden="true"></div>
+                    <h3>Veg Thali</h3><p>Dal, rice, roti and seasonal sabzi</p><strong>₹149</strong>
+                </article>
+                <article data-tags="snacks">
+                    <div class="basti-pic" style="background-position:33.333333333333336% 100%" aria-hidden="true"></div>
+                    <h3>Samosa Pair</h3><p>Two potato samosas with chutney</p><strong>₹40</strong>
+                </article>
+                <article data-tags="drinks">
+                    <div class="basti-pic" style="background-position:100% 0%" aria-hidden="true"></div>
+                    <h3>Mango Lassi</h3><p>Chilled mango and curd drink</p><strong>₹65</strong>
+                </article>
+                <article data-tags="dessert">
+                    <div class="basti-pic" style="background-position:33.333333333333336% 33.333333333333336%" aria-hidden="true"></div>
+                    <h3>Strawberry Cake</h3><p>A slice with cream and berries</p><strong>₹119</strong>
+                </article>
+            </div>
+            <p id="bastiEmpty" hidden>No sample dishes match your search.</p>
+            <button type="button" id="bastiReset" hidden>Show all 10 dishes</button>
+        </section>
+        <section id="popular-food" hidden>
+            <button type="button" id="showSaved">Saved ♡</button>
 
             <h2>
                 Popular Near You
@@ -2086,13 +2006,17 @@
 
         </section>
 
-        <section id="all-food-section" aria-labelledby="allFoodHeading">
+        <section id="savedPanel" hidden aria-labelledby="savedTitle">
+            <h2 id="savedTitle">Saved on this device</h2>
+            <div id="savedList"></div>
+        </section>
+        <section hidden id="all-food-section" aria-labelledby="allFoodHeading">
             <h2 id="allFoodHeading">More food near you</h2>
             <div id="generalFoodList" aria-live="polite"></div>
             <p id="generalFoodMessage" class="message" role="status" aria-live="polite"></p>
         </section>
 
-        <section id="shopsNearYou" aria-labelledby="shopsNearYouHeading">
+        <section hidden id="shopsNearYou" aria-labelledby="shopsNearYouHeading">
             <div class="shops-nearby-heading">
                 <h2 id="shopsNearYouHeading">Shops Near You</h2>
                 <label>
@@ -2111,14 +2035,16 @@
             </p>
         </section>
 
-        <!-- // AD SLOT -->
-        <div class="ad-wrapper" data-ad-slot="home-middle" aria-label="Advertisement">
-            <span class="ad-label">ADVERTISEMENT</span>
-            <div class="ad-slot"></div>
-        </div>
-
         <!-- ORDER TRACKING -->
 
+        <section class="discover">
+            <h2>Explore Ramjicart</h2>
+            <div>
+                <a href="articles.html#shopping"><small>Ordering guide</small>Pickup or delivery?</a>
+                <a href="articles.html#vegetables"><small>Kitchen tips</small>Choosing fresh vegetables</a>
+            </div>
+            <p>Browse the <a href="articles.html">food and grocery guide</a> or find out <a href="about.html">how Ramjicart works</a>.</p>
+        </section>
         <section id="orderTracking">
 
             <h2>
@@ -2149,7 +2075,14 @@
 
     <!-- FOOTER -->
 
-    <div data-layout-fragment="homeFooter"></div>
+    <div data-layout-fragment="homeFooter">
+        <nav aria-label="Explore Ramjicart">
+            <a href="resturentpage.html">Restaurants and shops</a>
+            <a href="articles.html">Food guides</a>
+            <a href="about.html">About Ramjicart</a>
+            <a href="contact.html">Customer support</a>
+        </nav>
+    </div>
 
 
     <script>
@@ -2207,6 +2140,7 @@
 
         let popularFoodIds = new Set();
         let lastGeneralFoods = [];
+        let catalogue = [], searching = false, searchRequested = false;
         let popularRequestSequence = 0;
         let generalRequestSequence = 0;
         let popularDataReady = false;
@@ -2222,14 +2156,42 @@
                 || Boolean(location.city || location.pincode);
         }
 
+        const bastiMenu = document.getElementById("bastiMenu");
+        const bastiReset = document.getElementById("bastiReset");
+        document.getElementById("bastiLocation").onclick = () => window.RamjicartCustomerLocation.open();
+        function filterBastiMenu(text) {
+            const query = text.trim().toLowerCase();
+            const shopMatch = document.getElementById("bastiName").textContent.includes(query);
+            let count = 0;
+            for (const card of bastiMenu.querySelectorAll("article")) {
+                card.hidden = !shopMatch && !(card.dataset.tags + " " + card.textContent.toLowerCase()).includes(query);
+                if (!card.hidden) count++;
+            }
+            document.getElementById("bastiEmpty").hidden = count > 0;
+            bastiReset.hidden = !query;
+            bastiMenu.scrollIntoView({block:"start"});
+        }
+        bastiReset.onclick = () => {
+            searchInput.value = "";
+            filterBastiMenu("");
+        };
+        function selectHomeFeed() {
+            const located = hasHomepageLocation();
+            bastiMenu.hidden = located;
+            for (const id of ["popular-food", "all-food-section", "shopsNearYou"]) {
+                document.getElementById(id).hidden = !located;
+            }
+            return located;
+        }
         function updateAreaAvailability() {
+            if (!hasHomepageLocation()) return;
             const emptyState = document.getElementById("areaUnavailable");
             const sections = [
                 document.getElementById("popular-food"),
                 document.getElementById("all-food-section"),
                 document.getElementById("shopsNearYou")
             ];
-            const noResults = hasHomepageLocation()
+            const noResults = !searching && hasHomepageLocation()
                 && popularLoadFinished && generalLoadFinished && shopLoadFinished
                 && !homeFeedFailed && popularFoodIds.size === 0
                 && lastGeneralFoods.length === 0 && nearbyShops.length === 0;
@@ -2275,6 +2237,13 @@
         const shopsNearYouList = document.getElementById("shopsNearYouList");
         const shopsNearYouMessage = document.getElementById("shopsNearYouMessage");
         let nearbyShops = [];
+        const samples = [...bastiMenu.querySelectorAll("h2,h3")].map(node => node.textContent);
+        const refreshSearch = attachSuggestions(searchInput, () => hasHomepageLocation()
+            ? catalogue : samples, searchFood);
+        searchInput.addEventListener("input", () => {
+            if (!searchInput.value && !hasHomepageLocation()) filterBastiMenu("");
+            else if (!searchInput.value && searchRequested) loadFoods();
+        });
         let homepageShopCategories = [];
         let popularLoadFinished = false;
         let generalLoadFinished = false;
@@ -2479,6 +2448,15 @@
             console.error("Saved shop location could not be read:", error);
         }
         document.addEventListener("ramjicart:location-changed", function (event) {
+            catalogue = [];
+            searching = false;
+            searchInput.value = "";
+            refreshSearch();
+            if (!selectHomeFeed()) {
+                generalRequestSequence++;
+                filterBastiMenu("");
+                return;
+            }
             const location = event.detail || RamjicartLocation.get();
             popularLoadFinished = false;
             generalLoadFinished = false;
@@ -2653,13 +2631,14 @@
             price.textContent = "₹" + Number(food.price || 0).toFixed(2);
             const menuOptions = appendFoodOptions(food, price);
             let selectedQuantity = 1;
+            const weightControls = [];
             if (food.quantityUnit === "kg" && !(food.variants || []).length) {
                 const quantity = document.createElement("input");
                 quantity.type = "number";
                 quantity.min = "0.05";
                 quantity.step = "0.01";
                 quantity.value = "1";
-                quantity.setAttribute("aria-label", "Quantity in kilograms");
+                quantity.setAttribute("aria-label", "Weight");
                 const unit = document.createElement("select");
                 [["kg", 1], ["g", 0.001]].forEach(function(choice) {
                     const option = document.createElement("option");
@@ -2667,7 +2646,9 @@
                     option.textContent = choice[0];
                     unit.appendChild(option);
                 });
+                unit.setAttribute("aria-label", "Weight unit");
                 const quick = document.createElement("div");
+                quick.className = "weight-choices";
                 [[250, "g"], [500, "g"], [1, "kg"], [2, "kg"]].forEach(function(choice) {
                     const quickButton = document.createElement("button");
                     quickButton.type = "button";
@@ -2680,6 +2661,8 @@
                     quick.appendChild(quickButton);
                 });
                 const updatePrice = function() {
+                    quantity.min = unit.value === "1" ? "0.05" : "50";
+                    quantity.step = unit.value === "1" ? "0.01" : "10";
                     selectedQuantity = Math.round(
                         Number(quantity.value || 0) * Number(unit.value) * 100
                     ) / 100;
@@ -2689,7 +2672,8 @@
                 };
                 quantity.addEventListener("input", updatePrice);
                 unit.addEventListener("change", updatePrice);
-                card.append(quantity, unit, quick);
+                card.classList.add("by-weight");
+                weightControls.push(quantity, unit, quick);
             }
             const button = document.createElement("button");
             button.type = "button";
@@ -2698,8 +2682,10 @@
                 addToCart(food, selectedQuantity, button, menuOptions.selection());
             });
             card.append(image, title, restaurant, description);
+            window.FreshHome?.decorate(card, food);
             menuOptions.elements.forEach(function(element) { card.appendChild(element); });
-            card.append(price, button);
+            button.setAttribute("aria-label", "Add " + food.name + " to cart");
+            card.append(...weightControls, price, button);
             if (
                 food.restaurantLatitude !== null
                 && food.restaurantLatitude !== undefined
@@ -2837,7 +2823,8 @@
                     : [];
                 populateShopCategoryFilter();
 
-                if (!categories.length) {
+                categoryMessage.textContent = "";
+                if (!homepageShopCategories.length) {
 
                     categoryMessage.textContent =
                         "No categories available.";
@@ -2845,17 +2832,10 @@
                     return;
                 }
 
-                categories.forEach(function(category) {
-
-                    const categoryCard =
-                        document.createElement("div");
-
+                homepageShopCategories.forEach(function(category, index) {
+                    const categoryCard = document.createElement("a");
                     categoryCard.className = "category-card";
-                    categoryCard.style.cssText = "display:grid;place-items:center;gap:9px;padding:20px 12px;border:1px solid #edf0f2;border-radius:18px;color:#20252b;text-decoration:none;font-weight:700;cursor:pointer;transition:transform .2s,box-shadow .2s";
-                    categoryCard.style.backgroundColor = CSS.supports("background-color", category.color)
-                        ? category.color
-                        : "#fff3e8";
-
+                    categoryCard.href = "category.html?slug=" + encodeURIComponent(category.slug || category.name.toLowerCase());
                     const categoryIcons = {
                         pizza: "🍕", burger: "🍔", chicken: "🍗",
                         noodles: "🍜", biryani: "🍛", healthy: "🥗",
@@ -2868,27 +2848,16 @@
                         (matchingIcon ? categoryIcons[matchingIcon] : "🍽️");
 
                     const iconElement = document.createElement("span");
-                    iconElement.style.fontSize = "34px";
+                    const tints = ["#ffdfc9", "#fff0be", "#d1efe6", "#f1dbff", "#ffdadd"];
+                    iconElement.style.backgroundColor = CSS.supports("background-color", category.color)
+                        ? category.color : tints[index % tints.length];
                     iconElement.setAttribute("aria-hidden", "true");
                     iconElement.textContent = categoryCard.dataset.icon;
                     const nameElement = document.createElement("span");
-                    nameElement.textContent = category.name;
+                    window.FreshHome?.category(iconElement, categoryKey, categoryCard.href);
+                    nameElement.textContent = iconElement.dataset.shortLabel || category.name;
                     categoryCard.append(iconElement, nameElement);
-                    categoryCard.onmouseenter = () => { categoryCard.style.transform = "translateY(-4px)"; categoryCard.style.boxShadow = "0 10px 24px #18223018"; };
-                    categoryCard.onmouseleave = () => { categoryCard.style.transform = ""; categoryCard.style.boxShadow = ""; };
-
-                    categoryCard.addEventListener(
-                        "click",
-                        function() {
-
-                            window.location.href = "category.html?slug=" + encodeURIComponent(category.slug);
-
-                        }
-                    );
-
-                    categoryList.appendChild(
-                        categoryCard
-                    );
+                    categoryList.appendChild(categoryCard);
 
                 });
 
@@ -2912,6 +2881,7 @@
         */
 
         async function loadFoods(categoryId = "", searchText = "") {
+            searchRequested = Boolean(searchText);
             const requestSequence = ++generalRequestSequence;
             generalLoadFinished = false;
             renderLoadingCards(generalFoodList, 6);
@@ -2931,6 +2901,11 @@
                     throw new Error(payload.message || payload.detail || "Food load nahi hua.");
                 }
                 generalLoadFinished = true;
+                searching = Boolean(searchText || categoryId);
+                if (!searching && Array.isArray(payload)) {
+                    catalogue = payload.flatMap(food => [food.name, food.restaurantName]);
+                    refreshSearch();
+                }
                 renderFoodCards(payload);
                 updateAreaAvailability();
             } catch (error) {
@@ -2967,7 +2942,7 @@
                 return;
             }
             const visibleFoods = payload.filter(function(food) {
-                return !popularFoodIds.has(String(food.id));
+                return searching || !popularFoodIds.has(String(food.id));
             });
             renderFoodList(
                 generalFoodList,
@@ -3050,7 +3025,8 @@
 
         async function searchFood() {
             const searchText =
-                searchInput.value.trim();
+                searchInput.value.trim().replace(/\s+/g, " ");
+            if (!hasHomepageLocation()) return filterBastiMenu(searchText);
             await loadFoods("", searchText);
             generalFoodList.scrollIntoView({ behavior: "smooth", block: "start" });
         }
@@ -3215,6 +3191,13 @@
                     itemSummary.textContent = (order.items || []).map(function(item) {
                         return item.quantity + " × " + item.name;
                     }).join(", ");
+                    if (order.deliveryOptionName) {
+                        const deliveryInfo = document.createElement("p");
+                        deliveryInfo.textContent =
+                            "Delivery: " + order.deliveryOptionName
+                            + (order.deliveryTimeText ? " · " + order.deliveryTimeText : "");
+                        details.appendChild(deliveryInfo);
+                    }
 
                     const total = document.createElement("p");
                     total.className = "order-history-total";
@@ -3241,24 +3224,8 @@
         */
 
         function updateCartCount(cart) {
-            const totalQuantity = (cart?.items || []).reduce(function(total, item) {
-                return total + Number(item.quantity || 0);
-            }, 0);
-
-            if (totalQuantity > 0) {
-
-                cartLink.textContent =
-                    "🛒 Cart (" +
-                    totalQuantity +
-                    ")";
-
-            } else {
-
-                cartLink.textContent =
-                    "🛒 Cart";
-
-            }
-
+            const count = cart?.items?.length || 0;
+            cartLink.textContent = count ? "Cart (" + count + ")" : "Cart";
         }
 
         async function loadCartCount() {
@@ -3281,24 +3248,26 @@
         ==========================================
         */
 
-        loadPopularFoods();
-
         loadCategories();
-
-        loadFoods();
+        if (selectHomeFeed()) {
+            loadPopularFoods();
+            loadFoods();
+        }
 
         loadAccountAction().then(function(isCustomer) {
             if (isCustomer) {
                 loadCurrentOrder();
                 loadOrderHistory();
-                loadCartCount();
+
                 return;
             }
             trackingSteps.innerHTML = "";
             trackingMessage.textContent = "Sign in to track your orders.";
             orderHistoryMessage.textContent = "Sign in to view your order history.";
-            updateCartCount(null);
         });
+        loadCartCount();
+        window.addEventListener("pageshow", loadCartCount);
+        document.addEventListener("ramjicart:cart-updated", event => updateCartCount(event.detail));
 
 
         

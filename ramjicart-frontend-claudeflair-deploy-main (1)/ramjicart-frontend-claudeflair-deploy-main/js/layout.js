@@ -5,7 +5,7 @@
         homeHeader: `
             <header>
                 <nav>
-                    <h1><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Ramjicart</h1>
+                    <h1><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Ramji<span>cart</span></h1>
                     <div class="nav-links">
                         <a href="resturentpage.html">Restaurants</a>
                         <a href="#orderHistory">Order history</a>
@@ -15,7 +15,7 @@
                     <div class="account-menu">
                         <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">
                             <span class="location-pin" aria-hidden="true">📍</span>
-                            <span class="location-label">Choose location</span>
+                            <span class="location-label">Location</span>
                         </button>
                         <a href="login.html" id="accountLink">Sign in</a>
                         <section id="customerProfile" aria-label="Customer profile" hidden>
@@ -27,6 +27,7 @@
                             </div>
                             <div id="themeSwitcherBar" role="group" aria-label="Choose website color theme">
                                 <span>🎨 Select Color:</span>
+                                <button type="button" data-theme-choice="6">Fresh</button>
                                 <button type="button" data-theme-choice="1">1: Cosmic Glass</button>
                                 <button type="button" data-theme-choice="2">2: Midnight Slate</button>
                                 <button type="button" data-theme-choice="3">3: Charcoal</button>
@@ -41,6 +42,7 @@
             </header>`,
         homeFooter: /* CART UI */ `
             <footer>
+                <p><a href="resturentloginpage.html?partner=delivery">Delivery partner login</a> &middot; <a href="deliveryregister.html">Join as a delivery partner</a></p>
                 <p>© 2026 Ramjicart. All rights reserved.</p>
                 <p>
                     <a href="terms.html">Terms and Conditions</a> ·
@@ -386,6 +388,6 @@
             const button = event.target.closest("[data-theme-choice]");
             if (button) window.setAppTheme(Number(button.dataset.themeChoice));
         });
-        window.setAppTheme(Number(localStorage.getItem("user_app_theme") || "1"));
+        document.body.dataset.theme = localStorage.getItem("user_app_theme") || "6";
     }
 })();

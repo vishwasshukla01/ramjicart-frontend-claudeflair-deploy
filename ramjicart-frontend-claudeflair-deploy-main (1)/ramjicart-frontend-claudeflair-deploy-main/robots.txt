@@ -1,18 +1,5 @@
 User-agent: *
 Disallow: /api/
 Disallow: /admin/
-Disallow: /login.html
-Disallow: /register.html
-Disallow: /deliveryregister.html
-Disallow: /cartpage.html
-Disallow: /checkout.html
-Disallow: /orderpage.html
-Disallow: /resturentloginpage.html
-Disallow: /resturentregisterpage.html
-Disallow: /resturenthomepage.html
-Disallow: /resturentdeliverypage.html
-Disallow: /resturentorderpage.html
-Disallow: /resturentprofilepage.html
-Disallow: /resturentsettingpage.html
 
 Sitemap: https://ramjicart.in/sitemap.xml

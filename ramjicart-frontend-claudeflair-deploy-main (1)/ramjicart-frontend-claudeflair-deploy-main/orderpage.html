@@ -1,20 +1,17 @@
 <!DOCTYPE html>
 <html lang="hi">
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
-    <link rel="stylesheet" href="css/campaign-ads.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/campaign-ads-fetch.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <script src="js/ads.js" defer></script>
-    <script src="js/campaign-ads.js" defer></script>
-    <meta charset="UTF-8">
+    <script src="js/auth-client.js" defer></script>
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Order Tracking</title>
 
@@ -418,21 +415,18 @@ h1 {
         height: 60px;
     }
 }
+body [hidden] { display: none !important; }
 </style>
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <script src="js/mobile-nav.js" defer></script>
+    <link rel="stylesheet" href="css/notifications.css">
+    <script src="js/notifications.js" defer></script>
 </head>
 
-<body>
-
-    <section id="postPaymentAd" class="post-payment-ad" aria-label="Sponsored offer" hidden>
-        <div class="post-payment-ad-panel">
-            <span class="campaign-ad-label">Ad</span>
-            <button type="button" class="post-payment-ad-skip" data-ad-skip disabled>Skip in 3</button>
-            <div data-post-ad-content></div>
-        </div>
-    </section>
+<body data-page="orderpage" data-surface="paper">
 
     <!-- Order ID -->
     <div class="order-top">
@@ -502,16 +496,11 @@ h1 {
         <h2>Delivery address</h2>
 
         <p id="deliveryaddress"></p>
+        <p id="deliverySpeedInfo" hidden></p>
         <a id="deliveryAddressMapLink" target="_blank" rel="noopener noreferrer" hidden>
             Open delivery address in Google Maps
         </a>
 
-    </div>
-
-    <!-- // AD SLOT -->
-    <div class="ad-wrapper" data-ad-slot="order-middle" aria-label="Advertisement">
-        <span class="ad-label">ADVERTISEMENT</span>
-        <div class="ad-slot"></div>
     </div>
 
     <!-- Bill Summary -->
@@ -615,7 +604,6 @@ h1 {
 
 
 let currentOrder = null;
-let paymentJustConfirmed = false;
 
 /* Get order ID from URL */
 const urlParams = new URLSearchParams(window.location.search);
@@ -645,7 +633,14 @@ async function loadOrder() {
                 throw new Error(paymentData.message || "Payment status could not be checked.");
             }
             if (paymentData.status === "success") {
-                paymentJustConfirmed = true;
+                const cartKey = "pending-cart:" + orderId;
+                try {
+                    const snapshot = sessionStorage.getItem(cartKey);
+                    if (snapshot && snapshot === JSON.stringify(RamjicartCart.items())) RamjicartCart.clear();
+                    sessionStorage.removeItem(cartKey);
+                } catch (error) {
+                    console.warn("Unable to update the local cart after payment.");
+                }
                 urlParams.delete("payment");
                 window.history.replaceState({}, "", window.location.pathname + (urlParams.toString() ? "?" + urlParams.toString() : ""));
                 document.getElementById("orderMessage").textContent =
@@ -673,14 +668,6 @@ async function loadOrder() {
         currentOrder = data;
 
         displayOrder(data);
-        if (paymentJustConfirmed) {
-            paymentJustConfirmed = false;
-            const shownKey = "ramjicart.postPaymentAd:" + orderId;
-            if (!sessionStorage.getItem(shownKey)) {
-                sessionStorage.setItem(shownKey, "1");
-                if (window.RamjicartCampaignAds) window.RamjicartCampaignAds.showPostPayment();
-            }
-        }
         if (data.status !== "payment_pending") {
             document.getElementById("retryCashfreePayment").hidden = true;
         }
@@ -827,16 +814,16 @@ function displayOrder(order) {
     /* Heading */
 
     const isPickup = order.orderType === "pickup";
-    document.getElementById("orderHeading").textContent = isPickup
-        ? "Pickup order: you're on the way to the restaurant"
-        : (order.statusText || "Your order is being prepared");
+    const finished = ["completed", "cancelled", "payment_failed"].includes(order.status);
+    document.getElementById("orderHeading").textContent =
+        (isPickup ? "Pickup: " : "") + (order.statusText || "Order received");
     document.querySelector(".delivery-address").hidden = isPickup;
-    document.getElementById("step-3").hidden = isPickup;
-    document.getElementById("step-4").hidden = isPickup;
+    document.getElementById("icon-3").textContent = isPickup ? "3" : "\u{1F6F5}";
+    document.getElementById("icon-4").textContent = isPickup ? "\u2713" : "\u{1F3E0}";
     document.getElementById("cancel-order-btn").hidden =
         order.status !== "placed";
     const confirmationBox = document.getElementById("confirmationBox");
-    confirmationBox.hidden = ["completed", "cancelled"].includes(order.status);
+    confirmationBox.hidden = finished || !order.confirmationCode;
     document.getElementById("confirmationCode").textContent =
         order.confirmationCode || "";
     document.getElementById("confirmationHelp").textContent = isPickup
@@ -850,10 +837,11 @@ function displayOrder(order) {
             "Your delivery confirmation code";
     }
     const subtitles = document.querySelectorAll(".page-subtitle");
-    if (isPickup) {
-        subtitles[0].textContent = "Your food will be ready for pickup at the restaurant.";
-        subtitles[1].textContent = "Check your order status below.";
-    }
+    subtitles[0].textContent = isPickup ? (order.restaurant?.name || "Restaurant pickup") : "Home delivery";
+    subtitles[1].textContent = finished ? "" : "Check your order status below.";
+    const arrival = document.getElementById("arrivalTime").closest(".arrival-box");
+    arrival.hidden = finished || isPickup;
+    document.querySelector(".timeline-container").hidden = ["cancelled", "payment_failed"].includes(order.status);
 
 
     /* Estimated arrival */
@@ -866,6 +854,12 @@ function displayOrder(order) {
 
     document.getElementById("deliveryaddress").textContent =
         order.deliveryAddress || "Address not available";
+    const deliverySpeedInfo = document.getElementById("deliverySpeedInfo");
+    deliverySpeedInfo.hidden =
+        order.orderType !== "delivery" || !order.deliveryOptionName;
+    deliverySpeedInfo.textContent = order.deliveryOptionName
+        ? `Delivery: ${order.deliveryOptionName}${order.deliveryTimeText ? ` · ${order.deliveryTimeText}` : ""}`
+        : "";
 
 
     /* Bill */
@@ -913,7 +907,7 @@ function displayOrder(order) {
         if (order.restaurant.id) {
 
             document.getElementById("restaurantLink").href =
-                `resturentpage.html?id=${order.restaurant.id}`;
+                `restaurant.html?id=${order.restaurant.id}`;
 
         }
 
@@ -1043,14 +1037,14 @@ function displayFoodItems(items) {
         const name = document.createElement("h3");
         name.textContent = item.name || "";
         const description = document.createElement("p");
-        description.textContent = item.description || "";
+        description.textContent = (item.addons || []).map(option => option.name).join(", ") || item.description || "";
         details.append(name, description);
 
         const quantity = document.createElement("span");
         quantity.textContent = String(item.quantity || 0);
 
         const price = document.createElement("strong");
-        price.textContent = `₹${item.price || 0}`;
+        price.textContent = `₹${(Number(item.price || 0) * Number(item.quantity || 0)).toFixed(2)}`;
 
         foodItem.append(image, details, quantity, price);
 

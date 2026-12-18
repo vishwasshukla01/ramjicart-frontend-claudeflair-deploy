@@ -161,47 +161,27 @@
     display: none;
 }
 
-/* AD CSS */
-.ad-wrapper {
-    box-sizing: border-box;
-    width: 100%;
-    max-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    opacity: 0;
-    transition: max-height 0.25s ease, margin 0.25s ease, opacity 0.25s ease;
-}
 
-.ad-wrapper.is-active {
-    position: relative;
-    z-index: 100;
-    max-height: 600px;
-    margin: 30px 0;
-    opacity: 1;
+/* Shared phone controls and keyboard navigation */
+:focus-visible { outline: 3px solid #3677db; outline-offset: 3px; }
+@media (max-width: 767px) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]),
+    textarea, select { font-size: 16px !important; max-width: 100%; box-sizing: border-box; }
+    :is(input, select, textarea, button, a) { scroll-margin-block: 88px; }
+    :is(button, a, label) { touch-action: manipulation; }
+    :is(.message, .api-error, [role="alert"]) { overflow-wrap: anywhere; }
+    .food-addon-option { min-height: 44px; margin: 0; }
+    .customer-location-dialog #customerLocationHeading {
+        padding-right: 44px;
+        font-size: clamp(19px, 5.2vw, 23px);
+        line-height: 1.25;
+        text-wrap: balance;
+    }
+    #homepageLocationDialog { max-height: 95dvh; overflow-y: auto; overscroll-behavior: contain; }
+    #homepageLocationDialog form { grid-template-columns: minmax(0,1fr); font-size: 16px; }
+    #homepageLocationDialog [data-location-close] { width: 44px; min-height: 44px; }
 }
-
-.ad-label {
-    display: block;
-    margin-bottom: 6px;
-    color: #9aa0b5;
-    font-size: 11px;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-}
-
-.ad-wrapper > .ad-slot {
-    width: 100%;
-    min-height: 100px;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    border: 1px solid rgba(255, 255, 255, 0.10);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.04);
-    box-sizing: border-box;
-}
-
-.ad-wrapper > .ad-slot ins.adsbygoogle {
-    width: 100%;
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto !important; }
+    .api-skeleton { animation: none; }
 }

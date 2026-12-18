@@ -260,6 +260,7 @@
         document.title = (item.name || "Food") + " | Ramjicart";
         document.querySelector('meta[name="description"]').content =
             (item.description || item.name || "Food") + " on Ramjicart.";
+        window.detailSEO?.("product", foodId);
         description.textContent = item.description || "";
         description.hidden = !item.description;
         const restaurantName = item.restaurantName || "Restaurant";

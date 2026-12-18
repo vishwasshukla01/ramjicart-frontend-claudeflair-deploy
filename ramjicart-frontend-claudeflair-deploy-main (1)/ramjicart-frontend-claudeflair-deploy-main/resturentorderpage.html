@@ -2,17 +2,17 @@
 <html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
 
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Ramjicart - Orders</title>
@@ -554,10 +554,13 @@
 
     <link rel="stylesheet" href="css/restaurant-panel.css">
     <script src="js/layout.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <link rel="stylesheet" href="css/notifications.css">
+    <script src="js/notifications.js" defer></script>
 </head>
 
 
-<body>
+<body data-page="resturentorderpage" data-surface="paper">
 
 
     <!-- ================= HEADER ================= -->
@@ -582,7 +585,7 @@
                     class="notification-button"
                     id="notificationBtn">
 
-                    🔔
+                    📋
 
                     <span
                         class="notification-count"
@@ -755,6 +758,9 @@
                             Ready
                         </option>
 
+                        <option value="assigned">Assigned</option>
+                        <option value="picked_up">Picked up</option>
+                        <option value="on_the_way">On the way</option>
                         <option value="completed">
                             Completed
                         </option>
@@ -811,6 +817,7 @@
 
 
         let allOrders = [];
+        let updating = false;
 
 
         /* =========================
@@ -892,7 +899,7 @@
 
                 updateOrderStats();
 
-                displayOrders(allOrders);
+                filterOrders();
 
             }
 
@@ -939,6 +946,7 @@
                 ).length;
 
 
+            document.getElementById("notificationCount").textContent = pending;
             const today =
                 allOrders.filter(
                     order =>
@@ -1028,6 +1036,7 @@
                                 <span>
                                     ${safeOrderText(item.quantity)} ×
                                     ${safeOrderText(item.name)}
+                                    ${safeOrderText((item.addons || []).map(addon => " + " + addon.name).join(""))}
                                 </span>
 
                                 <strong>
@@ -1075,6 +1084,12 @@
                             <strong>${safeOrderText(order.orderTypeText || order.orderType || "")}</strong>
 
                         </div>
+
+                        ${order.deliveryOptionName ? `
+                        <div class="detail-box">
+                            <span>Delivery speed</span>
+                            <strong>${safeOrderText(order.deliveryOptionName)}${order.deliveryTimeText ? ` · ${safeOrderText(order.deliveryTimeText)}` : ""}</strong>
+                        </div>` : ""}
 
                         <div class="detail-box">
 
@@ -1140,27 +1155,27 @@
 
                         ${
                             order.status === "pending"
-                            ? `<button type="button" class="accept-button" onclick="updateOrderStatus('${safeOrderId}', 'confirmed')">Accept Order</button>
-                               <button type="button" class="cancel-button" onclick="updateOrderStatus('${safeOrderId}', 'cancelled')">Cancel</button>`
+                            ? `<button type="button" class="accept-button" data-status="confirmed" data-id="${safeOrderId}">Accept Order</button>
+                               <button type="button" class="cancel-button" data-status="cancelled" data-id="${safeOrderId}">Cancel</button>`
                             : ""
                         }
 
                         ${
                             order.status === "confirmed"
-                            ? `<button type="button" class="accept-button" onclick="updateOrderStatus('${safeOrderId}', 'preparing')">Start Preparing</button>`
+                            ? `<button type="button" class="accept-button" data-status="preparing" data-id="${safeOrderId}">Start Preparing</button>`
                             : ""
                         }
 
                         ${
                             order.status === "preparing"
-                            ? `<button type="button" class="accept-button" onclick="updateOrderStatus('${safeOrderId}', 'ready')">Mark Ready</button>`
+                            ? `<button type="button" class="accept-button" data-status="ready" data-id="${safeOrderId}">Mark Ready</button>`
                             : ""
                         }
 
                         ${
                             order.status === "ready" && order.orderType === "pickup"
                             ? `<input class="pickup-code" id="pickup-code-${safeOrderId}" inputmode="numeric" maxlength="4" placeholder="Customer's 4-digit code">
-                               <button type="button" class="accept-button" onclick="confirmPickup('${safeOrderId}')">Confirm customer pickup</button>`
+                               <button type="button" class="accept-button" data-status="pickup" data-id="${safeOrderId}">Confirm customer pickup</button>`
                             : ""
                         }
 
@@ -1171,14 +1186,7 @@
                         }
 
 
-                        <button
-                            type="button"
-                            class="view-button"
-                            onclick="viewOrder('${safeOrderId}')">
 
-                            View Order
-
-                        </button>
 
                     </div>
 
@@ -1296,9 +1304,8 @@
 
                 if (!response.ok) {
 
-                    throw new Error(
-                        "Status update failed"
-                    );
+                    const data = await response.json();
+                    throw new Error(data.detail || data.message || "Status update failed");
 
                 }
 
@@ -1308,10 +1315,7 @@
 
             catch (error) {
 
-                console.error(
-                    "Status error:",
-                    error
-                );
+                alert(error.message);
 
             }
 
@@ -1351,49 +1355,34 @@
            VIEW ORDER
         ========================= */
 
-        function viewOrder(orderId) {
-
-            window.location.href =
-                `order-details.html?id=${orderId}`;
-
-        }
-
-
-
-        /* =========================
-           NOTIFICATIONS
-        ========================= */
-
-        document
-            .getElementById("notificationBtn")
-            .addEventListener(
-                "click",
-                function () {
-
-                    window.location.href =
-                        "notifications.html";
-
-                }
-            );
-
-
-
-        /* =========================
-           START
-        ========================= */
-
-        document.addEventListener(
-            "DOMContentLoaded",
-            function () {
-
-                loadRestaurantDetails();
-
-                loadOrders();
-
+        document.getElementById("ordersList").addEventListener("click", async event => {
+            const button = event.target.closest("button[data-status]");
+            if (!button || updating) return;
+            updating = true;
+            button.disabled = true;
+            try {
+                const {id, status} = button.dataset;
+                if (status === "pickup") await confirmPickup(id);
+                else await updateOrderStatus(id, status);
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                updating = false;
+                button.disabled = false;
             }
-        );
-
-        window.setInterval(loadOrders, 15000);
+        });
+        document.getElementById("notificationBtn").addEventListener("click", () => {
+            document.getElementById("statusFilter").value = "pending";
+            document.getElementById("orderSearch").value = "";
+            filterOrders();
+            document.getElementById("ordersList").scrollIntoView();
+        });
+        loadRestaurantDetails();
+        loadOrders();
+        window.setInterval(() => {
+            if (!document.hidden && !updating && !document.querySelector(".pickup-code:focus")
+                && ![...document.querySelectorAll(".pickup-code")].some(input => input.value)) loadOrders();
+        }, 15000);
 
     
         });

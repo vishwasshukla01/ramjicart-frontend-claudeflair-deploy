@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
 
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>Ramjicart - Login</title>
@@ -302,9 +302,10 @@
 
     <script src="js/auth-client.js" defer></script>
     <script src="js/layout.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
 </head>
 
-<body>
+<body data-page="resturentloginpage" data-surface="auth">
 
     <main class="login-page">
 
@@ -312,7 +313,7 @@
 
             <h1><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:52px;height:52px;object-fit:contain;vertical-align:middle"> Ramjicart</h1>
 
-            <h2>Login</h2>
+            <h2 id="partnerHeading">Restaurant login</h2>
 
             <p>Login to your account</p>
 
@@ -375,13 +376,9 @@
             </form>
 
 
-            <p>
-                Don't have an account?
-                <a href="resturentregisterpage.html">
-                    Register here
-                </a>
-                <p><a href="deliveryregister.html">Delivery partner registration</a></p>
-            </p>
+            <p><a id="partnerJoin" href="resturentregisterpage.html">Register a restaurant</a></p>
+            <p><a id="partnerSwitch" href="?partner=delivery">Delivery partner login</a></p>
+            <p id="driverJoin"><a href="deliveryregister.html">Delivery partner registration</a></p>
 
         </div>
 
@@ -390,6 +387,16 @@
         document.addEventListener("DOMContentLoaded", function () {
 
 
+    const isDriver = new URLSearchParams(location.search).get("partner") === "delivery";
+    const partnerRole = isDriver ? "delivery_partner" : "restaurant";
+    const partnerHome = isDriver ? "resturentdeliverypage.html" : "resturenthomepage.html";
+    if (isDriver) {
+        document.title = "Delivery partner login | Ramjicart";
+        document.getElementById("partnerHeading").textContent = "Delivery partner login";
+        document.getElementById("partnerJoin").hidden = true;
+        document.getElementById("partnerSwitch").href = "resturentloginpage.html";
+        document.getElementById("partnerSwitch").textContent = "Restaurant login";
+    }
     const loginForm = document.getElementById("loginForm");
 
     const loginEmail = document.getElementById("loginEmail");
@@ -400,6 +407,12 @@
 
     const loginMessage = document.getElementById("loginMessage");
 
+    RamjicartAuth.completeGoogleRedirectLogin().then(async response => {
+        if (!response) return;
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || "Sign-in failed.");
+        window.location.replace(data.redirect || partnerHome);
+    }).catch(error => { loginMessage.textContent = error.message; });
     const forgotPassword = document.getElementById("forgotPassword");
     const googleLoginButton = document.getElementById("googleLoginButton");
 
@@ -437,7 +450,8 @@
 
             const response = await RamjicartAuth.login({
                 email: email,
-                password: password
+                password: password,
+                expectedRole: partnerRole
             });
 
 
@@ -461,7 +475,7 @@
 
                 } else {
 
-                    window.location.href = "resturenthomepage.html";
+                    window.location.href = partnerHome;
 
                 }
 
@@ -493,12 +507,13 @@
         googleLoginButton.disabled = true;
         loginMessage.textContent = "Signing in with Google...";
         try {
-            const response = await RamjicartAuth.loginWithGoogle();
+            const response = await RamjicartAuth.loginWithGoogle(partnerRole);
+            if (!response) return;
             const data = await response.json();
             if (!response.ok) throw new Error(data.message || "Google sign-in failed.");
             loginMessage.textContent = data.message || "Login successful.";
             window.setTimeout(function() {
-                window.location.href = data.redirect || "resturenthomepage.html";
+                window.location.href = data.redirect || partnerHome;
             }, 400);
         } catch (error) {
             loginMessage.textContent = error.message || "Google sign-in failed.";

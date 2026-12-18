@@ -15,7 +15,7 @@
         const selection = options || {};
         const payload = {
             foodId: food.id,
-            quantity: quantity || 1,
+            quantity: quantity ?? 1,
             variantId: selection.variantId || "",
             variantName: selection.variantName || "",
             addonIds: selection.addonIds || []

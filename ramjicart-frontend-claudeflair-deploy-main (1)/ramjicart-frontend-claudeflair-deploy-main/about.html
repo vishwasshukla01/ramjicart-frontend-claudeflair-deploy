@@ -1,13 +1,21 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
     <link rel="stylesheet" href="css/site.css">
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="description" content="Learn about Ramjicart, an online platform for discovering local restaurants and grocery shops and placing orders.">
     <title>About Us | Ramjicart</title>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="About Us | Ramjicart">
+    <meta property="og:description" content="Learn about Ramjicart, an online platform for discovering local restaurants and grocery shops and placing orders.">
+    <meta property="og:url" content="https://ramjicart.in/about">
+    <meta property="og:image" content="https://ramjicart.in/images/ramjicart-logo.png">
+    <meta name="twitter:card" content="summary">
+    <link rel="canonical" href="https://ramjicart.in/about">
     <style>
         :root { color-scheme: dark; font-family: Arial, sans-serif; color: #fff; background: #0b0716; }
         * { box-sizing: border-box; }
@@ -31,8 +39,9 @@
     </style>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
 </head>
-<body>
+<body data-page="about" data-surface="info">
     <div data-layout-fragment="legalHeader"></div>
     <main>
         <h1>About Ramjicart</h1>

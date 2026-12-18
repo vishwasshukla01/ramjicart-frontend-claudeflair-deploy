@@ -1,16 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <script defer src="js/detail-seo.js"></script>
+    <link rel="stylesheet" href="css/search-suggestions.css">
+    <script defer src="js/search-suggestions.js"></script>
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Restaurant Menu | Ramjicart</title>
     <style>
@@ -584,13 +586,30 @@
                 line-height: 1;
             }
         }
+    
+        .menu-section-heading h2 { color: #192238; text-shadow: none; }
+        .item-count-label { color: #536079; }
+        .restaurant-menu-button { min-height: 44px; padding: 0 22px; border: none; border-radius: 12px; background: #be391c; color: white; font-weight: 700; }
+        .restaurant-badges .badge:empty { display: none; }
+        @media (max-width: 600px) {
+            header { padding: 9px 14px; }
+            .nav-links a:not(.cart-link) { display: none; }
+            .nav-links .cart-link { display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+            .nav-brand { font-size: 19px; gap: 6px; }
+            .breadcrumb { flex-wrap: wrap; overflow-wrap: anywhere; }
+            .breadcrumb a { padding: 10px 0; }
+            .menu-search-section { padding: 10px; margin-block: 16px; }
+            .restaurant-info { min-width: 0; overflow-wrap: anywhere; }
+        }
     </style>
     <script src="js/layout.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/product-page.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <script src="js/mobile-nav.js" defer></script>
 </head>
-<body>
+<body data-page="restaurant" data-surface="paper">
 
     <!-- NAVBAR -->
     <header>
@@ -722,6 +741,7 @@
                     }));
                     restaurantName = restaurant.name || "Restaurant";
                     document.title = restaurantName + " Menu | Ramjicart";
+                    window.detailSEO?.("restaurant", restaurantId, "Explore the menu, prices and available items at " + restaurantName + " on Ramjicart.");
                     document.getElementById("crumbRestaurantName").textContent = restaurantName;
                     document.getElementById("restaurantName").textContent = restaurantName;
                     document.getElementById("restaurantAddress").textContent =
@@ -741,6 +761,9 @@
                     searchInput.placeholder = "Search in " + restaurantName + "...";
                     searchInput.setAttribute("aria-label", "Search in " + restaurantName);
                     setupCategoryTabs(allItems);
+                    attachSuggestions(searchInput, () => allItems
+                        .filter(item => currentFilterCategory === "all" || (item.categoryName || item.foodType) === currentFilterCategory)
+                        .flatMap(item => [item.name, item.categoryName || item.foodType]))();
                     renderMenu();
                 } catch (error) {
                     const state = document.createElement("div");
@@ -868,6 +891,7 @@
                     desc.className = "food-card-desc";
                     desc.textContent = item.description || "Fresh and delicious food prepared with care.";
 
+                    body.append(title, desc);
                     let variantSelect = null;
                     if (Array.isArray(item.variants) && item.variants.length) {
                         variantSelect = document.createElement("select");
@@ -905,21 +929,44 @@
 
                     const price = document.createElement("span");
                     price.className = "food-price";
-                    price.textContent = `₹${Number(item.price).toFixed(2)}`;
+                    const weight = item.quantityUnit === "kg" && !variantSelect;
+                    let quantity = null;
+                    if (weight) {
+                        const label = document.createElement("label");
+                        label.textContent = "Weight (kg)";
+                        quantity = document.createElement("input");
+                        Object.assign(quantity, {type:"number", min:"0.05", max:"99", step:"0.01", value:"1", required:true});
+                        quantity.className = "food-option-select";
+                        label.append(quantity);
+                        body.append(label);
+                    }
+                    function updatePrice() {
+                        const selected = (item.variants || []).find(v => String(v.id) === variantSelect?.value);
+                        const extra = selectedAddons.reduce((sum,input,index) =>
+                            sum + (input.checked ? Number(item.addons[index].price) : 0), 0);
+                        price.textContent = "\u20b9" + ((Number(selected?.price ?? item.price) + extra) *
+                            (quantity ? Number(quantity.value) : 1)).toFixed(2);
+                    }
+                    body.addEventListener("input", updatePrice);
+                    updatePrice();
 
                     const addBtn = document.createElement("button");
                     addBtn.type = "button";
                     addBtn.className = "add-cart-btn";
                     addBtn.textContent = "Add to Cart";
-                    addBtn.addEventListener("click", () => handleAddToCart(
+                    addBtn.addEventListener("click", () => {
+                        if (quantity && !quantity.reportValidity()) return;
+                        return handleAddToCart(
                         item,
                         addBtn,
                         variantSelect,
-                        selectedAddons.filter(input => input.checked).map(input => input.value)
-                    ));
+                        selectedAddons.filter(input => input.checked).map(input => input.value),
+                        quantity ? Number(quantity.value) : 1
+                        );
+                    });
 
                     footer.append(price, addBtn);
-                    body.append(title, desc, footer);
+                    body.appendChild(footer);
                     card.append(img, body);
                     window.RamjicartProductPage.bindCard(card, item);
                     foodGrid.appendChild(card);
@@ -959,22 +1006,17 @@
                     button.textContent = "Added ✓";
                     showToast(`${item.name} added to cart! 🛒`);
                     updateCartBadge(data);
-                    return true;
 
                     setTimeout(() => {
                         button.textContent = prevText;
                         button.disabled = false;
                     }, 1200);
+                    return true;
                 } catch (error) {
                     button.textContent = prevText;
                     button.disabled = false;
                     showToast(error.message, true);
                     return false;
-                    if (error.message.toLowerCase().includes("log in") || error.message.toLowerCase().includes("customer account required")) {
-                        setTimeout(() => {
-                            window.location.href = "login.html";
-                        }, 1500);
-                    }
                 }
             }
 

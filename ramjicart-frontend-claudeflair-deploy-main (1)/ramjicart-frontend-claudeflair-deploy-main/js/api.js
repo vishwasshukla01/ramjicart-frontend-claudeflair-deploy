@@ -1,8 +1,22 @@
 (function () {
     "use strict";
 
-    const ACCESS_TOKEN_KEY = "ramjicart.accessToken";
-    const REFRESH_TOKEN_KEY = "ramjicart.refreshToken";
+    // This flag drives UI only. The browser owns both HttpOnly credentials.
+    const SESSION_KEY = "ramjicart.signedIn";
+    try {
+        localStorage.removeItem("ramjicart.accessToken");
+        localStorage.removeItem("ramjicart.refreshToken");
+    } catch { /* Storage may be unavailable. */ }
+    function signedIn() {
+        try { return localStorage.getItem(SESSION_KEY) === "yes"; }
+        catch { return true; }
+    }
+    function markSession(active) {
+        try {
+            if (active) localStorage.setItem(SESSION_KEY, "yes");
+            else localStorage.removeItem(SESSION_KEY);
+        } catch { /* Session cookies are independent of this UI flag. */ }
+    }
     const CART_KEY = "ramjicart-cart";
     const originalFetch = window.fetch.bind(window);
     const apiBase = String(API_BASE || "").replace(/\/+$/, "");
@@ -17,6 +31,7 @@
 
     function apiPath(input) {
         const url = new URL(input instanceof Request ? input.url : input, window.location.href);
+        if (url.origin !== location.origin && url.origin !== new URL(apiBase, location.href).origin) return null;
         return url.pathname.startsWith("/api/") ? url.pathname + url.search : null;
     }
 
@@ -154,6 +169,12 @@
         return normalized;
     }
 
+    function partnerLoginPath(path) {
+        if (path.startsWith("/api/delivery/")) return "resturentloginpage.html?partner=delivery";
+        if (path.startsWith("/api/restaurant/")) return "resturentloginpage.html";
+        return "login.html";
+    }
+
     function requiresAuth(path) {
         return !(
             path === "/api/config/public"
@@ -210,7 +231,9 @@
             const key = sessionStorage.key(index);
             if (!key || !key.startsWith(menuCachePrefix)) continue;
             const path = key.slice(menuCachePrefix.length);
-            const cached = JSON.parse(sessionStorage.getItem(key));
+            let cached;
+            try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { continue; }
+            if (!cached || Date.now() - cached.savedAt >= 30000) continue;
             const data = cached && cached.data;
             if (Array.isArray(data)
                     && /^\/api\/customer\/foods(?:\/popular)?(?:\?|$)/.test(path)) {
@@ -244,6 +267,13 @@
         return food;
     }
 
+    function validQuantity(value, unit) {
+        if (!Number.isFinite(value) || value > 99) return false;
+        return unit === "kg"
+            ? value >= 0.05 && Math.abs(value * 100 - Math.round(value * 100)) < 1e-8
+            : value >= 1 && Number.isInteger(value);
+    }
+
     async function localCart(path, init) {
         const method = String((init && init.method) || "GET").toUpperCase();
         const parts = path.split("?")[0].split("/").filter(Boolean);
@@ -257,6 +287,10 @@
             const foodId = payload.foodId || payload.itemId || payload.id;
             if (!foodId) return responseJson({ detail: "Choose an item to add to your cart." }, 400);
             const food = await findFood(foodId);
+            if (food.available === false || food.restaurantOpen === false) {
+                return responseJson({detail: "This item is currently unavailable."}, 409);
+            }
+            items = readCart();
             const variant = (food.variants || []).find(function (option) {
                 return String(option.id) === String(payload.variantId || "")
                     || String(option.name) === String(payload.variantName || "");
@@ -273,8 +307,8 @@
             if (addons.some(function (addon) { return !addon; })) {
                 return responseJson({ detail: "An add-on is no longer available." }, 400);
             }
-            const quantity = Number(payload.quantity || 1);
-            if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 99) {
+            const quantity = Number(payload.quantity ?? 1);
+            if (!validQuantity(quantity, food.quantityUnit)) {
                 return responseJson({ detail: "Enter a valid quantity." }, 400);
             }
             const restaurantId = food.restaurantId || food.restaurant_id || null;
@@ -290,8 +324,13 @@
             }, 0);
             const key = [food.id, variant ? variant.id : "", addonIds.slice().sort().join(",")].join(":");
             const existing = items.find(function (item) { return item.id === key; });
-            if (existing) existing.quantity = Number((Number(existing.quantity) + quantity).toFixed(2));
-            else {
+            if (existing) {
+                const total = Number((Number(existing.quantity) + quantity).toFixed(2));
+                if (!validQuantity(total, food.quantityUnit)) {
+                    return responseJson({ detail: "Maximum quantity per item is 99." }, 400);
+                }
+                existing.quantity = total;
+            } else {
                 items.push({
                     id: key,
                     foodId: food.id,
@@ -318,7 +357,7 @@
             const item = items.find(function (entry) { return entry.id === itemId; });
             const quantity = Number(payload.quantity);
             if (!item) return responseJson({ detail: "Cart item was not found." }, 404);
-            if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 99) {
+            if (!validQuantity(quantity, item.quantityUnit)) {
                 return responseJson({ detail: "Enter a valid quantity." }, 400);
             }
             item.quantity = Number(quantity.toFixed(2));
@@ -334,7 +373,7 @@
         return responseJson(result, 200);
     }
 
-    function requestInit(input, init, token) {
+    function requestInit(input, init, path) {
         const source = input instanceof Request ? input : null;
         const options = Object.assign({}, source ? {
             method: source.method,
@@ -343,11 +382,10 @@
             signal: source.signal
         } : {}, init || {});
         const headers = new Headers(options.headers || {});
-        if (token && !headers.has("Authorization")) {
-            headers.set("Authorization", "Bearer " + token);
-        }
+        const browser = requiresAuth(path) || path.startsWith("/api/auth/");
+        if (browser) headers.set("X-Requested-With", "Ramjicart");
         options.headers = headers;
-        options.credentials = "omit";
+        options.credentials = browser ? "include" : "omit";
         return options;
     }
 
@@ -387,26 +425,23 @@
         return friendlyErrorResponse(503);
     }
 
-    async function refreshTokens() {
-        const refreshToken = localStorage.getItem(REFRESH_TOKEN_KEY);
-        if (!refreshToken) return false;
+    async function rotateSession() {
+        const response = await fetchWithTimeout(apiBase + "/auth/refresh", {
+            method: "POST", credentials: "include",
+            headers: { "X-Requested-With": "Ramjicart" }
+        });
+        if (response.status === 401) return false;
+        if (!response.ok) throw new Error("Session service unavailable");
+        return (await response.json()).authenticated === true;
+    }
+
+    function refreshTokens() {
         if (!refreshPromise) {
-            refreshPromise = fetchWithTimeout(apiBase + "/auth/refresh", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ refresh: refreshToken }),
-                credentials: "omit"
-            }).then(async function (response) {
-                if (!response.ok) return false;
-                const tokens = await response.json();
-                localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
-                localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
-                return true;
-            }).catch(function () {
-                return false;
-            }).finally(function () {
-                refreshPromise = null;
-            });
+            // Prevent parallel tabs from rotating the same refresh cookie at once.
+            const rotation = navigator.locks
+                ? navigator.locks.request("ramjicart-session", rotateSession)
+                : rotateSession();
+            refreshPromise = rotation.finally(() => { refreshPromise = null; });
         }
         return refreshPromise;
     }
@@ -454,7 +489,7 @@
                 const cached = sessionStorage.getItem(cacheKey);
                 if (cached) {
                     const entry = JSON.parse(cached);
-                    if (Date.now() - entry.savedAt < 5 * 60 * 1000) {
+                    if (Date.now() - entry.savedAt < 30000) {
                         return responseJson(entry.data, 200);
                     }
                 }
@@ -468,23 +503,22 @@
             }
         }
 
-        const token = requiresAuth(path) ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
+        const hasSession = requiresAuth(path) && signedIn();
         const url = apiBase + path.slice(4);
         let response;
         try {
-            response = await fetchWithRetry(url, requestInit(input, init, token));
+            response = await fetchWithRetry(url, requestInit(input, init, path));
             if (response.status === 401 && requiresAuth(path)
-                    && !path.includes("auth/refresh") && !path.includes("auth/logout")) {
-                if (token && await refreshTokens()) {
+                    && !path.includes("auth/refresh")) {
+                if (hasSession && await refreshTokens()) {
                     response = await fetchWithRetry(
                         url,
-                        requestInit(input, init, localStorage.getItem(ACCESS_TOKEN_KEY))
+                        requestInit(input, init, path)
                     );
-                } else if (token || path !== "/api/auth/me") {
-                    localStorage.removeItem(ACCESS_TOKEN_KEY);
-                    localStorage.removeItem(REFRESH_TOKEN_KEY);
+                } else if (hasSession || path !== "/api/auth/me") {
+                    markSession(false);
                     if (!window.location.pathname.endsWith("login.html")) {
-                        window.location.assign("login.html");
+                        window.location.assign(partnerLoginPath(path));
                     }
                 }
             }
@@ -504,9 +538,9 @@
                 return friendlyErrorResponse(response.ok ? 502 : response.status);
             }
         }
+        if (response.ok && path === "/api/auth/me") markSession(true);
         if (response.ok && path.endsWith("auth/logout")) {
-            localStorage.removeItem(ACCESS_TOKEN_KEY);
-            localStorage.removeItem(REFRESH_TOKEN_KEY);
+            markSession(false);
         }
         if (response.ok && (
             path.endsWith("auth/login")
@@ -514,13 +548,42 @@
             || path.endsWith("auth/refresh")
         )) {
             const tokens = await response.clone().json().catch(function () { return null; });
-            if (tokens && tokens.accessToken && tokens.refreshToken) {
-                localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
-                localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
-            }
+            if (tokens && tokens.authenticated) markSession(true);
+        }
+        if (response.ok && method !== "GET" && (path.startsWith("/api/restaurant/products")
+                || path === "/api/restaurant/settings" || path === "/api/customer/orders")) {
+            try {
+                for (const key of Object.keys(sessionStorage)) {
+                    if (key.startsWith(menuCachePrefix)) sessionStorage.removeItem(key);
+                }
+            } catch { /* Browsers may disable storage. */ }
         }
         cacheMenuResponse(path, response);
         return withClientErrorMessage(response);
+    }
+
+    async function apiStreamFetch(input, init) {
+        const path = apiPath(input);
+        if (!path) return originalFetch(input, init);
+
+        const url = apiBase + path.slice(4);
+        const hasSession = requiresAuth(path) && signedIn();
+        let response = await originalFetch(url, requestInit(input, init, path));
+        if (response.status === 401 && requiresAuth(path)
+                && !path.includes("auth/refresh")) {
+            if (hasSession && await refreshTokens()) {
+                response = await originalFetch(
+                    url,
+                    requestInit(input, init, path)
+                );
+            } else if (hasSession || path !== "/api/auth/me") {
+                markSession(false);
+                if (!window.location.pathname.endsWith("login.html")) {
+                    window.location.assign(partnerLoginPath(path));
+                }
+            }
+        }
+        return response;
     }
 
     async function download(path, filename) {
@@ -561,8 +624,9 @@
     });
     window.RamjicartAPI = Object.freeze({
         fetch: apiFetch,
+        fetchStream: apiStreamFetch,
         download: download,
-        accessTokenKey: ACCESS_TOKEN_KEY,
-        refreshTokenKey: REFRESH_TOKEN_KEY
+        sessionKey: SESSION_KEY,
+        signedIn: signedIn
     });
 })();

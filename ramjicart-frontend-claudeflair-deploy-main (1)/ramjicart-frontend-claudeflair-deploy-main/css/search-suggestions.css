@@ -1,0 +1,16 @@
+.rc-suggestions {
+    position: fixed;
+    z-index: 10000;
+    overflow: auto;
+    overscroll-behavior: contain;
+    background: white;
+    color: #30241e;
+    border: 1px solid #eedfd7;
+    box-shadow: 0 10px 30px #35251a21;
+    border-radius: 16px;
+    box-sizing: border-box;
+    font: 600 15px/1.4 system-ui, sans-serif;
+}
+.rc-suggestions[hidden] { display: none; }
+.rc-suggestions [role=option] { padding: 13px 16px; cursor: pointer; overflow-wrap: anywhere; }
+.rc-suggestions [role=option]:hover, .rc-suggestions [aria-selected=true] { background: #fff1e5; color: #9b3406; }

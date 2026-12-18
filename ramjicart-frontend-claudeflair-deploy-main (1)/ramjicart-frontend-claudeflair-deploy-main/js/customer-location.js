@@ -56,7 +56,7 @@
             if (!trigger || !location) return;
             const label = trigger.querySelector(".location-label");
             if (label) {
-                label.textContent = location.label || location.city || location.pincode || "Choose location";
+                label.textContent = location.label || location.city || location.pincode || "Location";
             }
             trigger.title = location.label || "Change delivery location";
         }
@@ -175,7 +175,8 @@
             }
             const restaurantMessage = document.getElementById("restaurant-message");
             if (restaurantMessage) restaurantMessage.textContent = "Location chuniye";
-            dialog.showModal();
+            if (document.body.id !== "fresh") dialog.showModal();
+            else if (trigger?.querySelector(".location-label")) trigger.querySelector(".location-label").textContent = "Set location";
         }
 
         window.RamjicartCustomerLocation = Object.freeze({

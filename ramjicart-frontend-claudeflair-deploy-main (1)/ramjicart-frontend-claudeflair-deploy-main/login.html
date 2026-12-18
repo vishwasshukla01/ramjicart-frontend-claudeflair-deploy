@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Login form</title>
 
@@ -245,9 +245,10 @@
     <script src="js/auth-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
 </head>
 
-<body>
+<body data-page="login" data-surface="auth">
 
     <form id="loginForm">
 <center>
@@ -267,12 +268,12 @@
         </button>
         <p class="google-divider">ya email aur password se</p>
         <div>
-            <label for="loginemail">gmail</label><br>
+            <label for="loginemail">Email</label><br>
             <input
                 type="email"
                 id="loginemail"
                 name="email"
-                placeholder="enter your gmail"
+                placeholder="you@example.com" autocomplete="email"
                 required
             >
         </div>
@@ -285,8 +286,8 @@
                 type="password"
                 id="loginpassword"
                 name="password"
-                placeholder="New user,Generate password first"
-                autocomplete="off"
+                placeholder="Enter your password"
+                autocomplete="current-password"
                 required
             >
         </div>
@@ -303,7 +304,7 @@
 
         <div>
             <button type="submit" id="loginButton">
-                submit
+                Sign in
             </button>
         </div>
 
@@ -313,7 +314,7 @@
 
         <div class="registration-link">
             <a href="register.html">
-                registration here
+                Create an account
             </a>
             <p hidden><a href="deliveryregister.html">Delivery partner registration</a></p>
         </div>
@@ -371,7 +372,7 @@
             event.preventDefault();
             const email = document.getElementById("loginemail").value.trim();
             if (!email) {
-                loginMessage.textContent = "Enter your Gmail address first.";
+                loginMessage.textContent = "Enter your email address first.";
                 loginMessage.className = "error-message";
                 return;
             }
@@ -456,7 +457,7 @@
             } finally {
 
                 loginButton.disabled = false;
-                loginButton.textContent = "submit";
+                loginButton.textContent = "Sign in";
             }
 
         });

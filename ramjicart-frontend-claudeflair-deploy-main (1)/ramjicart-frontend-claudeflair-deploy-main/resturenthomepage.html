@@ -2,16 +2,16 @@
 <html lang="en">
 
 <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
-    <script async src="https://pagead.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4193609364468205"
-     crossorigin="anonymous"></script>
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
     <script src="js/api.js" defer></script>
     <script src="js/cart.js" defer></script>
-    <meta charset="UTF-8">
+    
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ramjicart</title>
 <style>
@@ -1603,9 +1603,12 @@ body {
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/image-compress.js" defer></script>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <link rel="stylesheet" href="css/notifications.css">
+    <script src="js/notifications.js" defer></script>
 </head>
 
-<body>
+<body data-page="resturenthomepage" data-surface="paper">
 <header class="header">
 
     <div class="header-container">
@@ -1629,10 +1632,10 @@ body {
                 type="button"
                 class="notification-button"
                 id="notificationBtn"
-                aria-label="Notifications">
+                aria-label="Pending orders">
 
                 <span class="material-icons" aria-hidden="true">
-                    🔔
+                    📋
                 </span>
 
                 <span
@@ -1788,8 +1791,8 @@ body {
         <a class="back-to-dashboard" href="#dashboard">← Dashboard</a>
     </div>
     <div class="order-controls">
-        <button type="button" id="enableOrderAlerts">Enable browser alerts and sound</button>
-        <span id="orderAlertStatus" role="status">Orders refresh automatically every 30 seconds.</span>
+        <button type="button" id="enableOrderAlerts">Awaaz on karein</button>
+        <span id="orderAlertStatus" role="status">Live order updates; refresh every 30 seconds if disconnected.</span>
         <label class="order-search">
             <span class="sr-only">Search orders</span>
             <input type="search" id="restaurantOrderSearch" placeholder="Search order or customer">
@@ -1810,6 +1813,8 @@ body {
             </select>
         </label>
     </div>
+    <div id="newOrderAlerts" role="alert" aria-live="assertive" hidden
+        style="margin:16px 0;padding:20px;border:3px solid #ff4d2d;border-radius:14px;background:#fff2ec;font-size:18px;font-weight:700"></div>
     <p class="restaurant-orders-error" id="restaurantOrdersError" role="alert" hidden></p>
     <p class="restaurant-orders-notice" id="restaurantOrdersNotice" role="status" hidden></p>
     <div class="restaurant-order-list" id="restaurantOrderList" aria-live="polite"></div>
@@ -1853,7 +1858,7 @@ body {
             <input
                 type="text"
                 id="productName"
-                name="productName"
+                name="productName" maxlength="160"
                 placeholder="e.g. Margherita Pizza"
                 required
             >
@@ -1893,7 +1898,7 @@ body {
             <label for="productQuantityUnit">Quantity unit</label>
             <select id="productQuantityUnit" name="quantityUnit">
                 <option value="kg">Kilogram (kg)</option>
-                <option value="piece">Piece / dozen</option>
+                <option value="piece">Per item</option>
             </select>
         </div>
 
@@ -1903,7 +1908,7 @@ body {
 
             <textarea
                 id="productDescription"
-                name="productDescription"
+                name="productDescription" maxlength="2000"
                 placeholder="Short description..."
             ></textarea>
         </div>
@@ -1967,51 +1972,7 @@ body {
             </div>
         </div>
 
-        <div class="menu-filters">
-
-            <button
-                type="button"
-                class="category-filter active"
-                data-category="all">
-                All
-            </button>
-
-            <button
-                type="button"
-                class="category-filter"
-                data-category="burgers">
-                Burgers
-            </button>
-
-            <button
-                type="button"
-                class="category-filter"
-                data-category="pizzas">
-                Pizzas
-            </button>
-
-            <button
-                type="button"
-                class="category-filter"
-                data-category="rice">
-                Rice
-            </button>
-
-            <button
-                type="button"
-                class="category-filter"
-                data-category="snacks">
-                Snacks
-            </button>
-
-            <button
-                type="button"
-                class="category-filter"
-                data-category="drinks">
-                Drinks
-            </button>
-
-        </div>
+        <div class="menu-filters"></div>
 
         <a class="back-to-dashboard" href="#dashboard">← Dashboard</a>
 
@@ -2270,7 +2231,7 @@ async function loadProductCategories() {
                     ? data.results
                     : [];
         const activeCategories = categories
-            .filter(category => category.is_active)
+            .filter(category => category.is_active !== false)
             .sort((a, b) => a.sort_order - b.sort_order);
         if (!activeCategories.length) throw new Error("No active categories found.");
 
@@ -2298,7 +2259,16 @@ loadProductCategories();
    4. SHOW PRODUCTS
    ========================================= */
 
+document.addEventListener("error", function (event) {
+    const image = event.target;
+    if (image instanceof HTMLImageElement && image.matches(".menu-item-image") && !image.dataset.fallback) {
+        image.dataset.fallback = "true";
+        image.src = "images/food-placeholder.svg";
+    }
+}, true);
+
 function renderMenuProducts(products) {
+    products = renderMenuFilters(products);
 
     const menuItems =
         document.getElementById("menuItems");
@@ -2349,7 +2319,7 @@ function renderMenuProducts(products) {
                 class="menu-item-image"
                 src="${escapeMenuHtml(product.image || "images/food-placeholder.svg")}" 
                 alt="${escapeMenuHtml(product.name || "Product")}"
-                onerror="this.onerror=null;this.src='images/food-placeholder.svg'"
+
             >
 
             <div class="menu-item-content">
@@ -2432,8 +2402,16 @@ async function editMenuProduct(product) {
         return;
     }
     if (!category) { alert("Select one of the listed categories."); return; }
-    const variants = variantsText.trim() ? variantsText.trim().split(/\r?\n/).map(line => { const [optionName, ...amount] = line.split(":"); return {name: optionName.trim(), price: amount.join(":").trim()}; }) : [];
-    const addons = addonsText.trim() ? addonsText.trim().split(/\r?\n/).map(line => { const [optionName, ...amount] = line.split(":"); return {name: optionName.trim(), price: amount.join(":").trim()}; }) : [];
+    function parseOptions(text, existing) {
+        return text.split(/\r?\n/).filter(line => line.trim()).map(line => {
+            const split = line.lastIndexOf(":");
+            const name = split < 0 ? "" : line.slice(0, split).trim();
+            const previous = (existing || []).find(option => option.name === name);
+            return { id: previous?.id, name, price: line.slice(split + 1).trim() };
+        });
+    }
+    const variants = parseOptions(variantsText, product.variants);
+    const addons = parseOptions(addonsText, product.addons);
     try {
         const formData = new FormData();
         formData.append("name", name);
@@ -2602,64 +2580,29 @@ async function deleteMenuProduct(product) {
    5. CATEGORY FILTER
    ========================================= */
 
-const categoryButtons =
-    document.querySelectorAll(".category-filter");
-
-
-categoryButtons.forEach(button => {
-
-    button.addEventListener("click", function () {
-
-        /* Active button */
-
-        categoryButtons.forEach(btn => {
-            btn.classList.remove("active");
-        });
-
-        this.classList.add("active");
-
-
-        /* Selected category */
-
-        const category =
-            this.dataset.category;
-
-
-        /* All */
-
-        if (category === "all") {
-
+function renderMenuFilters(products) {
+    const filters = document.querySelector(".menu-filters");
+    const names = [...new Set(products.map(product => product.category).filter(Boolean))];
+    const selected = filters.querySelector(".active")?.dataset.category || "";
+    const current = names.includes(selected) ? selected : "";
+    filters.replaceChildren();
+    for (const name of ["", ...names]) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "category-filter";
+        button.dataset.category = name;
+        button.textContent = name || "All";
+        button.classList.toggle("active", name === current);
+        button.setAttribute("aria-pressed", String(name === current));
+        button.addEventListener("click", () => {
+            filters.querySelector(".active")?.classList.remove("active");
+            button.classList.add("active");
             renderMenuProducts(menuProducts);
-
-            return;
-        }
-
-
-        /* Filter */
-
-        const filteredProducts =
-            menuProducts.filter(product => {
-
-                if (!product.category) {
-                    return false;
-                }
-
-                return product.category.toLowerCase()
-                    === category.toLowerCase()
-                    ||
-                    product.category.toLowerCase()
-                    === category
-                        .replace("s", "")
-                        .toLowerCase();
-
-            });
-
-
-        renderMenuProducts(filteredProducts);
-
-    });
-
-});
+        });
+        filters.append(button);
+    }
+    return current ? products.filter(product => product.category === current) : products;
+}
 
 
 /* =========================================
@@ -2678,8 +2621,16 @@ if (productForm) {
     const removePhotosButton = document.getElementById("removeProductPhoto");
     let selectedProductPhotos = [];
     let pendingProductRequestId = null;
+    const unitInput = document.getElementById("productQuantityUnit");
+    const stockInput = document.getElementById("productStock");
+    const syncStockStep = () => { stockInput.step = unitInput.value === "piece" ? "1" : "0.01"; };
+    productForm.addEventListener("input", () => { pendingProductRequestId = null; });
+    productForm.addEventListener("change", syncStockStep);
+    syncStockStep();
+    document.getElementById("productPrice").min = "0.01";
 
     const renderSelectedProductPhotos = () => {
+        pendingProductRequestId = null;
         photoGrid.replaceChildren();
         photoCount.textContent = selectedProductPhotos.length + "/5 photos selected";
         removePhotosButton.hidden = !selectedProductPhotos.length;
@@ -2774,13 +2725,15 @@ if (productForm) {
                     "Adding...";
 
                 const formData = new FormData(productForm);
+                const photos = selectedProductPhotos.slice();
+                for (const field of productForm.elements) field.disabled = true;
                 formData.delete("productImageFiles");
                 formData.delete("productImageFile");
                 if (!pendingProductRequestId) {
                     pendingProductRequestId = newClientRequestId();
                 }
                 formData.append("clientRequestId", pendingProductRequestId);
-                for (const photo of selectedProductPhotos) {
+                for (const photo of photos) {
                     const compressedPhoto = await compressProductImage(photo.file);
                     formData.append(
                         "productImageFiles",
@@ -2789,7 +2742,7 @@ if (productForm) {
                     );
                 }
                 formData.append("imageOrder", JSON.stringify(
-                    selectedProductPhotos.map((_photo, index) => "new:" + index)
+                    photos.map((_photo, index) => "new:" + index)
                 ));
 
 
@@ -2828,6 +2781,8 @@ if (productForm) {
                 */
 
                 const newProduct = responseBody;
+                if (!newProduct.id) throw new Error("Product response is incomplete. Refresh the menu before retrying.");
+                document.querySelector(".menu-filters .active")?.classList.remove("active");
 
 
                 /*
@@ -2850,6 +2805,8 @@ if (productForm) {
                 */
 
                 productForm.reset();
+                syncStockStep();
+                loadDashboardData();
                 selectedProductPhotos.forEach(photo => URL.revokeObjectURL(photo.previewUrl));
                 selectedProductPhotos = [];
                 renderSelectedProductPhotos();
@@ -2871,6 +2828,7 @@ if (productForm) {
 
             } finally {
 
+                for (const field of productForm.elements) field.disabled = false;
                 addProductBtn.disabled = false;
 
                 addProductBtn.textContent =
@@ -2888,13 +2846,20 @@ if (productForm) {
    ========================================= */
 
 let restaurantOrders = [];
-const RESTAURANT_ORDER_POLL_MS = 30000;
 let orderPollingReady = false;
+const RESTAURANT_ORDER_FALLBACK_POLL_MS = 30000;
+let restaurantOrderStreamRunning = false;
+let restaurantOrderStreamConnected = false;
+let restaurantOrderStreamController = null;
+let restaurantOrderFallbackPollInterval = null;
+let restaurantOrderRefreshInProgress = false;
+let restaurantOrderRefreshRequested = false;
 let knownPendingOrderIds = new Set();
 let ringingPendingOrderIds = new Set();
 let orderAlarmInterval = null;
 let restaurantNotificationPreferences = {orderNotifications: true, orderSound: true};
 let restaurantAudioContext = null;
+const originalRestaurantTitle = document.title;
 
 function escapeOrderText(value) {
     return String(value ?? "").replace(/[&<>"']/g, character => ({
@@ -2926,6 +2891,8 @@ function renderRestaurantOrders() {
         return matchesStatus && matchesSearch;
     });
 
+    const pickupCodes = new Map([...list.querySelectorAll("input[id^=pickup-code-]")].map(input => [input.id, input.value]));
+    const focused = document.activeElement?.id;
     list.innerHTML = "";
     empty.hidden = filteredOrders.length !== 0;
     filteredOrders.forEach(order => {
@@ -2948,7 +2915,7 @@ function renderRestaurantOrders() {
             : "";
         const items = (order.items || []).map(item => `
             <div class="restaurant-order-item">
-                <span>${escapeOrderText(item.quantity)} × ${escapeOrderText(item.name)}</span>
+                <span>${escapeOrderText(item.quantity)} × ${escapeOrderText(item.name)}${escapeOrderText((item.addons || []).map(a => " + " + a.name).join(""))}</span>
                 <strong>₹${escapeOrderText(item.price)}</strong>
             </div>
         `).join("");
@@ -2991,6 +2958,7 @@ function renderRestaurantOrders() {
                     <span class="order-card-label">Order type</span>
                     <strong>${escapeOrderText(order.orderTypeText)}</strong>
                 </div>
+                ${order.deliveryOptionName ? `<div class="restaurant-order-detail"><span class="order-card-label">Delivery speed</span><strong>${escapeOrderText(order.deliveryOptionName)}${order.deliveryTimeText ? ` · ${escapeOrderText(order.deliveryTimeText)}` : ""}</strong></div>` : ""}
                 <div class="restaurant-order-detail">
                     <span class="order-card-label">Customer</span>
                     <strong>${escapeOrderText(order.customerName)}</strong>
@@ -3010,6 +2978,10 @@ function renderRestaurantOrders() {
         list.appendChild(card);
     });
 
+    for (const input of list.querySelectorAll("input[id^=pickup-code-]")) {
+        input.value = pickupCodes.get(input.id) || "";
+        if (input.id === focused) input.focus({preventScroll:true});
+    }
     const pendingCount = restaurantOrders.filter(order => order.status === "pending").length;
     const completedCount = restaurantOrders.filter(order => order.status === "completed").length;
     document.getElementById("total-orders").textContent = restaurantOrders.length;
@@ -3022,7 +2994,7 @@ function playNewOrderSound() {
     const oscillator = restaurantAudioContext.createOscillator();
     const gain = restaurantAudioContext.createGain();
     oscillator.frequency.value = 880;
-    gain.gain.value = 0.32;
+    gain.gain.value = 0.55;
     oscillator.connect(gain);
     gain.connect(restaurantAudioContext.destination);
     oscillator.start();
@@ -3048,6 +3020,7 @@ function syncPendingOrderAlarm(pendingOrders) {
         window.clearInterval(orderAlarmInterval);
         orderAlarmInterval = null;
     }
+    renderNewOrderAlerts(pendingOrders);
 }
 
 function announceNewOrder(order) {
@@ -3058,6 +3031,28 @@ function announceNewOrder(order) {
             tag: `ramjicart-order-${order.id}`
         });
     }
+}
+
+function renderNewOrderAlerts(pendingOrders) {
+    const alertBox = document.getElementById("newOrderAlerts");
+    const activeAlerts = pendingOrders.filter(order => ringingPendingOrderIds.has(order.id));
+    alertBox.hidden = activeAlerts.length === 0;
+    document.title = activeAlerts.length
+        ? `(${activeAlerts.length}) New Order!`
+        : originalRestaurantTitle;
+    if (!activeAlerts.length) {
+        alertBox.replaceChildren();
+        return;
+    }
+    alertBox.innerHTML = activeAlerts.map(order => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+            <span>🛎️ Naya order #${escapeOrderText(order.orderNumber)} · ₹${escapeOrderText(order.total)}</span>
+            <span>
+                <button type="button" data-alert-action="confirmed" data-order-id="${escapeOrderText(order.id)}">Accept</button>
+                <button type="button" data-alert-action="rejected" data-order-id="${escapeOrderText(order.id)}">Reject</button>
+            </span>
+        </div>
+    `).join("");
 }
 
 async function loadRestaurantOrders({notify = false} = {}) {
@@ -3105,9 +3100,6 @@ async function loadRestaurantNotificationPreferences() {
 
 async function enableRestaurantBrowserAlerts() {
     try {
-        if ("Notification" in window && Notification.permission === "default") {
-            await Notification.requestPermission();
-        }
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (AudioContextClass) {
             restaurantAudioContext = restaurantAudioContext || new AudioContextClass();
@@ -3115,19 +3107,149 @@ async function enableRestaurantBrowserAlerts() {
             playNewOrderSound();
         }
         document.getElementById("orderAlertStatus").textContent =
-            ("Notification" in window && Notification.permission === "granted" ? "Browser alerts enabled" : "Sound enabled; allow notifications in your browser settings")
-            + " · polling every 30 seconds";
+            "Awaaz on · live order updates active";
     } catch (error) {
-        document.getElementById("orderAlertStatus").textContent = "Browser alerts could not be enabled.";
+        document.getElementById("orderAlertStatus").textContent = "Awaaz enable nahi hui. Dobara koshish karein.";
     }
 }
 
-async function pollRestaurantOrders() {
-    if (!document.hidden) await loadRestaurantOrders({notify: true});
-    window.setTimeout(pollRestaurantOrders, RESTAURANT_ORDER_POLL_MS);
+async function refreshRestaurantOrdersForEvents() {
+    if (restaurantOrderRefreshInProgress) {
+        restaurantOrderRefreshRequested = true;
+        return;
+    }
+    restaurantOrderRefreshInProgress = true;
+    try {
+        do {
+            restaurantOrderRefreshRequested = false;
+            await loadRestaurantOrders({notify: true});
+        } while (restaurantOrderRefreshRequested);
+    } finally {
+        restaurantOrderRefreshInProgress = false;
+    }
+}
+
+function stopRestaurantOrderFallbackPolling() {
+    if (restaurantOrderFallbackPollInterval !== null) {
+        window.clearInterval(restaurantOrderFallbackPollInterval);
+        restaurantOrderFallbackPollInterval = null;
+    }
+}
+
+function startRestaurantOrderFallbackPolling() {
+    if (!restaurantOrderStreamRunning || restaurantOrderStreamConnected
+            || restaurantOrderFallbackPollInterval !== null) {
+        return;
+    }
+    restaurantOrderFallbackPollInterval = window.setInterval(() => {
+        if (restaurantOrderStreamRunning && !restaurantOrderStreamConnected) {
+            refreshRestaurantOrdersForEvents();
+        }
+    }, RESTAURANT_ORDER_FALLBACK_POLL_MS);
+}
+
+async function handleRestaurantOrderEvent(frame) {
+    let eventName = "message";
+    for (const line of frame.split(/\r?\n/)) {
+        if (!line || line.startsWith(":")) continue;
+        const separator = line.indexOf(":");
+        const field = separator < 0 ? line : line.slice(0, separator);
+        const value = separator < 0 ? "" : line.slice(separator + 1).replace(/^ /, "");
+        if (field === "event") eventName = value;
+    }
+    if (eventName === "orders_changed") {
+        await refreshRestaurantOrdersForEvents();
+    }
+}
+
+async function readRestaurantOrderEventStream(response, signal) {
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    try {
+        while (restaurantOrderStreamRunning && !signal.aborted) {
+            const result = await reader.read();
+            if (result.done) return;
+            buffer += decoder.decode(result.value, {stream: true});
+            let separator;
+            while ((separator = buffer.match(/\r?\n\r?\n/)) !== null) {
+                const frame = buffer.slice(0, separator.index);
+                buffer = buffer.slice(separator.index + separator[0].length);
+                await handleRestaurantOrderEvent(frame);
+            }
+        }
+    } finally {
+        reader.releaseLock();
+    }
+}
+
+async function connectRestaurantOrderEventStream() {
+    let reconnectDelay = 1000;
+    while (restaurantOrderStreamRunning) {
+        const controller = new AbortController();
+        const connectedAt = Date.now();
+        restaurantOrderStreamController = controller;
+        try {
+            const response = await window.RamjicartAPI.fetchStream(
+                "/api/restaurant/orders/events",
+                {headers: {Accept: "text/event-stream"}, signal: controller.signal}
+            );
+            if (!response.ok) {
+                const data = await response.json().catch(() => ({}));
+                throw new Error(data.detail || "Live order updates are unavailable.");
+            }
+            const contentType = response.headers.get("content-type") || "";
+            if (!contentType.toLowerCase().includes("text/event-stream")) {
+                throw new Error("The server did not return a live order stream.");
+            }
+            if (!response.body || typeof response.body.getReader !== "function") {
+                throw new Error("The browser could not open the live order stream.");
+            }
+            restaurantOrderStreamConnected = true;
+            stopRestaurantOrderFallbackPolling();
+            await refreshRestaurantOrdersForEvents();
+            await readRestaurantOrderEventStream(response, controller.signal);
+            throw new Error("The live order stream disconnected.");
+        } catch (error) {
+            if (!restaurantOrderStreamRunning || controller.signal.aborted) break;
+            console.error("Restaurant order stream disconnected:", error);
+        } finally {
+            restaurantOrderStreamConnected = false;
+            if (restaurantOrderStreamController === controller) {
+                restaurantOrderStreamController = null;
+            }
+            if (restaurantOrderStreamRunning) {
+                startRestaurantOrderFallbackPolling();
+            }
+            if (Date.now() - connectedAt >= 60000) reconnectDelay = 1000;
+        }
+        if (!restaurantOrderStreamRunning) break;
+        await new Promise(resolve => window.setTimeout(resolve, reconnectDelay));
+        reconnectDelay = Math.min(reconnectDelay * 2, RESTAURANT_ORDER_FALLBACK_POLL_MS);
+    }
+}
+
+function startRestaurantOrderEventStream() {
+    if (restaurantOrderStreamRunning) return;
+    restaurantOrderStreamRunning = true;
+    startRestaurantOrderFallbackPolling();
+    connectRestaurantOrderEventStream();
 }
 
 document.getElementById("enableOrderAlerts").addEventListener("click", enableRestaurantBrowserAlerts);
+document.getElementById("newOrderAlerts").addEventListener("click", async event => {
+    const button = event.target.closest("button[data-alert-action]");
+    if (!button) return;
+    const action = button.dataset.alertAction;
+    const extra = {};
+    if (action === "rejected") {
+        const reason = window.prompt("Order reject karne ka chhota reason likhein:");
+        if (!reason || reason.trim().length < 4) return;
+        extra.reason = reason.trim();
+    }
+    button.disabled = true;
+    await updateRestaurantOrder(button.dataset.orderId, action, extra);
+});
 
 async function updateRestaurantOrder(orderId, status, extra = {}) {
     try {
@@ -3343,12 +3465,30 @@ if (notificationButton) {
    9. PAGE LOAD
    ========================================= */
 
-loadRestaurantDetails();
-loadDashboardData();
-loadMenuProducts();
-loadRestaurantOrders();
-loadRestaurantNotificationPreferences();
-window.setTimeout(pollRestaurantOrders, RESTAURANT_ORDER_POLL_MS);
+async function initializeRestaurantDashboard() {
+    try {
+        const response = await fetch("/api/auth/me");
+        const account = await response.json().catch(() => ({}));
+        if (!response.ok || account.role !== "restaurant") {
+            window.location.replace("resturentloginpage.html");
+            return;
+        }
+        await Promise.all([
+            loadRestaurantDetails(),
+            loadDashboardData(),
+            loadMenuProducts(),
+            loadRestaurantOrders(),
+            loadRestaurantNotificationPreferences()
+        ]);
+        startRestaurantOrderEventStream();
+    } catch (error) {
+        const errorMessage = document.getElementById("restaurantOrdersError");
+        errorMessage.textContent = error.message || "Dashboard could not be loaded. Please try again.";
+        errorMessage.hidden = false;
+    }
+}
+
+initializeRestaurantDashboard();
 
 const refreshDashboardButton = document.getElementById("refreshDashboardBtn");
 if (refreshDashboardButton) {

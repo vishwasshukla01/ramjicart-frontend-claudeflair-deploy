@@ -5,16 +5,16 @@
         homeHeader: `
             <header>
                 <nav>
-                    <h1><img loading="lazy" src="images/ramjicart-logo.png" alt="Ramjicart Logo" style="width:42px;height:42px;object-fit:contain;vertical-align:middle"> Ramji<span>cart</span></h1>
+                    <h1><img src="images/ramjicart-mark.png" alt="" width="44" height="38">Ramji<span>cart</span></h1>
                     <div class="nav-links">
                         <a href="resturentpage.html">Restaurants</a>
-                        <a href="#orderHistory">Order history</a>
+                        <a href="orders.html">My Orders</a>
                         <a href="cartpage.html" id="cartLink">🛒 Cart</a>
-                        <a href="contact.html">contact us</a>
+                        <a href="contact.html">Contact us</a>
                     </div>
                     <div class="account-menu">
                         <button id="homepageLocationButton" type="button" aria-haspopup="dialog" aria-controls="homepageLocationDialog">
-                            <span class="location-pin" aria-hidden="true">📍</span>
+                            <span class="location-pin" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span>
                             <span class="location-label">Location</span>
                         </button>
                         <a href="login.html" id="accountLink">Sign in</a>
@@ -41,21 +41,18 @@
                 </nav>
             </header>`,
         homeFooter: /* CART UI */ `
-            <footer>
-                <p><a href="resturentloginpage.html?partner=delivery">Delivery partner login</a> &middot; <a href="deliveryregister.html">Join as a delivery partner</a></p>
-                <p>© 2026 Ramjicart. All rights reserved.</p>
-                <p>
-                    <a href="terms.html">Terms and Conditions</a> ·
-                    <a href="privacy.html">Privacy Policy</a> ·
-                    <a href="refund.html">Cancellation &amp; Refund Policy</a> ·
-                    <a href="contact.html">Contact &amp; Support</a> ·
-                    <a href="about.html">About Us</a> ·
-                    <a href="articles.html">Food Articles</a> ·
-                    <a href="https://ramjicart.in/">Ramjicart</a> ·
-                    <a href="https://www.instagram.com/ramjicart.in/" target="_blank" rel="noopener noreferrer">Instagram</a> ·
-                    <a href="https://www.facebook.com/profile.php?id=61597360348491" target="_blank" rel="noopener noreferrer">Facebook</a> ·
+            <footer class="market-foot">
+                <div class="foot-grid">
+                    <div><a class="foot-logo" href="index.html">Ramji<span>cart</span></a><p>Local kitchens and everyday groceries in Basti.</p></div>
+                    <div><strong>Explore</strong><a href="resturentpage.html">Restaurants</a><a href="articles.html">Food guides</a><a href="about.html">About us</a></div>
+                    <div><strong>Support</strong><a href="contact.html">Contact us</a><a href="refund.html">Cancellations &amp; refunds</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; conditions</a></div>
+                    <div><strong>Delivery partners</strong><a href="resturentloginpage.html?partner=delivery">Partner login</a><a href="deliveryregister.html">Join as a rider →</a></div>
+                </div>
+                <div class="foot-bottom"><span>© 2026 Ramjicart</span><div>
+                    <a href="https://www.instagram.com/ramjicart.in/" target="_blank" rel="noopener noreferrer">Instagram</a>
+                    <a href="https://www.facebook.com/profile.php?id=61597360348491" target="_blank" rel="noopener noreferrer">Facebook</a>
                     <a href="https://www.youtube.com/@Ramjicart" target="_blank" rel="noopener noreferrer">YouTube</a>
-                </p>
+                </div></div>
             </footer>`,
         legalHeader: `
             <header>

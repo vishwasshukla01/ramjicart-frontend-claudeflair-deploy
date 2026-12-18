@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>My orders | Ramjicart</title>
+    <link rel="stylesheet" href="css/ramjicart.css">
+    <link rel="stylesheet" href="css/orders.css?v=repeat1">
+    <script src="config.js"></script>
+    <script defer src="js/config.js"></script>
+    <script defer src="js/api.js"></script>
+    <script defer src="js/cart.js?v=repeat1"></script>
+    <script defer src="js/mobile-nav.js"></script>
+    <script defer src="js/orders.js?v=repeat1"></script>
+</head>
+<body data-page="orders">
+    <div class="orders-bar"><div>
+        <a href="index.html" class="brand"><img src="images/ramjicart-mark.png" alt="" width="38" height="32" style="border-radius:8px">Ramjicart</a>
+        <a href="index.html">← Back to menu</a>
+    </div></div>
+    <main>
+        <h1>My orders</h1>
+        <p role="status" id="orderMessage">Loading orders…</p>
+        <div id="orderActions" hidden><button type="button" aria-pressed="true">All orders</button><button type="button" aria-pressed="false">Active</button><button type="button" aria-pressed="false">Past orders</button></div>
+        <section id="orders" aria-label="Orders"></section>
+        <a id="signIn" hidden href="login.html">Sign in</a>
+        <button id="retry" hidden type="button">Try again</button>
+    </main>
+</body>
+</html>

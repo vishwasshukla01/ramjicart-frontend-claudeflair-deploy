@@ -1,0 +1,33 @@
+body[data-page=orders]{margin:0;background:#fffaf5;color:#202b26;font:15px/1.5 system-ui,sans-serif}
+.orders-bar{background:white;border-bottom:1px solid #ebe5dc}
+.orders-bar>div,body[data-page=orders] main{width:min(800px,92%);margin:auto;padding:18px 0}
+.orders-bar>div,.brand,#orders article>div,#orderActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.orders-bar a,#orders a,#signIn{color:#126345;font-weight:700;text-decoration:none}
+.orders-bar .brand{font-size:21px;letter-spacing:-1px;color:#c93e10}
+#orderActions{justify-content:start;margin-bottom:20px;gap:6px;flex-wrap:wrap}
+body[data-page=orders] [hidden],#orderMessage:empty{display:none!important}
+body[data-page=orders] button,#signIn{border:1px solid #e7e1d6;background:white;border-radius:24px;padding:12px 16px;font:600 14px system-ui;color:#314139;cursor:pointer}
+body[data-page=orders] button[aria-pressed=true],#signIn{background:#146b4a;color:white}
+#orders article{background:white;border:1px solid #ede5dc;border-radius:20px;padding:clamp(16px,3vw,26px);margin:14px 0;box-shadow:0 5px 18px #32210906;overflow-wrap:anywhere}
+#orders h2{margin:0;font:700 19px/1.2 system-ui;color:#172e26}
+#orders span{border-radius:16px;font:700 12px system-ui;padding:7px 10px;max-width:44%;flex-shrink:0}
+#orders .active{color:#934009;background:#fff0d9}
+#orders .past{background:#edf3ef;color:#42544d}
+#orders .meta{color:#68726c;font-size:13px;margin:6px 0}
+#orders article>div:last-child{border-top:1px solid #eee9e2;padding-top:10px}
+#orders .price{font-size:18px}
+#orders a{padding:10px 0}
+body[data-page=orders] main{padding-bottom:110px}
+
+body[data-page=orders] .rc-dock{background:white;border-color:#eee5da;box-shadow:0 3px 18px #38240c20}
+body[data-page=orders] .rc-dock a{color:#202124}
+body[data-page=orders] .rc-dock a[aria-current]{color:#a73711;background:#ffeadd}
+
+#orders .order-bottom{flex-wrap:wrap}
+#orders .order-bottom .details{margin-left:auto}
+#orders button.reorder{background:#146b4a;color:white;border:none;min-height:44px}
+#orders button.reorder:hover{background:#10543b}
+#orders button:disabled{opacity:.65;cursor:wait}
+#orders .reorder-message{flex-basis:100%;margin:0;color:#a73711}
+#orders .reorder-message:empty{display:none}
+@media(max-width:440px){#orders .reorder{flex-basis:100%}}

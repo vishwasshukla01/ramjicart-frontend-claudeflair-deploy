@@ -1,0 +1,25 @@
+.product-dialog{position:fixed;inset:0;margin:auto;width:min(570px,94vw);max-height:92dvh;border:0;border-radius:22px;padding:0;background:#fff;color:#1f332c;box-shadow:0 18px 70px #101c2240;overflow:auto}
+.product-dialog::backdrop{background:#10251e88;backdrop-filter:blur(4px)}
+.product-dialog form{display:block;padding:22px;margin:0}
+.product-dialog h2{font:750 23px system-ui;letter-spacing:-.6px;margin:0 0 18px;color:#153d2d}
+.product-dialog .edit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.product-dialog .wide{grid-column:1/-1}
+.product-dialog label{font:650 13px system-ui;display:grid;gap:6px;min-width:0;color:#30453e}
+.product-dialog :is(input,textarea,select){display:block;box-sizing:border-box;min-width:0;width:100%;font:15px system-ui;background:white;color:#182a26;margin:0;border:1px solid #cfdcd6;border-radius:10px;padding:10px}
+.product-dialog :focus-visible{outline:2px solid #208456;outline-offset:2px}
+.product-dialog small{color:#566861;font:13px/1.45 system-ui}
+.product-dialog [role=alert]{color:#ab301e;margin-block:10px}
+.product-dialog .edit-actions,.menu-item-controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.product-dialog .edit-actions{justify-content:flex-end;margin-top:18px}
+.menu-item-controls{padding:10px 12px 14px}
+.menu-item .menu-item-controls button,.product-dialog button{font:650 13px system-ui;cursor:pointer;background:#e9f5ee;color:#12633e;border:0;border-radius:10px;padding:10px 12px;min-height:40px;margin:0}
+.product-dialog button[type=submit]{background:#116643;color:white}
+.menu-item .menu-item-controls [data-delete-product]{background:#fff0ea;color:#a23218}
+.product-dialog.remove-dialog button[type=submit]{background:#ad351e}
+.product-dialog button:hover,.menu-item-controls button:hover{filter:brightness(.94)}
+.product-dialog [data-photo-grid] button{padding:6px}
+#menuNotice{color:#116643;font-weight:600;margin:10px 0}
+#restaurantLogo,#headerLogo,#profileLogo{object-fit:contain;background:white}
+#restaurantLogo[hidden],#headerLogo[hidden],#profileLogo[hidden]{display:none!important}
+#logoStatus{font:600 14px system-ui;margin-top:8px}
+@media(max-width:500px){.product-dialog form{padding:16px}.product-dialog :is(input,textarea,select){font-size:16px}}

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=reports2" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1606,6 +1606,7 @@ body {
     <link rel="stylesheet" href="css/ramjicart.css">
     <link rel="stylesheet" href="css/notifications.css">
     <script src="js/notifications.js" defer></script>
+    <link rel="stylesheet" href="css/restaurant-editor.css">
 </head>
 
 <body data-page="resturenthomepage" data-surface="paper">
@@ -1998,6 +1999,7 @@ body {
    1. RESTAURANT DETAILS
    ========================================= */
 
+window.addEventListener("pageshow", e => { if (e.persisted) loadRestaurantDetails(); });
 async function loadRestaurantDetails() {
 
     try {
@@ -2350,7 +2352,7 @@ function renderMenuProducts(products) {
 
         const controls = document.createElement("div");
         controls.className = "menu-item-controls";
-        controls.innerHTML = `<button type="button" data-toggle-product="${Number(product.id)}">${product.available ? "Mark unavailable" : "Mark available"}</button><button type="button" data-edit-product="${Number(product.id)}">Edit</button><button type="button" data-delete-product="${Number(product.id)}">Delete</button>`;
+        controls.innerHTML = `<button type="button" data-toggle-product="${Number(product.id)}">${product.available ? "Mark unavailable" : "Mark available"}</button><button type="button" data-edit-product="${Number(product.id)}">Edit</button><button type="button" data-delete-product="${Number(product.id)}">Remove</button>`;
         controls.querySelector("[data-toggle-product]").addEventListener("click", () => toggleMenuProduct(product));
         productCard.appendChild(controls);
         controls.querySelector("[data-edit-product]").addEventListener("click", () => editMenuProduct(product));
@@ -2369,71 +2371,132 @@ function optionLines(options) {
     return (options || []).map(option => `${option.name}:${option.price}`).join("\n");
 }
 
-async function editMenuProduct(product) {
-    const name = prompt("Product name", product.name);
-    if (name === null) return;
-    const price = prompt("Price (₹)", product.price);
-    if (price === null) return;
-    const description = prompt("Description", product.description || "");
-    if (description === null) return;
-    const currentImages = Array.isArray(product.images) && product.images.length
-        ? product.images
-        : (product.image ? [{ id: "legacy", url: product.image }] : []);
-    const photoChanges = await chooseProductImages(currentImages);
-    if (!photoChanges) return;
-    const variantsText = prompt("Variants (Name:Price per line)", optionLines(product.variants));
-    if (variantsText === null) return;
-    const addonsText = prompt("Add-ons (Name:Price per line)", optionLines(product.addons));
-    if (addonsText === null) return;
-    const categoryName = prompt("Category", product.category || "");
-    if (categoryName === null) return;
-    const stockQuantity = prompt("Stock quantity (blank = not tracked)", product.stockQuantity ?? "");
-    if (stockQuantity === null) return;
-    let category;
-    try {
-        const categoriesResponse = await fetch("/api/customer/categories");
-        const categories = await categoriesResponse.json();
-        if (!categoriesResponse.ok) {
-            throw new Error(categories.message || "Categories could not be loaded.");
+function productDialog(title, content, action, save) {
+    const dialog = document.createElement("dialog");
+    dialog.className = "product-dialog";
+    dialog.setAttribute("aria-labelledby", "productDialogTitle");
+    dialog.innerHTML = `<form><h2 id="productDialogTitle"></h2>
+        <div class="edit-fields">${content}</div>
+        <p role="alert"></p><div class="edit-actions"><button type="button" data-close>Cancel</button>
+        <button type="submit"></button></div></form>`;
+    const form = dialog.querySelector("form");
+    dialog.querySelector("h2").textContent = title;
+    const submit = form.querySelector('[type=submit]');
+    submit.textContent = action;
+    const error = dialog.querySelector('[role=alert]');
+    form.querySelector("[data-close]").onclick = () => dialog.close();
+    dialog.onclose = () => dialog.remove();
+    dialog.oncancel = event => {
+        if (submit.disabled) event.preventDefault();
+        else if (dialog.querySelector("[data-photo-grid]")) {
+            event.preventDefault();
+            dialog.querySelector("[data-cancel]").click();
         }
-        category = categories.find(item => item.name.toLowerCase() === categoryName.trim().toLowerCase());
-    } catch (error) {
-        alert(error.message || "Categories could not be loaded.");
-        return;
+    };
+    form.onsubmit = async event => {
+        event.preventDefault();
+        if (submit.disabled) return;
+        error.textContent = "";
+        submit.disabled = true;
+        form.inert = true;
+        submit.textContent = "Saving…";
+        try {
+            await save(form);
+            dialog.close();
+        } catch (failure) {
+            error.textContent = failure.message;
+        } finally {
+            submit.disabled = false;
+            form.inert = false;
+            submit.textContent = action;
+        }
+    };
+    document.body.append(dialog);
+    return dialog;
+}
+
+function menuNotice(text) {
+    let notice = document.getElementById("menuNotice");
+    if (!notice) {
+        notice = document.createElement("p");
+        notice.id = "menuNotice";
+        notice.setAttribute("role", "status");
+        document.getElementById("menuItems").before(notice);
     }
-    if (!category) { alert("Select one of the listed categories."); return; }
-    function parseOptions(text, existing) {
-        return text.split(/\r?\n/).filter(line => line.trim()).map(line => {
-            const split = line.lastIndexOf(":");
-            const name = split < 0 ? "" : line.slice(0, split).trim();
-            const previous = (existing || []).find(option => option.name === name);
-            return { id: previous?.id, name, price: line.slice(split + 1).trim() };
+    notice.textContent = text;
+}
+
+function editMenuProduct(product) {
+    const images = product.images?.length ? product.images :
+        (product.image ? [{id:"legacy",url:product.image}] : []);
+    let changes;
+    const dialog = productDialog("Edit product", `
+        <label class="wide">Product name<input required name="name" maxlength="160"></label>
+        <label>Price (₹)<input type="number" inputmode="decimal" name="price" required min="0.01" step="0.01"></label>
+        <label>Category<select name="categoryId" required></select></label>
+        <label>Sell by<select name="quantityUnit"><option value="piece">Piece</option><option value="kg">Kilogram</option></select></label>
+        <label>Stock<input type="number" inputmode="decimal" name="stockQuantity" min="0" step="0.01" placeholder="Not tracked"></label>
+        <label class="wide">Description<textarea name="description" rows="2" maxlength="2000"></textarea></label>
+        <label>Variants<textarea rows="3" name="variants" placeholder="Large:150"></textarea></label>
+        <label>Add-ons<textarea rows="3" name="addons" placeholder="Cheese:20"></textarea></label>
+        <small class="wide">Use one name and price per line, e.g. Large:150. Leave stock blank to stop tracking it.</small>
+        <button type="button" class="wide" data-photos></button>`, "Save changes", async form => {
+        const body = new FormData(form);
+        const name = body.get("name").trim();
+        if (!name) throw Error("Enter a product name.");
+        body.set("name", name);
+        for (const key of ["variants","addons"]) {
+            const rows = body.get(key).split(/\r?\n/).filter(line => line.trim()).map(line => {
+                const sep = line.lastIndexOf(":");
+                const name = line.slice(0,sep).trim(), price = line.slice(sep+1).trim();
+                if (sep < 1 || !name || !/^\d+(\.\d{1,2})?$/.test(price))
+                    throw Error("Check " + key + ". Use Name:Price on each line.");
+                return {id:product[key]?.find(item => item.name === name)?.id, name, price};
+            });
+            body.set(key, JSON.stringify(rows));
+        }
+        if (changes) {
+            for (const file of changes.uploads) {
+                const compressed = await compressProductImage(file);
+                body.append("productImageFiles", compressed, compressed.name || file.name);
+            }
+            body.append("removeImageIds", JSON.stringify(changes.removeImageIds));
+            body.append("imageOrder", JSON.stringify(changes.imageOrder));
+        }
+        const response = await fetch("/api/restaurant/products/" + product.id, {
+            method:"PUT", headers:{"X-CSRFToken":orderCsrfToken()}, body
         });
-    }
-    const variants = parseOptions(variantsText, product.variants);
-    const addons = parseOptions(addonsText, product.addons);
-    try {
-        const formData = new FormData();
-        formData.append("name", name);
-        formData.append("price", price);
-        formData.append("description", description);
-        formData.append("categoryId", category.id);
-        formData.append("quantityUnit", product.quantityUnit);
-        formData.append("variants", JSON.stringify(variants));
-        formData.append("addons", JSON.stringify(addons));
-        formData.append("stockQuantity", stockQuantity.trim() ? stockQuantity : "");
-        for (const file of photoChanges.uploads) {
-            const compressedFile = await compressProductImage(file);
-            formData.append("productImageFiles", compressedFile, compressedFile.name || file.name);
-        }
-        formData.append("removeImageIds", JSON.stringify(photoChanges.removeImageIds));
-        formData.append("imageOrder", JSON.stringify(photoChanges.imageOrder));
-        const response = await fetch(`/api/restaurant/products/${product.id}`, {method:"PUT", headers:{"X-CSRFToken":orderCsrfToken()}, body:formData});
         const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Product update failed.");
+        if (!response.ok) throw Error(result.detail || result.message || "Could not save changes.");
         menuProducts = menuProducts.map(item => item.id === result.id ? result : item);
         renderMenuProducts(menuProducts);
-    } catch (error) { alert(error.message); }
+        menuNotice("Product updated.");
+    });
+    const fields = dialog.querySelector("form").elements;
+    for (const key of ["name","description","price","stockQuantity","quantityUnit"])
+        fields.namedItem(key).value = product[key] ?? "";
+    for (const key of ["variants","addons"]) fields.namedItem(key).value = optionLines(product[key]);
+    const select = fields.namedItem("categoryId");
+    select.add(new Option("Loading…",""));
+    const photos = dialog.querySelector("[data-photos]");
+    photos.textContent = "Manage photos (" + images.length + "/5)";
+    photos.onclick = async () => {
+        const result = await chooseProductImages(images, dialog, changes);
+        if (result) {
+            changes = result;
+            photos.textContent = "Manage photos (" + result.imageOrder.length + "/5)";
+        }
+    };
+    dialog.showModal();
+    fetch("/api/customer/categories").then(async response => {
+        const data = await response.json();
+        if (!response.ok) throw Error();
+        const list = Array.isArray(data) ? data : data.categories || data.results || [];
+        select.replaceChildren(new Option("Select category",""));
+        for (const item of list) select.add(new Option(item.name,item.id,false,
+            item.id === product.categoryId || (!product.categoryId && item.name === product.category)));
+        if (!list.length) throw Error();
+    }).catch(() => {dialog.querySelector("[role=alert]").textContent = "Categories unavailable. Close and retry.";});
 }
 
 async function compressProductImage(file) {
@@ -2443,7 +2506,7 @@ async function compressProductImage(file) {
         : file;
 }
 
-function chooseProductImages(existingImages) {
+function chooseProductImages(existingImages, dialog, previous) {
     return new Promise(resolve => {
         const overlay = document.createElement("div");
         overlay.style.cssText = "position:fixed;inset:0;z-index:10000;background:#0008;display:grid;place-items:center;padding:16px";
@@ -2451,7 +2514,7 @@ function chooseProductImages(existingImages) {
         panel.style.cssText = "background:white;padding:20px;border-radius:12px;max-width:620px;width:100%;max-height:85vh;overflow:auto";
         panel.innerHTML = `<h3>Product photos (maximum 5)</h3><div data-photo-grid style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px"></div><p data-count></p><input type="file" accept="image/*" capture="environment" multiple><button type="button" data-gallery>Add from gallery</button><input type="file" accept="image/*" multiple hidden><div><button type="button" data-done>Save photos</button><button type="button" data-cancel>Cancel</button></div>`;
         overlay.appendChild(panel);
-        document.body.appendChild(overlay);
+        dialog.appendChild(overlay);
         const inputs = panel.querySelectorAll("input[type=file]");
         const grid = panel.querySelector("[data-photo-grid]");
         const photos = (existingImages || []).map(image => ({
@@ -2460,7 +2523,13 @@ function chooseProductImages(existingImages) {
             file: null,
             previewUrl: ""
         }));
-        const removedIds = new Set();
+        if (previous) {
+            const ordered = previous.imageOrder.map(id => id.startsWith("new:")
+                ? {id:null, url:"", file:previous.uploads[Number(id.slice(4))], previewUrl:""}
+                : photos.find(p => String(p.id) === id));
+            photos.splice(0, photos.length, ...ordered);
+        }
+        const removedIds = new Set(previous?.removeImageIds || []);
         let finished = false;
         const render = () => {
             grid.replaceChildren();
@@ -2564,17 +2633,22 @@ async function toggleMenuProduct(product) {
     } catch (error) { alert(error.message); }
 }
 
-async function deleteMenuProduct(product) {
-    if (!confirm(`Delete ${product.name}?`)) return;
-    try {
-        const response = await fetch(`/api/restaurant/products/${product.id}`, {method:"DELETE", headers:{"X-CSRFToken":orderCsrfToken()}});
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Product delete failed.");
-        await loadMenuProducts();
-        if (result.message) alert(result.message);
-    } catch (error) { alert(error.message); }
+function deleteMenuProduct(product) {
+    const dialog = productDialog("Remove product?", `
+        <p class="wide">Remove <strong></strong> from your menu? Products in past orders are archived to preserve receipts. Other products are deleted permanently.</p>`,
+        "Remove", async () => {
+            const response = await fetch("/api/restaurant/products/" + product.id, {
+                method:"DELETE", headers:{"X-CSRFToken":orderCsrfToken()}
+            });
+            const result = await response.json();
+            if (!response.ok) throw Error(result.detail || result.message || "Could not remove product.");
+            await Promise.all([loadMenuProducts(), loadDashboardData()]);
+            menuNotice(result.message || "Product removed.");
+        });
+    dialog.classList.add("remove-dialog");
+    dialog.querySelector("strong").textContent = product.name;
+    dialog.showModal();
 }
-
 
 /* =========================================
    5. CATEGORY FILTER
@@ -3565,10 +3639,13 @@ async function downloadRestaurantReport(format) {
         format: format
     });
     try {
+        reportMessage.hidden = false;
+        reportMessage.textContent = "Preparing " + format.toUpperCase() + "…";
         await RamjicartAPI.download(
             `/api/restaurant/reports?${params.toString()}`,
-            `ramjicart-report.${format}`
+            `ramjicart-report-${reportStartInput.value}-${reportEndInput.value}.${format}`
         );
+        reportMessage.textContent = format.toUpperCase() + " download started.";
     } catch (error) {
         reportMessage.textContent = error.message;
     }

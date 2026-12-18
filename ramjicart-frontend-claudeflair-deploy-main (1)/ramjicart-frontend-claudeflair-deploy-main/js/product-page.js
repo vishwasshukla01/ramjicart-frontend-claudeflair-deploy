@@ -357,69 +357,88 @@
         return card;
     }
 
-    function loadRelated() {
-        if (loadingRelated || !hasMoreRelated) return;
+    function updateCartLink() {
+        const link = document.querySelector(".product-cart-link");
+        if (!link) return;
+        try {
+            const count = window.RamjicartCart.count();
+            link.textContent = count ? "🛒 Cart (" + count + ")" : "🛒 Cart";
+        } catch {
+            link.textContent = "🛒 Cart";
+        }
+    }
+    document.addEventListener("ramjicart:cart-updated", updateCartLink);
+    window.addEventListener("storage", updateCartLink);
+    window.addEventListener("pageshow", updateCartLink);
+    updateCartLink();
+
+    async function menuItems(params) {
+        const response = await fetch("/api/customer/foods?" + params.toString());
+        if (!response.ok) throw new Error("Menu unavailable");
+        const data = await response.json();
+        return Array.isArray(data) ? data : data.foods || [];
+    }
+
+    async function loadRelated() {
+        if (loadingRelated) return;
         loadingRelated = true;
         relatedLoading.hidden = false;
         relatedMessage.replaceChildren();
-        const params = new URLSearchParams({
-            offset: String(relatedOffset),
-            limit: "12"
-        });
-        const location = window.RamjicartLocation && window.RamjicartLocation.get();
+        const location = window.RamjicartLocation?.get();
+        const nearby = new URLSearchParams();
         if (location) {
-            const latitude = location.latitude !== undefined ? location.latitude : location.lat;
-            const longitude = location.longitude !== undefined ? location.longitude : location.lng;
-            if (latitude !== null && latitude !== undefined && latitude !== ""
-                    && longitude !== null && longitude !== undefined && longitude !== "") {
-                params.set("latitude", String(latitude));
-                params.set("longitude", String(longitude));
+            const lat = location.latitude ?? location.lat;
+            const lng = location.longitude ?? location.lng;
+            if (lat != null && lng != null && lat !== "" && lng !== "") {
+                nearby.set("latitude", lat);
+                nearby.set("longitude", lng);
             }
-            if (location.city) params.set("city", location.city);
-            if (location.pincode) params.set("pincode", location.pincode);
+            if (location.city) nearby.set("city", location.city);
+            if (location.pincode) nearby.set("pincode", location.pincode);
         }
-        fetch("/api/customer/foods/" + encodeURIComponent(food.id)
-            + "/related?" + params.toString())
-            .then(async function (response) {
-                const payload = await response.json();
-                if (!response.ok) throw new Error(payload.detail || "Related food could not be loaded.");
-                return payload;
-            })
-            .then(function (payload) {
-                const items = Array.isArray(payload.foods) ? payload.foods : [];
-                items.forEach(function (item) {
-                    const key = String(item.id);
-                    if (key === String(food.id) || shownRelatedIds.has(key)) return;
-                    shownRelatedIds.add(key);
-                    if (item.relatedType === "restaurant") {
-                        restaurantGrid.appendChild(relatedCard(item));
-                        restaurantSection.hidden = false;
-                    } else {
-                        nearbyGrid.appendChild(relatedCard(item));
-                        nearbySection.hidden = false;
-                    }
-                });
-                relatedOffset += items.length;
-                hasMoreRelated = Boolean(payload.has_more);
-                if (!items.length && hasMoreRelated) {
-                    relatedOffset += Number(payload.limit || 0);
-                }
-                if (!hasMoreRelated) relatedMessage.textContent = "Aur kuch nahi";
-            })
-            .catch(function (error) {
-                relatedMessage.replaceChildren(document.createTextNode(
-                    error.message || "Kuch gadbad hui, dobara koshish karein"
-                ));
-                const retry = document.createElement("button");
-                retry.type = "button";
-                retry.textContent = "Retry";
-                retry.addEventListener("click", loadRelated);
-                relatedMessage.appendChild(retry);
-            })
-            .finally(function () {
-                loadingRelated = false;
-                relatedLoading.hidden = true;
+        try {
+            const requests = [];
+            if (food.restaurantId) requests.push(menuItems(new URLSearchParams({restaurantId: food.restaurantId})));
+            if (nearby.size) requests.push(menuItems(nearby));
+            const results = await Promise.allSettled(requests);
+            const seen = new Set([String(food.id)]);
+            const items = results.flatMap(result => result.value || []).filter(item => {
+                const key = String(item.id);
+                if (!item.id || item.available === false || seen.has(key)) return false;
+                seen.add(key);
+                return true;
             });
+            restaurantGrid.replaceChildren();
+            nearbyGrid.replaceChildren();
+            restaurantSection.hidden = nearbySection.hidden = true;
+            function showMore() {
+                relatedMessage.replaceChildren();
+                for (const item of items.splice(0, 12)) {
+                    const same = String(item.restaurantId) === String(food.restaurantId);
+                    const grid = same ? restaurantGrid : nearbyGrid;
+                    grid.appendChild(relatedCard(item));
+                    (same ? restaurantSection : nearbySection).hidden = false;
+                }
+                if (items.length) {
+                    const more = document.createElement("button");
+                    more.textContent = "Show more";
+                    more.addEventListener("click", showMore);
+                    relatedMessage.appendChild(more);
+                }
+            }
+            if (items.length) showMore();
+            else if (results.some(result => result.status === "rejected")) throw new Error("Menu unavailable");
+            else relatedMessage.textContent = "No other products available right now.";
+        } catch {
+            relatedMessage.textContent = "Could not load more products. ";
+            const retry = document.createElement("button");
+            retry.textContent = "Retry";
+            retry.addEventListener("click", loadRelated);
+            relatedMessage.appendChild(retry);
+        } finally {
+            loadingRelated = false;
+            relatedLoading.hidden = true;
+        }
     }
 
     function setLoadFailure(error) {
@@ -442,24 +461,7 @@
             })
             .then(function (payload) {
                 renderFood(payload);
-                relatedOffset = 0;
-                hasMoreRelated = true;
-                loadingRelated = false;
-                shownRelatedIds.clear();
-                restaurantGrid.replaceChildren();
-                nearbyGrid.replaceChildren();
-                restaurantSection.hidden = true;
-                nearbySection.hidden = true;
                 loadRelated();
-                if ("IntersectionObserver" in window) {
-                    if (relatedObserver) relatedObserver.disconnect();
-                    relatedObserver = new IntersectionObserver(function (entries) {
-                        if (entries.some(function (entry) { return entry.isIntersecting; })) {
-                            loadRelated();
-                        }
-                    }, { rootMargin: "240px" });
-                    relatedObserver.observe(relatedSentinel);
-                }
             })
             .catch(setLoadFailure);
     }

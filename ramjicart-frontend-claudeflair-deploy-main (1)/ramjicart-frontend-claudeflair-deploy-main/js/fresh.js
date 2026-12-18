@@ -46,29 +46,76 @@
     };
     sync();
     const slides = [
-        ['Local favourites', 'Pizza night,', 'any night.', 12, 'Pizza'],
-        ['From local kitchens', 'Dinner', 'is served.', 11, 'Thali'],
-        ['Sweet treats', 'Room for', 'dessert?', 5, 'Cake']
+        ['Fresh', 'vegetables', 'vegetables', '0% 0%', /^(vegetables?|veggies)$/],
+        ['Fast', 'food', 'fast-food', '100% 0%', /^fast[ -]?food$/],
+        ['Everyday', 'groceries', 'groceries', '0% 100%', /^grocer(y|ies)$/],
+        ['Seasonal', 'fruits', 'fruits', '100% 100%', /^fruits?$/]
     ];
+    const destinations = slides.map(([, , slug]) => 'category.html?slug=' + slug);
     const position = i => (i % 4 * 100 / 3) + '% ' + (Math.floor(i / 4) * 100 / 3) + '%';
     const browse = document.querySelector('#browseSpecial');
     const controls = document.querySelectorAll('.slide-controls button');
     function slide(i) {
-        const [tag, title, ending, photo, query] = slides[i];
-        document.querySelector('.special small').textContent = tag;
+        const [title, ending, , photo] = slides[i];
+        banner.dataset.slide = String(i);
         const em = document.createElement('em');
         em.textContent = ending;
-        document.querySelector('.special h1').replaceChildren(title, document.createElement('br'), em);
-        document.querySelector('.dish-art').style.backgroundPosition = position(photo);
+        banner.querySelector('h1').replaceChildren(title, document.createElement('br'), em);
+        banner.querySelector('.dish-art').style.backgroundPosition = photo;
+        browse.href = destinations[i];
+        browse.setAttribute('aria-label', 'Shop ' + title + ' ' + ending);
         controls.forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
-        browse.onclick = event => {
-            event.preventDefault();
-            document.querySelector('#searchInput').value = query;
-            document.querySelector('#searchButton').click();
-        };
     }
-    controls.forEach((b,i) => b.onclick = () => slide(i));
+    const banner = browse.closest('.special');
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const pause = document.createElement('button');
+    pause.type = 'button';
+    pause.className = 'rotation-toggle';
+    controls[0].parentElement.append(pause);
+    let current = 0, timer, touch, paused = motion.matches;
+
+    function schedule() {
+        clearTimeout(timer);
+        pause.textContent = paused ? '▶' : 'Ⅱ';
+        pause.setAttribute('aria-label', paused ? 'Play slides' : 'Pause slides');
+        if (!paused && !document.hidden && !touch && !browse.matches(':focus-visible')) {
+            timer = setTimeout(() => show(current + 1), 3000);
+        }
+    }
+    function show(index) {
+        current = (index + slides.length) % slides.length;
+        slide(current);
+        if (!motion.matches) {
+            for (const part of banner.querySelectorAll('.dish-art, h1')) {
+                part.animate([{opacity: 0.2}, {opacity: 1}], {duration: 380, easing: 'ease-out'});
+            }
+        }
+        schedule();
+    }
+    controls.forEach((button, i) => button.onclick = () => show(i));
+    pause.onclick = () => { paused = !paused; schedule(); };
+    motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
+    document.addEventListener('visibilitychange', () => { touch = null; schedule(); });
+    browse.addEventListener('focus', schedule);
+    browse.addEventListener('blur', schedule);
+    banner.addEventListener('touchstart', event => {
+        touch = event.touches.length === 1 ? event.touches[0] : null;
+        schedule();
+    }, {passive:true});
+    banner.addEventListener('touchcancel', () => { touch = null; schedule(); });
+    banner.addEventListener('touchend', event => {
+        if (!touch) return;
+        const end = event.changedTouches[0];
+        const dx = end.clientX - touch.clientX;
+        const dy = end.clientY - touch.clientY;
+        touch = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+            if (event.cancelable) event.preventDefault();
+            show(current + (dx < 0 ? 1 : -1));
+        } else schedule();
+    }, {passive:false});
     slide(0);
+    schedule();
     const market = document.querySelector('.market');
     const compact = matchMedia('(max-width:760px)');
     function placeMarket() {
@@ -83,11 +130,30 @@
         document.getElementById('searchInput').value = 'Vegetables';
         document.getElementById('searchButton').click();
     };
+    const photos = [/medical|pharma|medicine/, /grocer/, /fast[ -]?food|burger/, /drink|beverage|juice/, /fruit/, /vegetable|veggie/, /station[ae]ry|school supplies/, /other|miscellaneous/, /meals?|thali/];
     const matches = [/pizza/,/burger|fast food/,/fruit|mango/,/drink|beverage|juice/,/vegetable|veggie/,/dessert|cake|sweet/,/biryani/,/paneer/,/dosa/,/momo/,/grocer|fresh/,/meal|thali/,/italian/,/snack|samosa/];
     window.FreshHome = {
         category(el, name, url) {
+            const index = slides.findIndex(slide => slide[4].test(name.trim()));
+            if (index >= 0) {
+                destinations[index] = url;
+                if (current === index) browse.href = url;
+            }
             const i = matches.findIndex(pattern => pattern.test(name));
-            if (i < 0) return;
+            const tile = photos.findIndex(pattern => pattern.test(name));
+            if (tile >= 0 || i < 0) {
+                const photo = tile < 0 ? 7 : tile;
+                el.textContent = '';
+                el.classList.add('store-photo');
+                const row = Math.floor(photo / 3);
+                el.style.backgroundPosition = [1,50,99][photo % 3] + '% ' + [1,46.5,97][row] + '%';
+                if (photo === 5) {
+                    el.dataset.shortLabel = 'Veggies';
+                    market.href = url;
+                }
+                if (photo === 6) el.dataset.shortLabel = 'Stationery';
+                return;
+            }
             if (name === 'vegetables') el.dataset.shortLabel = 'Veggies';
             el.textContent = '';
             el.classList.add('fresh-photo');

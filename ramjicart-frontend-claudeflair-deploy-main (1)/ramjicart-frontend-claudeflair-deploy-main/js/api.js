@@ -526,7 +526,9 @@
             return friendlyErrorResponse(503);
         }
 
-        if (!path.endsWith("certificate/download")) {
+        const isReport = path.startsWith("/api/restaurant/reports?") &&
+            ["csv","pdf"].includes(new URL(path, location.origin).searchParams.get("format"));
+        if (!path.endsWith("certificate/download") && !isReport) {
             const contentType = response.headers.get("Content-Type") || "";
             if (!contentType.toLowerCase().includes("application/json")) {
                 return friendlyErrorResponse(response.ok ? 502 : response.status);
@@ -592,14 +594,20 @@
             const error = await response.json().catch(function () { return {}; });
             throw new Error(error.detail || "The file could not be downloaded.");
         }
-        const objectUrl = URL.createObjectURL(await response.blob());
+        const type = (response.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+        const blob = await response.blob();
+        if (!blob.size || (filename.endsWith(".csv") && type !== "text/csv") ||
+                (filename.endsWith(".pdf") && type !== "application/pdf")) {
+            throw new Error("The server did not return a valid file.");
+        }
+        const objectUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = objectUrl;
         link.download = filename;
         document.body.appendChild(link);
         link.click();
         link.remove();
-        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 1000);
+        window.setTimeout(function () { URL.revokeObjectURL(objectUrl); }, 30000);
     }
 
     async function withClientErrorMessage(response) {

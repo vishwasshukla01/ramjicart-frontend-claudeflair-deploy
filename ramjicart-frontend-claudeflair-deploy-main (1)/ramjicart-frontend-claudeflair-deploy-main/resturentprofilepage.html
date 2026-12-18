@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=reports2" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -366,6 +366,7 @@
     <script src="js/layout.js" defer></script>
     <script src="js/image-compress.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
+    <link rel="stylesheet" href="css/restaurant-editor.css">
 </head>
 
 <body data-page="resturentprofilepage" data-surface="paper">
@@ -909,69 +910,45 @@
 
 
         // Logo select hone ke baad backend par upload
+        const logoStatus = document.createElement("p");
+        logoStatus.id = "logoStatus";
+        logoStatus.setAttribute("role", "status");
+        logoInput.after(logoStatus);
         logoInput.addEventListener("change", async function() {
-
-            if (!logoInput.files.length) {
-                return;
-            }
-
-
-            const formData = new FormData();
-
-            formData.append(
-                "logo",
-                await window.RamjicartImageCompression.compressUploadImage(logoInput.files[0], 512),
-                "logo.jpg"
-            );
-
-
+            const file = logoInput.files[0];
+            if (!file) return;
+            changeLogoButton.disabled = true;
+            logoStatus.textContent = "Uploading logo…";
             try {
-
-                const response = await fetch(
-                    "/api/restaurant/profile/logo",
-                    {
-                        method: "PUT",
-                        headers: {
-                            "X-CSRFToken": (document.cookie
-                                .split("; ")
-                                .find(function(cookie) {
-                                    return cookie.startsWith("csrftoken=");
-                                }) || "csrftoken=").split("=").slice(1).join("=")
-                        },
-                        body: formData
-                    }
-                );
-
-
-                const data = await response.json();
-
-
-                if (!response.ok) {
-                    throw new Error(
-                        data.message || "Logo update nahi hua"
-                    );
+                const image = await window.RamjicartImageCompression.compressUploadImage(file, 512);
+                if (image.size > 3 * 1024 * 1024) throw Error("Choose an image under 3 MB.");
+                const body = new FormData();
+                body.append("logo", image, image.name || file.name);
+                const response = await fetch("/api/restaurant/profile/logo", {method:"POST", body});
+                const result = await response.json();
+                if (!response.ok || !result.logo)
+                    throw Error(result.detail || result.message || "Logo upload failed.");
+                const url = window.RamjicartImageViewer.resolve(result.logo);
+                for (const id of ["profileLogo", "headerLogo"]) {
+                    const img = document.getElementById(id);
+                    const fallback = document.getElementById(id + "Fallback");
+                    img.onerror = () => {
+                        img.hidden = true;
+                        fallback.hidden = false;
+                        logoStatus.textContent = "Logo saved, but the image could not load. Check media storage.";
+                    };
+                    img.hidden = false;
+                    fallback.hidden = true;
+                    img.src = url;
                 }
-
-
-                if (data.logo) {
-                    const logoUrl = window.RamjicartImageViewer.resolve(data.logo);
-                    document.getElementById("profileLogo").src = logoUrl;
-                    document.getElementById("headerLogo").src = logoUrl;
-                    document.getElementById("profileLogo").hidden = false;
-                    document.getElementById("headerLogo").hidden = false;
-                    document.getElementById("profileLogoFallback").hidden = true;
-                    document.getElementById("headerLogoFallback").hidden = true;
-                }
-
-
+                logoStatus.textContent = "Logo updated.";
             } catch (error) {
-
-                alert(error.message);
-
+                logoStatus.textContent = error.message;
+            } finally {
+                logoInput.value = "";
+                changeLogoButton.disabled = false;
             }
-
         });
-
 
         document.getElementById("restaurantLogoutButton").addEventListener("click", async function() {
             this.disabled = true;

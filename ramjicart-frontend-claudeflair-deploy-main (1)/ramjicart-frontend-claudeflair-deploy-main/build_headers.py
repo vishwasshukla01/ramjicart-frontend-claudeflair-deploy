@@ -6,6 +6,28 @@ from pathlib import Path
 import sys
 
 root = Path(__file__).resolve().parent
+# Inline homepage styles so partial stylesheet loads cannot break the layout.
+
+import re
+
+home = root / "index.html"
+html = home.read_text(encoding="utf-8")
+preview = base64.b64encode((root / "images/fresh-preview.webp").read_bytes()).decode()
+for name in ("site", "ramjicart", "fresh"):
+    css = (root / "css" / (name + ".css")).read_text(encoding="utf-8").rstrip()
+    css = css.replace("../images/", "images/")
+    if name == "fresh":
+        css = '#fresh {--food-preview:url("data:image/webp;base64,' + preview + '")}\n' + css
+    block = f'<style data-home-css="{name}">\n{css}\n</style>'
+    pattern = rf'<style data-home-css="{name}">.*?</style>|<link rel="stylesheet" href="css/{name}\.css">'
+    html, count = re.subn(pattern, lambda match: block, html, flags=re.S)
+    if count != 1:
+        raise ValueError("Missing or repeated homepage CSS block " + name)
+if html != home.read_text(encoding="utf-8"):
+    if "--check" in sys.argv:
+        raise SystemExit("Run python build_headers.py to sync homepage CSS")
+    home.write_text(html, encoding="utf-8", newline="\n")
+
 hashes = set()
 
 

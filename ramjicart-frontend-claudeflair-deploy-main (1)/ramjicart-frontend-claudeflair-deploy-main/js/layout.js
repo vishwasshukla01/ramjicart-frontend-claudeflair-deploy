@@ -44,7 +44,7 @@
             <footer class="market-foot">
                 <div class="foot-grid">
                     <div><a class="foot-logo" href="index.html">Ramji<span>cart</span></a><p>Local kitchens and everyday groceries in Basti.</p></div>
-                    <div><strong>Explore</strong><a href="resturentpage.html">Restaurants</a><a href="articles.html">Food guides</a><a href="about.html">About us</a></div>
+                    <div><strong>Explore</strong><a href="resturentpage.html">Restaurants</a><a href="articles.html">Food guides</a><a href="/about">About us</a><a href="/about#team">Meet our team</a></div>
                     <div><strong>Support</strong><a href="contact.html">Contact us</a><a href="refund.html">Cancellations &amp; refunds</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; conditions</a></div>
                     <div><strong>Delivery partners</strong><a href="resturentloginpage.html?partner=delivery">Partner login</a><a href="deliveryregister.html">Join as a rider →</a></div>
                 </div>

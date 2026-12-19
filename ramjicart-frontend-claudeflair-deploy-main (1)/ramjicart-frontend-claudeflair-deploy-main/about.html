@@ -1,69 +1,100 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="en-IN">
 <head>
-    <meta charset="UTF-8">
-    <link rel="manifest" href="/manifest.json">
-    <script src="/js/pwa.js" defer></script>
-    <link rel="stylesheet" href="css/site.css">
-    
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Learn about Ramjicart, an online platform for discovering local restaurants and grocery shops and placing orders.">
-    <title>About Us | Ramjicart</title>
-    <meta property="og:type" content="website">
-    <meta property="og:title" content="About Us | Ramjicart">
-    <meta property="og:description" content="Learn about Ramjicart, an online platform for discovering local restaurants and grocery shops and placing orders.">
-    <meta property="og:url" content="https://ramjicart.in/about">
-    <meta property="og:image" content="https://ramjicart.in/images/ramjicart-logo.png">
-    <meta name="twitter:card" content="summary">
-    <link rel="canonical" href="https://ramjicart.in/about">
-    <style>
-        :root { color-scheme: dark; font-family: Arial, sans-serif; color: #fff; background: #0b0716; }
-        * { box-sizing: border-box; }
-        body { margin: 0; line-height: 1.65; }
-        header { background: #100b20; border-bottom: 1px solid #35294b; }
-        .header-inner, main, footer { width: min(900px, calc(100% - 32px)); margin: 0 auto; }
-        .header-inner { min-height: 76px; display: flex; align-items: center; gap: 14px; }
-        .header-inner img { width: 52px; height: 52px; object-fit: contain; }
-        .brand { color: #e84a0c; font-weight: 700; text-decoration: none; font-size: 1.2rem; }
-        main { margin: 32px auto; padding: clamp(22px, 5vw, 48px); color: #fff; background: #171127; border: 1px solid #35294b; border-radius: 16px; box-shadow: 0 8px 28px rgba(0,0,0,.25); }
-        .leadership { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
-        .leadership img { width: 104px; height: 104px; flex: 0 0 104px; border-radius: 50%; object-fit: cover; }
-        .leadership p { margin: 0; }
-        h1, h2 { color: #fff; line-height: 1.25; }
-        h1 { margin: 0 0 18px; font-size: clamp(1.8rem, 4vw, 2.4rem); }
-        h2 { margin-top: 30px; font-size: 1.25rem; }
-        a { color: #ff9b76; }
-        footer { padding: 0 0 28px; color: #fff; font-size: .9rem; }
-        footer a { margin-right: 16px; }
-        @media (max-width: 520px) { main { margin-top: 16px; padding: 22px 18px; } }
-    </style>
-    <script src="js/layout.js" defer></script>
-    <script src="js/analytics.js" defer></script>
-    <link rel="stylesheet" href="css/ramjicart.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Ramjicart | Food and grocery delivery in Basti</title>
+  <meta name="description" content="Meet Ramjicart founder Vishwas Shukla and CEO Vishal Shukla. Learn how the brothers are building a food and grocery delivery platform in Basti, Uttar Pradesh.">
+  <link rel="canonical" href="https://ramjicart.in/about">
+  <link rel="icon" href="/images/ramjicart-192.png">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="stylesheet" href="/css/leadership.css">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="About Ramjicart | Food and grocery delivery in Basti">
+  <meta property="og:description" content="Meet Ramjicart founder Vishwas Shukla and CEO Vishal Shukla. Learn how the brothers are building a food and grocery delivery platform in Basti, Uttar Pradesh.">
+  <meta property="og:url" content="https://ramjicart.in/about">
+  <meta property="og:image" content="https://ramjicart.in/images/ramjicart-founder-and-ceo.webp">
+  <meta property="og:image:alt" content="About Ramjicart | Food and grocery delivery in Basti">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="robots" content="max-image-preview:large">
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://ramjicart.in/#organization",
+      "name": "Ramjicart",
+      "url": "https://ramjicart.in/",
+      "foundingDate": "2026",
+      "logo": "https://ramjicart.in/images/ramjicart-logo.png",
+      "sameAs": [
+        "https://www.instagram.com/ramjicart.in/",
+        "https://www.facebook.com/profile.php?id=61597360348491",
+        "https://www.youtube.com/@Ramjicart"
+      ],
+      "founder": {
+        "@type": "Person",
+        "@id": "https://ramjicart.in/vishwas-shukla#person",
+        "name": "Vishwas Shukla",
+        "jobTitle": "Founder",
+        "url": "https://ramjicart.in/vishwas-shukla",
+        "image": "https://ramjicart.in/images/vishwas-shukla-founder-ramjicart.webp",
+        "worksFor": {
+          "@id": "https://ramjicart.in/#organization"
+        }
+      },
+      "employee": {
+        "@type": "Person",
+        "@id": "https://ramjicart.in/vishal-shukla#person",
+        "name": "Vishal Shukla",
+        "jobTitle": "Chief Executive Officer",
+        "url": "https://ramjicart.in/vishal-shukla",
+        "image": "https://ramjicart.in/images/vishal-shukla-ceo-ramjicart.webp",
+        "worksFor": {
+          "@id": "https://ramjicart.in/#organization"
+        }
+      },
+      "areaServed": "Basti, Uttar Pradesh, India"
+    },
+    {
+      "@type": "AboutPage",
+      "url": "https://ramjicart.in/about",
+      "name": "About Ramjicart | Food and grocery delivery in Basti",
+      "description": "Meet Ramjicart founder Vishwas Shukla and CEO Vishal Shukla. Learn how the brothers are building a food and grocery delivery platform in Basti, Uttar Pradesh.",
+      "mainEntity": {
+        "@id": "https://ramjicart.in/#organization"
+      },
+      "primaryImageOfPage": {
+        "@type": "ImageObject",
+        "contentUrl": "https://ramjicart.in/images/ramjicart-founder-and-ceo.webp",
+        "url": "https://ramjicart.in/images/ramjicart-founder-and-ceo.webp"
+      }
+    }
+  ]
+}
+  </script>
+  <script src="/js/pwa.js" defer></script>
+  <script src="/js/analytics.js" defer></script>
 </head>
 <body data-page="about" data-surface="info">
-    <div data-layout-fragment="legalHeader"></div>
-    <main>
-        <h1>About Ramjicart</h1>
-        <p>Ramjicart provides online food and grocery ordering and delivery in Basti, Uttar Pradesh, India, through participating local restaurants and shops. We plan to expand across India in the future by opening our own restaurants and shops.</p>
-        <h2>How it works</h2>
-        <p>Customers can browse participating businesses, choose available items, and place pickup or delivery orders where those options are offered. Restaurants and shops manage the products they list and fulfil accepted orders. Delivery orders may be handled by an assigned delivery partner.</p>
-        <h2>Our aim</h2>
-        <p>We aim to make it easier to find local options and follow an order from placement through fulfilment. Available businesses, items, prices, and delivery coverage can vary by location and are shown on the website.</p>
-        <h2>Leadership</h2>
-        <div class="leadership">
-            <img src="images/vishal-shukla-ceo-ramjicart.png" alt="Vishal Shukla - CEO of Ramjicart">
-            <p>Ramjicart is led by Vishal Shukla, Chief Executive Officer (CEO).</p>
-        </div>
-        <h2>Get in touch</h2>
-        <p>For questions or support, visit our <a href="contact.html">Contact &amp; Support page</a>. Please include your order number when your question relates to an order.</p>
-    </main>
-    <footer>
-        <a href="terms.html">Terms and Conditions</a>
-        <a href="privacy.html">Privacy Policy</a>
-        <a href="refund.html">Cancellation &amp; Refund Policy</a>
-        <a href="contact.html">Contact &amp; Support</a>
-        <a href="index.html">Home</a>
-    </footer>
+<header><nav><a class="logo" href="/"><img src="/images/ramjicart-192.png" width="38" height="38" alt="">Ramjicart</a><a href="/about">About</a><a href="/contact">Support</a></nav></header>
+<main>
+<section class="intro"><div><small>Our story · Basti, Uttar Pradesh</small><h1>About Ramjicart</h1>
+<p>Ramjicart brings local restaurants and grocery shops together in one place. Choose a meal for tonight or stock up for the week, with pickup and delivery options that depend on your location.</p>
+</div>
+<div class="cards" id="team"><article><figure><a href="/images/vishwas-shukla-founder-ramjicart.webp" aria-label="Open full photo — Vishwas Shukla, Founder of Ramjicart"><img src="/images/vishwas-shukla-founder-ramjicart.webp" width="900" height="900" alt="Vishwas Shukla, Founder of Ramjicart" fetchpriority="high"></a><figcaption><a href="/images/vishwas-shukla-founder-ramjicart.webp">Open full photo ↗</a></figcaption></figure><div><small>Founder</small><h3><a href="/vishwas-shukla">Vishwas Shukla</a></h3><a href="/vishwas-shukla" aria-label="Read about Vishwas Shukla">Read profile →</a></div></article>
+<article><figure><a href="/images/vishal-shukla-ceo-ramjicart.webp" aria-label="Open full photo — Vishal Shukla, Chief Executive Officer of Ramjicart"><img src="/images/vishal-shukla-ceo-ramjicart.webp" width="900" height="900" alt="Vishal Shukla, Chief Executive Officer of Ramjicart" fetchpriority="high"></a><figcaption><a href="/images/vishal-shukla-ceo-ramjicart.webp">Open full photo ↗</a></figcaption></figure><div><small>Chief Executive Officer</small><h3><a href="/vishal-shukla">Vishal Shukla</a></h3><a href="/vishal-shukla" aria-label="Read about Vishal Shukla">Read profile →</a></div></article></div></section>
+<section class="split"><div><small>Leadership</small><h2>Two brothers, one starting point</h2>
+<p>Vishwas Shukla founded Ramjicart in 2026. Together with his brother Vishal Shukla, the company’s CEO, he chose Basti as the first market. Their long-term goal is to connect families across India with the shops and kitchens in their own neighbourhoods.</p></div>
+<figure><a href="/images/ramjicart-founder-and-ceo.webp" aria-label="Open full photo — Ramjicart founder Vishwas Shukla on the left and CEO Vishal Shukla on the right"><img src="/images/ramjicart-founder-and-ceo.webp" width="1280" height="853" alt="Ramjicart founder Vishwas Shukla on the left and CEO Vishal Shukla on the right" loading="lazy"></a><figcaption><a href="/images/ramjicart-founder-and-ceo.webp">Open full photo ↗</a></figcaption></figure></section>
+<section class="split"><img src="/images/ramjicart-food-and-groceries.webp" alt="A thali with dal, rice and chapatis beside a basket of fresh vegetables" width="1080" height="720" loading="lazy">
+<div><small>Ordering with Ramjicart</small><h2>From a thali to a week’s groceries</h2>
+<p>Set your location to see which restaurants and shops serve your area. Each business manages its menu, prices and stock. A sample menu is a preview until you choose a location.</p>
+<p>At checkout, review the total and choose from the available pickup or delivery options. For scheduled groceries, check the date and time slot before placing your order.</p>
+<a class="cta" href="/">Browse local shops →</a></div></section>
+<section><h2>Need help with an order?</h2><p>Have your order number handy and visit <a href="/contact">Contact &amp; Support</a> for help with delivery, cancellations or refunds.</p></section></main>
+<footer><div><strong>Ramjicart</strong><a href="/">Home</a><a href="/articles">Food guides</a><a href="/contact">Contact &amp; support</a><a href="/terms">Terms</a><a href="/privacy">Privacy</a><a href="/refund">Cancellations &amp; refunds</a></div>
+<div><a href="https://www.instagram.com/ramjicart.in/">Instagram</a><a href="https://www.facebook.com/profile.php?id=61597360348491">Facebook</a><a href="https://www.youtube.com/@Ramjicart">YouTube</a></div></footer>
 </body>
 </html>

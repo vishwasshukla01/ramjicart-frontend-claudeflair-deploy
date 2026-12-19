@@ -219,47 +219,64 @@
     <meta name="twitter:image" content="https://ramjicart.in/images/ramjicart-logo.png">
     <title>Ramjicart | Food &amp; Grocery Delivery in Basti, Uttar Pradesh</title>
     <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
     {
-      "@context": "https://schema.org",
-      "@graph": [
-        {
-          "@type": "Organization",
-          "@id": "https://ramjicart.in/#organization",
-          "name": "Ramjicart",
-          "url": "https://ramjicart.in/",
-          "description": "Online food and grocery ordering and delivery in Basti, Uttar Pradesh, India, with plans to expand across India by opening Ramjicart's own restaurants and shops.",
-          "logo": {
-            "@type": "ImageObject",
-            "url": "https://ramjicart.in/images/ramjicart-logo.png"
-          },
-          "areaServed": {
-            "@type": "AdministrativeArea",
-            "name": "Basti, Uttar Pradesh, India"
-          },
-          "employee": {
-            "@type": "Person",
-            "name": "Vishal Shukla",
-            "jobTitle": "Chief Executive Officer",
-            "image": "https://ramjicart.in/images/vishal-shukla-ceo-ramjicart.png"
-          },
-          "sameAs": [
-            "https://www.instagram.com/ramjicart.in/",
-            "https://www.facebook.com/profile.php?id=61597360348491",
-            "https://www.youtube.com/@Ramjicart"
-          ]
-        },
-        {
-          "@type": "WebSite",
-          "@id": "https://ramjicart.in/#website",
-          "url": "https://ramjicart.in/",
-          "name": "Ramjicart",
-          "publisher": {
-            "@id": "https://ramjicart.in/#organization"
-          },
-          "inLanguage": "en-IN"
+      "@type": "Organization",
+      "@id": "https://ramjicart.in/#organization",
+      "name": "Ramjicart",
+      "url": "https://ramjicart.in/",
+      "description": "Online food and grocery ordering and delivery in Basti, Uttar Pradesh, India, with plans to expand across India by opening Ramjicart's own restaurants and shops.",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://ramjicart.in/images/ramjicart-logo.png"
+      },
+      "areaServed": {
+        "@type": "AdministrativeArea",
+        "name": "Basti, Uttar Pradesh, India"
+      },
+      "employee": {
+        "@type": "Person",
+        "@id": "https://ramjicart.in/vishal-shukla#person",
+        "name": "Vishal Shukla",
+        "jobTitle": "Chief Executive Officer",
+        "url": "https://ramjicart.in/vishal-shukla",
+        "image": "https://ramjicart.in/images/vishal-shukla-ceo-ramjicart.webp",
+        "worksFor": {
+          "@id": "https://ramjicart.in/#organization"
         }
-      ]
+      },
+      "sameAs": [
+        "https://www.instagram.com/ramjicart.in/",
+        "https://www.facebook.com/profile.php?id=61597360348491",
+        "https://www.youtube.com/@Ramjicart"
+      ],
+      "foundingDate": "2026",
+      "founder": {
+        "@type": "Person",
+        "@id": "https://ramjicart.in/vishwas-shukla#person",
+        "name": "Vishwas Shukla",
+        "jobTitle": "Founder",
+        "url": "https://ramjicart.in/vishwas-shukla",
+        "image": "https://ramjicart.in/images/vishwas-shukla-founder-ramjicart.webp",
+        "worksFor": {
+          "@id": "https://ramjicart.in/#organization"
+        }
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ramjicart.in/#website",
+      "url": "https://ramjicart.in/",
+      "name": "Ramjicart",
+      "publisher": {
+        "@id": "https://ramjicart.in/#organization"
+      },
+      "inLanguage": "en-IN"
     }
+  ]
+}
     </script>
 
     <style>
@@ -2035,7 +2052,7 @@
     </style>
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
-    <script src="js/layout.js?v=brand2" defer></script>
+    <script src="js/layout.js?v=brand3" defer></script>
     <script src="js/customer-location.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/product-page.js" defer></script>
@@ -2739,7 +2756,8 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         <nav aria-label="Explore Ramjicart">
             <a href="resturentpage.html">Restaurants and shops</a>
             <a href="articles.html">Food guides</a>
-            <a href="about.html">About Ramjicart</a>
+            <a href="/about">About Ramjicart</a>
+            <a href="/about#team">Meet our team</a>
             <a href="contact.html">Customer support</a>
         </nav>
     </div>

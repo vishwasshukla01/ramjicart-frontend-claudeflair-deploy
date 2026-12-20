@@ -515,7 +515,7 @@
                         url,
                         requestInit(input, init, path)
                     );
-                } else if (hasSession || path !== "/api/auth/me") {
+                } else if (path !== "/api/customer/rewards" && (hasSession || path !== "/api/auth/me")) {
                     markSession(false);
                     if (!window.location.pathname.endsWith("login.html")) {
                         window.location.assign(partnerLoginPath(path));

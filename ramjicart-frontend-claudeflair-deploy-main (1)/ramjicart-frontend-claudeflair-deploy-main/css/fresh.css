@@ -214,8 +214,8 @@
 #fresh[data-theme="6"] header nav .account-menu #accountLink{background:#115e46;color:#fff!important}
 
 /* Keep quantity controls independent of the card's order button. */
-#fresh :is(#foodList,#generalFoodList)>.food-card{min-width:0;align-self:start}
-#fresh .food-card .weight-picker{
+#fresh :is(#foodList,#generalFoodList)>.food-card{min-width:0;align-self:stretch;align-content:start}
+#fresh .weight-sheet .weight-picker{
     grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) 30%;
     gap:7px;min-width:0;margin:6px 0 10px;
 }
@@ -224,19 +224,31 @@
     border:1px solid #cbd8d2;border-radius:10px;background:white;color:#18392d;font:inherit;font-size:16px;
 }
 #fresh .weight-choices{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-#fresh :is(#foodList,#generalFoodList) .food-card .weight-choices button{
+#fresh .weight-sheet .weight-choices button{
     grid-column:auto!important;width:100%;min-width:0;min-height:38px;margin:0!important;padding:0!important;
     border:1px solid #b8d5c7;border-radius:10px;background:white!important;color:#15563e!important;
     font-size:12px!important;font-weight:700;box-shadow:none;transform:none;white-space:nowrap;
 }
-#fresh :is(#foodList,#generalFoodList) .food-card .weight-choices button[aria-pressed=true]{
+#fresh .weight-sheet .weight-choices button[aria-pressed=true]{
     background:#146b4a!important;color:white!important;border-color:#146b4a;
 }
 #fresh .weight-picker :focus-visible{outline:2px solid #d94e14;outline-offset:1px}
-@media(max-width:767px){
-    #fresh :is(#foodList,#generalFoodList)>.food-card.by-weight{grid-column:1/-1}
-}
 
+#fresh .weight-sheet{box-sizing:border-box;width:min(390px,94vw);padding:22px;margin:auto;border:none;border-radius:24px;background:#fffaf4;color:#172d25;box-shadow:0 20px 60px #16261630}
+#fresh .weight-sheet::backdrop{background:#09251f88;backdrop-filter:blur(4px)}
+#fresh .weight-sheet h3{font:750 21px/1.3 system-ui;color:#11382e!important;text-shadow:none;margin:0 0 8px;overflow-wrap:anywhere}
+#fresh .weight-sheet .weight-picker{margin:16px 0}
+#fresh .weight-sheet .weight-actions{display:flex;gap:10px}
+#fresh .weight-actions button{border:0;border-radius:14px;padding:13px 10px;font:700 15px system-ui;background:#126648;color:white;flex:1}
+#fresh .weight-actions button:first-child{flex:0 0 auto;background:#eeeae4;color:#393632}
+body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card{
+    align-self:stretch;align-content:normal;grid-template-rows:auto auto auto 1fr;
+}
+body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>.food-summary{
+    display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;align-self:start;min-height:1.45em
+}
+#fresh .food-card .food-restaurant{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#fresh .food-card.kg-item .food-price::after{content:" / kg";font-size:11px}
 /* Match the location-based menu to the sample menu. */
 body#fresh[data-page=index] main :is(#popular-food,#all-food-section)>h2{
     color:#202124!important;text-shadow:none!important;font:750 clamp(18px,4.8vw,28px)/1.3 system-ui;
@@ -298,6 +310,7 @@ body#fresh[data-page=index] main #popular-food>#showSaved{
 
 body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>button{display:flex!important;align-items:center;justify-content:center;padding:0!important;line-height:1}
 
+body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>p[role=status][hidden]{display:none!important}
 body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>p[role=status]:not([hidden]){
     display:block!important;grid-column:1/-1;margin:8px 0 0;white-space:normal;
     line-height:1.35;height:auto;max-height:none;overflow-wrap:anywhere

@@ -8,6 +8,7 @@
                     <h1><img src="images/ramjicart-mark.png" alt="" width="44" height="38">Ramji<span>cart</span></h1>
                     <div class="nav-links">
                         <a href="resturentpage.html">Restaurants</a>
+                        <a href="rewards.html">Rewards</a>
                         <a href="orders.html">My Orders</a>
                         <a href="cartpage.html" id="cartLink">🛒 Cart</a>
                         <a href="contact.html">Contact us</a>

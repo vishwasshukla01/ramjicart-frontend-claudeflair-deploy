@@ -722,6 +722,7 @@
                 lockPage();
                 try {
                     const response = await RamjicartAuth.registerCustomer({
+                        referral: sessionStorage.getItem("invite") || "",
                         fullname: nameInput.value.trim(),
                         email: emailInput.value.trim(),
                         mobile: mobileInput.value.trim(),
@@ -739,7 +740,7 @@
                     message.textContent = data.message || "Registration successful.";
                     message.style.color = "#17833d";
                     window.setTimeout(function() {
-                        window.location.href = data.redirect || "index.html";
+                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect || "index.html";
                     }, 400);
                 } catch (error) {
                     message.textContent = error.message || "Registration failed. Please try again.";

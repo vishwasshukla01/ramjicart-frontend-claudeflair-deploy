@@ -12,6 +12,7 @@
         ["Orders", "orders.html", "M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 8h6M9 12h5"],
         ["Help", "contact.html", "M3 14v-3a9 9 0 0 1 18 0v5q0 5-7 5M3 11h4v7H5q-2 0-2-2ZM21 11h-4v7h3"]
     ];
+    if (page === "index") destinations[4] = ["Rewards", "rewards.html", "M3 8h18v4H3zM5 12v9h14v-9M12 8v13M12 8C2 8 5 -2 12 8C19 -2 22 8 12 8"];
     for (const [label, url, path] of destinations) {
         const link = document.createElement("a");
         link.href = url;

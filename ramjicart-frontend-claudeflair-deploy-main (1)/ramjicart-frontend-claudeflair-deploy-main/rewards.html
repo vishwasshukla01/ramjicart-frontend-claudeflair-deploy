@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Daily Rewards &amp; My Offers | Ramjicart</title>
+<link rel="stylesheet" href="css/rewards.css">
+<script src="config.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/api.js"></script>
+<script defer src="js/layout.js"></script>
+<script defer src="js/rewards.js"></script>
+</head>
+<body>
+<header><a href="/" class="brand"><img src="images/ramjicart-mark.png" alt="">Ramji<span>cart</span></a><a href="cartpage.html">Cart ↗</a></header>
+<main>
+<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="6324883421"></ins></aside>
+<div class="row"><h1>Daily Rewards</h1><a href="#offers" id="jump" hidden>My offers ↓</a></div>
+<p id="notice" role="status">Loading your balance…</p>
+<section id="guest" hidden><h2>Join the daily quiz</h2><p>Sign in to collect Ramji Coins, invite friends and see your offers.</p><a class="pill" href="login.html">Sign in</a> <a class="pill" href="register.html">Join now</a></section>
+<div id="panel" hidden>
+<section class="wallet"><div class="row"><div>RAMJI COINS<h2 id="balance"></h2></div><b>Never expire</b></div><div id="rate"></div></section>
+<div class="pair">
+<section class="check"><h2>Daily check-in</h2><p>Seven days of rewards. Miss a day and the streak restarts. You keep your coins.</p><div id="week"></div><button id="claim"></button></section>
+<section class="quiz"><strong id="quizTitle">Quiz of the day</strong><h2 id="question"></h2><div id="answers"></div></section>
+</div>
+<section id="invite"><h2>Play with friends</h2><p id="terms"></p><input id="link" aria-label="Invitation link" readonly><div><a id="whatsapp" class="pill" target="_blank" rel="noopener">WhatsApp</a> <button id="copy">Copy link</button> <button id="share">Share</button></div><p id="stats" role="status"></p></section>
+<div id="offers"><h2>My offers</h2><div id="tickets"></div></div>
+</div>
+<h2>Shop by category</h2>
+<div id="cats"></div>
+<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5011801758"></ins></aside>
+<h2>Popular Near You</h2>
+<div id="foods"><a href="/">Choose a location to find nearby food →</a></div>
+<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5237006347"></ins></aside>
+</main>
+<nav><a href="/">Home</a><a href="rewards.html" aria-current="page">Rewards</a><a href="orders.html">Orders</a><a href="contact.html">Help</a></nav>
+</body></html>

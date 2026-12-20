@@ -109,6 +109,12 @@
             <div class="row" id="platformRow"><span>Platform fee</span><strong id="platformFee">₹10.00</strong></div>
             <div class="row"><span>Pay at checkout</span><strong id="onlinePaymentAmount">₹0.00</strong></div>
             <div class="row"><span id="payLaterLabel">Pay at restaurant</span><strong id="payLaterAmount">₹0.00</strong></div>
+            <div id="benefits" hidden style="margin:15px 0;background:#f4efff;padding:14px;border-radius:15px">
+                <label for="benefit"><strong>Ramji Coins &amp; offers</strong></label>
+                <select id="benefit" style="width:100%;padding:12px;margin:8px 0;border-radius:10px;font-size:16px"><option value="">No discount</option></select>
+                <small id="benefitHint"></small>
+            </div>
+            <div class="row" style="color:#116849;display:none" id="savedRow"><span>Reward discount</span><strong id="rewardSaved"></strong></div>
             <div class="row total"><span>Total order amount</span><strong id="customerTotal">₹0.00</strong></div>
             <p id="paymentNote" class="note">Payment gateway is not connected yet. This is the planned payment split only; no online money is collected right now. Clicking Place order will place the order without taking payment.</p>
             <p id="message" role="status"></p>
@@ -123,6 +129,33 @@
     const message = document.getElementById("message");
     const payButton = document.getElementById("payButton");
     let activeQuote = null;
+    const benefit = document.getElementById("benefit");
+    function choice() {
+        if (!benefit.value) return {};
+        return benefit.value.startsWith("c:") ? {coupon:benefit.value.slice(2)} : {coinBlocks:Number(benefit.value)};
+    }
+    benefit.addEventListener("change", updateQuote);
+    async function loadBenefits() {
+        try {
+            const res = await fetch("/api/customer/rewards",{cache:"no-store"});
+            if (!res.ok) return;
+            const d = await res.json();
+            document.getElementById("benefitHint").textContent = d.balance+" coins · "+d.block+" coins = ₹"+d.value+" off on ₹"+d.minimum+"+. At least ₹1 must remain payable online.";
+            const limit = Math.min(d.limit, Math.floor(d.balance/d.block));
+            for (let i=1;i<=limit;i++) {
+                benefit.add(new Option((i*d.block)+" coins · ₹"+(i*d.value)+" off",String(i)));
+            }
+            for (const o of d.offers) {
+                benefit.add(new Option(o.code+" · "+(o.free_delivery?"Free delivery":"₹"+o.rupees+" off")+" on ₹"+o.minimum_order+"+", "c:"+o.code));
+            }
+            document.getElementById("benefits").hidden = false;
+            const requested = new URLSearchParams(location.search).get("coupon");
+            if (!submitting && !pendingOrderUrl && requested && d.offers.some(o=>o.code===requested) && !payButton.disabled) {
+                benefit.value = "c:"+requested;
+                updateQuote();
+            }
+        } catch { /* Checkout remains available if rewards are offline. */ }
+    }
     let quotedCart = "";
     let submitting = false;
     function checkoutItems(items) {
@@ -261,6 +294,7 @@
 
     async function updateQuote() {
         if (submitting || pendingOrderUrl) return;
+        document.getElementById("savedRow").style.display = "none";
         const requestId = ++quoteRequestId;
         payButton.disabled = true;
         document.getElementById("deliveryAvailability").hidden = true;
@@ -292,6 +326,7 @@
                 body: JSON.stringify({
                     orderType: selectedOrderType(),
                     deliveryOption: delivery ? selectedDeliveryOptionCode() : "",
+                    ...choice(),
                     items: checkoutItems(cartItems)
                 })
             });
@@ -302,6 +337,8 @@
                 ? (data.deliveryOption || selectedDeliveryOptionCode())
                 : selectedDeliveryOptionCode();
             renderDeliveryOptions(data.deliveryOptions || [], selectedCode);
+            document.getElementById("savedRow").style.display = data.discount ? "flex" : "none";
+            document.getElementById("rewardSaved").textContent = "−"+formatRupees(data.discount || 0);
             activeQuote = data;
             quotedCart = JSON.stringify(cartItems);
             payButton.disabled = false;
@@ -373,7 +410,7 @@
         }
 
         submitting = true;
-        const controls = document.querySelectorAll('.layout section :is(input,button,textarea):enabled');
+        const controls = document.querySelectorAll('.layout section :is(input,button,textarea):enabled, #benefit:enabled');
         controls.forEach(control => { control.disabled = true; });
         payButton.disabled = true;
         payButton.textContent = "Placing order...";
@@ -384,6 +421,8 @@
             const payload = {
                 orderType, deliveryOption,
                 items: checkoutItems(JSON.parse(cartSnapshot)),
+                ...choice(),
+                ...(activeQuote.coinsUsed ? {coinsUsed:activeQuote.coinsUsed} : {}),
                 scheduledDate: activeQuote.scheduledDate || "",
                 customerTotal: activeQuote.customerTotal,
                 gatewayAmount: activeQuote.gatewayAmount,
@@ -430,7 +469,7 @@
     window.addEventListener("storage", event => { if (event.key === "ramjicart-cart") updateQuote(); });
     loadCustomer();
     loadPaymentConfig();
-    updateQuote();
+    updateQuote().then(loadBenefits);
 
         });
     </script>

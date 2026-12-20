@@ -1,0 +1,62 @@
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:#fffbf6;color:#101f38;font:16px/1.45 system-ui,sans-serif}
+main,header{max-width:880px;margin:auto;padding:16px}
+main{padding-bottom:110px}
+header,.row,.brand,nav{display:flex;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid #eee5dc}
+.brand{font-size:24px;letter-spacing:-1px;color:#101f38}
+.brand span{color:#e75012}
+.brand img{width:40px;border-radius:9px;margin-right:7px}
+a{color:#6222ad;text-decoration:none;font-weight:750}
+h1,h2{letter-spacing:-.04em;line-height:1.15;margin:12px 0}
+h1{font-size:clamp(26px,5vw,38px)}
+h2{font-size:23px}
+section,.ticket{border-radius:22px;padding:20px;margin:14px 0}
+section h2{margin-top:0}
+p{margin:9px 0;font-size:14px}
+#notice:not(:empty){position:sticky;top:5px;background:#fff1df;color:#873011;padding:12px;border-radius:14px;z-index:2}
+.wallet{background:radial-gradient(circle at 95% 120%,#ffe184 0 15%,transparent 15.5%),linear-gradient(120deg,#fff1be,#ffbc57);color:#49250a;font-size:14px;font-weight:700}
+#balance{font-size:36px;margin:5px 0}
+.wallet b{background:#fff8;padding:7px;border-radius:12px}
+.check,#guest{background:radial-gradient(ellipse at 90% 0,#af38ec,transparent 65%),linear-gradient(125deg,#6523cf,#440582);color:white}
+#week,#cats,#foods{display:grid;gap:5px;grid-template-columns:repeat(7,1fr);text-align:center}
+#week span{background:#ffffff24;border-radius:13px;padding:9px 0;font-size:12px}
+#week b{display:block;font-size:15px}
+#week .done{background:#e0ffc3;color:#1a543a}
+button,.pill{display:inline-block;border:none;background:white;color:#561793;font:700 14px/20px system-ui;padding:12px 15px;border-radius:24px;margin:8px 0 0;cursor:pointer;box-shadow:0 2px 6px #21103315}
+button:disabled{opacity:.72;cursor:default}
+#claim{width:100%;margin-top:18px}
+.quiz{background:linear-gradient(130deg,#fff4c1,#ffcf67);color:#462604}
+.quiz:before{content:"";float:right;width:80px;aspect-ratio:1;margin:0 0 6px 6px;border-radius:50%;background:url(../images/shop-categories.webp) 50% 46.5%/306% 306%}
+#answers{clear:both;overflow-wrap:anywhere}
+.quiz button{max-width:100%;overflow-wrap:anywhere}
+.quiz strong{font-size:14px}
+.quiz button{margin-right:5px;color:#442912}
+#invite{background:#d6f5ed}
+#whatsapp{background:#096747;color:white}
+input{border:none;width:100%;padding:12px;border-radius:12px;font-size:15px}
+#offers{scroll-margin-top:24px;margin:26px 0}
+.ticket{background:#ffdfc5;overflow-wrap:anywhere}
+.ticket.private{background:#eaddff}
+.ticket b{display:block;border-top:1px dashed #856f62;padding-top:10px;margin-top:10px}
+#cats{grid-template-columns:repeat(4,1fr);margin:18px 0 26px}
+#cats a,#foods a{color:#101f38;font-size:14px}
+#cats span{display:block;aspect-ratio:1;background:url(../images/shop-categories.webp) 0 0/306% 306%;border-radius:22%;margin-bottom:7px}
+#foods{grid-template-columns:repeat(2,1fr);gap:14px}
+#foods a{background:white;border-radius:16px;box-shadow:0 3px 12px #61321215;padding:9px;text-align:left;overflow-wrap:anywhere}
+#foods img{width:100%;aspect-ratio:1.55;object-fit:cover;border-radius:12px}
+#foods a:only-child{grid-column:1/-1}
+nav{position:fixed;bottom:0;width:100%;background:white;padding:17px 0 calc(17px + env(safe-area-inset-bottom));justify-content:space-evenly;box-shadow:0 -3px 20px #101f3812;z-index:3}
+nav a{color:#475062;font-size:14px}
+nav [aria-current]{color:#bd4409}
+@media(min-width:740px){.pair,#tickets{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair section{margin:0}#foods{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:370px){section{padding:13px}#cats a,#week span{font-size:11px}#jump{font-size:13px}}
+    .home-banner { margin:36px auto; max-width:728px; text-align:center; color:#62666b; font:12px/2 system-ui,sans-serif; container-type:inline-size }
+    .home-banner:has(ins[data-ad-status="unfilled"]),
+    #popular-food[hidden] + .home-banner,
+    #popular-food:not(:has(#foodList > *)) + .home-banner { display:none }
+    .home-banner .adsbygoogle { display:block; width:100%; height:60px; margin:auto }
+    @container (min-width: 320px) { .home-banner .adsbygoogle {width:320px;height:50px} }
+    @container (min-width: 468px) { .home-banner .adsbygoogle {width:468px;height:60px} }
+    @container (min-width: 728px) { .home-banner .adsbygoogle {width:728px;height:90px} }

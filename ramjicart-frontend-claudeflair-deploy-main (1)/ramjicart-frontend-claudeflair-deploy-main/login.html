@@ -365,7 +365,7 @@
             loginMessage.textContent = data.message || "Login successful.";
             loginMessage.className = "success-message";
             window.setTimeout(function() {
-                window.location.href = data.redirect || "index.html";
+                window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect || "index.html";
             }, 400);
         }
         document.querySelector(".forgot-password").addEventListener("click", async function(event) {
@@ -441,9 +441,9 @@
                 setTimeout(function() {
 
                     if (data.redirect) {
-                        window.location.href = data.redirect;
+                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect;
                     } else {
-                        window.location.href = "index.html";
+                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : "index.html";
                     }
 
                 }, 700);

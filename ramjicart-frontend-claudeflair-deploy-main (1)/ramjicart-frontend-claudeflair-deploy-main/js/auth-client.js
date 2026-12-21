@@ -33,7 +33,7 @@
                 .then(function(response) {
                     if (!response.ok) throw new Error("Could not load sign-in configuration.");
                     return response.json();
-                });
+                }).catch(error => { configPromise = null; throw error; });
         }
         return configPromise;
     }
@@ -164,6 +164,7 @@
         provider.setCustomParameters({ prompt: "select_account" });
         const credential = await firebase.methods.signInWithPopup(firebase.auth, provider);
         return {
+            hasPassword: credential.user.providerData.some(p => p.providerId === "password"),
             email: credential.user.email || "",
             displayName: credential.user.displayName || "",
             firebaseIdToken: await credential.user.getIdToken(true)
@@ -172,9 +173,11 @@
 
     async function currentGoogleIdentity() {
         const firebase = await getFirebase();
+        await firebase.auth.authStateReady();
         const user = firebase.auth.currentUser;
         if (!user || !user.email) return null;
         return {
+            hasPassword: user.providerData.some(p => p.providerId === "password"),
             email: user.email,
             displayName: user.displayName || "",
             firebaseIdToken: await user.getIdToken(true)
@@ -185,22 +188,12 @@
         const firebase = await getFirebase();
         const provider = new firebase.methods.GoogleAuthProvider();
         provider.setCustomParameters({ prompt: "select_account" });
-        const useRedirect = typeof window !== "undefined"
-            && window.matchMedia
-            && window.matchMedia("(pointer: coarse)").matches;
-        if (useRedirect) {
-            sessionStorage.setItem(GOOGLE_LOGIN_REDIRECT_ROLE, expectedRole || "customer");
-            await firebase.methods.signInWithRedirect(firebase.auth, provider);
-            return null;
-        }
         let credential;
         try {
             credential = await firebase.methods.signInWithPopup(firebase.auth, provider);
         } catch (error) {
             if (error.code !== "auth/popup-blocked") throw error;
-            sessionStorage.setItem(GOOGLE_LOGIN_REDIRECT_ROLE, expectedRole || "customer");
-            await firebase.methods.signInWithRedirect(firebase.auth, provider);
-            return null;
+            throw new Error("Allow popups and open Ramjicart in Chrome or Safari to continue with Google.");
         }
         return completeGoogleLogin(credential, expectedRole);
     }
@@ -219,7 +212,7 @@
         const firebase = await getFirebase();
         try {
             const credential = await firebase.methods.getRedirectResult(firebase.auth);
-            if (!credential) return null;
+            if (!credential) throw new Error("Google sign-in didn’t finish. Tap Google again to retry.");
             return completeGoogleLogin(credential, expectedRole);
         } finally {
             sessionStorage.removeItem(GOOGLE_LOGIN_REDIRECT_ROLE);
@@ -236,10 +229,20 @@
                 !== String(identity.email || "").toLowerCase()) {
             throw new Error("Your Google session changed. Continue with Google again.");
         }
+        if (profile.password) {
+            if (profile.password.length < 8) throw new Error("Use at least 8 characters.");
+            if (!currentUser.emailVerified) throw new Error("Verify your email first.");
+            if (currentUser.providerData.some(p => p.providerId === "password")) {
+                throw new Error("Password already set. Reconnect Google to continue without changing it.");
+            }
+            const passwordCredential = firebase.methods.EmailAuthProvider.credential(currentUser.email, profile.password);
+            await firebase.methods.linkWithCredential(currentUser, passwordCredential);
+        }
         const registrationPayload = Object.assign({}, profile, {
             email: currentUser.email,
             firebaseIdToken: await currentUser.getIdToken(true)
         });
+        delete registrationPayload.password;
         if (endpoint === "/api/auth/register") {
             registrationPayload.loginImmediately = true;
         }
@@ -271,6 +274,12 @@
             String(email || "").trim()
         );
     }
+
+    function prepareSignIn() {
+        if (document.querySelector("#googleLoginButton, #googleRegisterButton")) getFirebase().catch(() => {});
+    }
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", prepareSignIn);
+    else prepareSignIn();
 
     window.RamjicartAuth = Object.freeze({
         currentUser: function() {

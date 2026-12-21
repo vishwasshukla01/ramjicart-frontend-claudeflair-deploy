@@ -179,7 +179,7 @@
 
     </style>
 
-    <script src="js/auth-client.js" defer></script>
+    <script src="js/auth-client.js?v=mobile-login-2" defer></script>
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
@@ -451,8 +451,19 @@
                 if (!ownerName.value.trim()) ownerName.value = googleRegistrationIdentity.displayName;
                 ["restaurantPassword", "confirmPassword"].forEach(function(id) {
                     const input = document.getElementById(id);
+                    const hide = Boolean(googleRegistrationIdentity.hasPassword);
+                    input.value = "";
                     input.required = false;
-                    input.closest(".form-group").hidden = true;
+                    input.disabled = hide;
+                    input.hidden = hide;
+                    input.minLength = 8;
+                    const group = input.closest(".form-group");
+                    if (group) group.hidden = hide;
+                    const label = document.querySelector('label[for="' + id + '"]');
+                    if (label) {
+                        label.hidden = hide;
+                        label.textContent = id === "confirmPassword" ? "Confirm Ramjicart password" : "Create a Ramjicart password (optional, 8+ characters)";
+                    }
                 });
                 registerMessage.textContent = "Google connected. Complete the restaurant details to submit registration.";
             } catch (error) {
@@ -541,7 +552,7 @@
                     document.getElementById("confirmPassword").value;
 
 
-                if (!googleRegistrationIdentity && password !== confirmPassword) {
+                if (password !== confirmPassword) {
 
                     registerMessage.textContent =
                         "Passwords do not match.";

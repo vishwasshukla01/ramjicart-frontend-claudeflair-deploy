@@ -353,7 +353,7 @@
 
     </style>
 
-    <script src="js/auth-client.js" defer></script>
+    <script src="js/auth-client.js?v=mobile-login-2" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
@@ -627,8 +627,19 @@
                 }
                 ["password", "confirmPassword"].forEach(function(id) {
                     const input = document.getElementById(id);
+                    const hide = Boolean(googleRegistrationIdentity.hasPassword);
+                    input.value = "";
                     input.required = false;
-                    input.closest(".form-group").hidden = true;
+                    input.disabled = hide;
+                    input.hidden = hide;
+                    input.minLength = 8;
+                    const group = input.closest(".form-group");
+                    if (group) group.hidden = hide;
+                    const label = document.querySelector('label[for="' + id + '"]');
+                    if (label) {
+                        label.hidden = hide;
+                        label.textContent = id === "confirmPassword" ? "Confirm Ramjicart password" : "Create a Ramjicart password (optional, 8+ characters)";
+                    }
                 });
                 message.textContent = "Google verified. Naam, mobile aur terms confirm karein.";
                 message.style.color = "#17833d";
@@ -717,6 +728,12 @@
                     updateRequirements();
                     return;
                 }
+                const password = document.getElementById("password").value;
+                if (password !== document.getElementById("confirmPassword").value) {
+                    message.textContent = "Passwords do not match.";
+                    message.style.color = "#c62828";
+                    return;
+                }
                 existingAccountMessage.hidden = true;
                 message.textContent = "";
                 lockPage();
@@ -726,7 +743,7 @@
                         fullname: nameInput.value.trim(),
                         email: emailInput.value.trim(),
                         mobile: mobileInput.value.trim(),
-                        password: ""
+                        password: password
                     }, googleRegistrationIdentity);
                     const data = await response.json();
                     if (!response.ok) {

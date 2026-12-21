@@ -246,11 +246,17 @@
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
+    <style>
+        #loginForm[aria-busy] button, a[aria-disabled="true"] { opacity:.6; cursor:wait; }
+        #loginForm[aria-busy] #loginMessage::before { content:""; display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:middle; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:login-spin .8s linear infinite; }
+        @keyframes login-spin { to { transform:rotate(360deg); } }
+        @media (prefers-reduced-motion:reduce) { #loginForm[aria-busy] #loginMessage::before { animation:none; } }
+    </style>
 </head>
 
 <body data-page="login" data-surface="auth">
 
-    <form id="loginForm">
+    <form id="loginForm" method="post">
 <center>
         <a href="index.html" aria-label="Ramjicart home"><img loading="lazy" class="site-logo" src="images/ramjicart-logo.png" alt="Ramjicart Logo"></a>
         </center>
@@ -321,161 +327,7 @@
 
     </form>
 
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-
-        const loginForm = document.getElementById("loginForm");
-        const loginButton = document.getElementById("loginButton");
-        const loginMessage = document.getElementById("loginMessage");
-        const googleLoginButton = document.getElementById("googleLoginButton");
-        function readableAuthError(error) {
-            if (error && error.code === "auth/invalid-credential") {
-                return "Firebase could not verify this email and password. Check both, or use Continue with Google if you registered with Google.";
-            }
-            if (error && error.code === "auth/unauthorized-domain") {
-                return "This app domain is not allowed by Firebase. Add the AIC Cloud domain in Firebase Authentication settings under Authorized domains.";
-            }
-            if (error && error.code === "auth/operation-not-allowed") {
-                return "Google sign-in is disabled for this Firebase project. Enable the Google provider in Firebase Authentication.";
-            }
-            if (error && error.code === "auth/popup-closed-by-user") {
-                return "Google sign-in closed before it finished. Please try again.";
-            }
-            if (error && (error.code === "auth/popup-blocked"
-                    || error.code === "auth/cancelled-popup-request")) {
-                return "Google sign-in popup was blocked or cancelled. Allow popups and try again.";
-            }
-            if (error && error.message === "No account is registered for this Firebase email.") {
-                return "This Google account is not registered with Ramjicart yet. Use registration here to finish creating your account.";
-            }
-            return error && error.message ? error.message : "Sign-in failed. Please try again.";
-        }
-        async function finishGoogleLogin(response) {
-            if (!response) return;
-            const data = await response.json();
-            if (response.status === 404
-                    && String(data.message || "").includes("No account is registered")) {
-                const identity = await RamjicartAuth.currentGoogleIdentity();
-                if (!identity) throw new Error("Google sign-in expired. Please try again.");
-                window.location.href = "register.html?google=1";
-                return;
-            }
-            if (!response.ok) throw new Error(data.message || "Google sign-in failed.");
-            loginMessage.textContent = data.message || "Login successful.";
-            loginMessage.className = "success-message";
-            window.setTimeout(function() {
-                window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect || "index.html";
-            }, 400);
-        }
-        document.querySelector(".forgot-password").addEventListener("click", async function(event) {
-            event.preventDefault();
-            const email = document.getElementById("loginemail").value.trim();
-            if (!email) {
-                loginMessage.textContent = "Enter your email address first.";
-                loginMessage.className = "error-message";
-                return;
-            }
-            try {
-                await RamjicartAuth.sendPasswordResetEmail(email);
-                loginMessage.textContent = "Password reset email sent. Check your inbox.";
-                loginMessage.className = "success-message";
-            } catch (error) {
-                loginMessage.textContent = error.message || "Could not send a reset email.";
-                loginMessage.className = "error-message";
-            }
-        });
-
-        googleLoginButton.addEventListener("click", async function() {
-            googleLoginButton.disabled = true;
-            googleLoginButton.setAttribute("aria-busy", "true");
-            loginMessage.textContent = "Signing in with Google...";
-            try {
-                const response = await RamjicartAuth.loginWithGoogle("customer");
-                await finishGoogleLogin(response);
-            } catch (error) {
-                loginMessage.textContent = readableAuthError(error);
-            } finally {
-                googleLoginButton.disabled = false;
-                googleLoginButton.removeAttribute("aria-busy");
-            }
-        });
-
-        loginForm.addEventListener("submit", async function(event) {
-
-            event.preventDefault();
-
-            const email = document.getElementById("loginemail").value.trim();
-            const password = document.getElementById("loginpassword").value;
-
-            loginMessage.textContent = "";
-            loginMessage.className = "";
-
-            loginButton.disabled = true;
-            loginButton.textContent = "Logging in...";
-
-            try {
-
-                const response = await RamjicartAuth.login({
-                    email: email,
-                    password: password,
-                    expectedRole: "customer"
-                });
-
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.message || "Login failed");
-                }
-
-                loginMessage.textContent =
-                    data.message || "Login successful";
-
-                loginMessage.className = "success-message";
-
-                /*
-                 * Backend agar redirect bheje
-                 * to wahi page open hoga.
-                 * Nahi to customer home page open hoga.
-                 */
-                setTimeout(function() {
-
-                    if (data.redirect) {
-                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect;
-                    } else {
-                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : "index.html";
-                    }
-
-                }, 700);
-
-            } catch (error) {
-
-                loginMessage.textContent = readableAuthError(error);
-
-                loginMessage.className = "error-message";
-
-            } finally {
-
-                loginButton.disabled = false;
-                loginButton.textContent = "Sign in";
-            }
-
-        });
-
-        (async function finishGoogleRedirect() {
-            try {
-                const response = await RamjicartAuth.completeGoogleRedirectLogin();
-                if (!response) return;
-                await finishGoogleLogin(response);
-            } catch (error) {
-                loginMessage.textContent = readableAuthError(error);
-                loginMessage.className = "error-message";
-            }
-        })();
-
-    
-        });
-    </script>
+    <script defer src="js/login.js"></script>
 
 </body>
 </html>

@@ -601,7 +601,7 @@
                     && validName()
                     && validMobile()
                     && termsInput.checked
-                    && !isSubmitting);
+                    && !isSubmitting && !googleButton.disabled);
             }
 
             function updateRequirements() {
@@ -703,7 +703,9 @@
             });
 
             googleButton.addEventListener("click", async function() {
+                if (isSubmitting || googleButton.disabled) return;
                 googleButton.disabled = true;
+                updateRequirements();
                 message.textContent = "Google account verify ho raha hai...";
                 message.style.color = "#655b6b";
                 try {
@@ -766,6 +768,7 @@
                 }
             });
 
+            window.addEventListener("pageshow", event => { if (event.persisted && isSubmitting) unlockPage(); });
             if (new URLSearchParams(window.location.search).get("google") === "1") {
                 googleButton.disabled = true;
                 RamjicartAuth.currentGoogleIdentity().then(function(identity) {

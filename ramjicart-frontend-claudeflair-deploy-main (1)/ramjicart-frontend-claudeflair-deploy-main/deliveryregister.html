@@ -65,10 +65,19 @@
         document.addEventListener("DOMContentLoaded", function () {
 
     let googleRegistrationIdentity = null;
+    const partnerForm = document.getElementById("deliveryRegistrationForm");
+    function setBusy(active) {
+        partnerForm.inert = active;
+        partnerForm.setAttribute("aria-busy", String(active));
+        partnerForm.querySelectorAll("button").forEach(button => { button.disabled = active; });
+    }
+    window.addEventListener("pageshow", event => {
+        if (event.persisted) setBusy(false);
+    });
     document.getElementById("googleRegisterButton").addEventListener("click", async function() {
-        const button = this;
+        if (partnerForm.inert) return;
         const message = document.getElementById("message");
-        button.disabled = true;
+        setBusy(true);
         message.textContent = "Connecting your Google account...";
         try {
             googleRegistrationIdentity = await RamjicartAuth.startGoogleSignIn();
@@ -95,20 +104,21 @@
         } catch (error) {
             message.textContent = error.message || "Could not connect Google account.";
         } finally {
-            button.disabled = false;
+            setBusy(false);
         }
     });
 
     document.getElementById("deliveryRegistrationForm").addEventListener("submit", async function(event) {
         event.preventDefault();
+        if (partnerForm.inert) return;
         const message = document.getElementById("message");
-        const button = document.getElementById("submitButton");
         const password = document.getElementById("password").value;
         if (password !== document.getElementById("confirmPassword").value) {
             message.textContent = "Passwords do not match.";
             return;
         }
-        button.disabled = true;
+        setBusy(true);
+        message.textContent = "Creating account…";
         try {
             const response = await RamjicartAuth.registerDeliveryPartner({
                 name: document.getElementById("name").value.trim(),
@@ -120,12 +130,11 @@
             if (!response.ok) throw new Error(data.message || "Registration failed.");
             message.textContent = data.message;
             window.setTimeout(function() {
-                window.location.href = data.redirect;
+                window.location.href = data.redirect || "resturentloginpage.html?partner=delivery";
             }, 900);
         } catch (error) {
             message.textContent = error.message;
-        } finally {
-            button.disabled = false;
+            setBusy(false);
         }
     });
 

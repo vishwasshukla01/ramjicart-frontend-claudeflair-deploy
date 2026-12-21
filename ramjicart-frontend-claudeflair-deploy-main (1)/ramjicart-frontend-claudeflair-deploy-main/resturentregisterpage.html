@@ -439,11 +439,20 @@
         const registrationForm =
             document.getElementById("registrationForm");
         let googleRegistrationIdentity = null;
+        const partnerForm = document.getElementById("registrationForm");
+        function setBusy(active) {
+            partnerForm.inert = active;
+            partnerForm.setAttribute("aria-busy", String(active));
+            partnerForm.querySelectorAll("button").forEach(button => { button.disabled = active; });
+        }
+        window.addEventListener("pageshow", event => {
+            if (event.persisted) setBusy(false);
+        });
 
         document.getElementById("googleRegisterButton").addEventListener("click", async function() {
-            const button = this;
+            if (partnerForm.inert) return;
             registerMessage.textContent = "Connecting your Google account...";
-            button.disabled = true;
+            setBusy(true);
             try {
                 googleRegistrationIdentity = await RamjicartAuth.startGoogleSignIn();
                 document.getElementById("restaurantEmail").value = googleRegistrationIdentity.email;
@@ -469,7 +478,7 @@
             } catch (error) {
                 registerMessage.textContent = error.message || "Could not connect Google account.";
             } finally {
-                button.disabled = false;
+                setBusy(false);
             }
         });
 
@@ -488,10 +497,12 @@
                         "This browser does not support device location.";
                     return;
                 }
+                if (partnerForm.inert) return;
+                setBusy(true);
                 locationMessage.textContent = "Requesting location permission...";
-                RamjicartMaps.getCurrentPosition(
+                Promise.resolve().then(() => RamjicartMaps.getCurrentPosition(
                     { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
-                ).then(function(position) {
+                )).then(function(position) {
                         document.getElementById("restaurantLatitude").value =
                             position.coords.latitude.toFixed(6);
                         document.getElementById("restaurantLongitude").value =
@@ -501,7 +512,7 @@
                     }).catch(function(error) {
                         locationMessage.textContent =
                             error.message || "Could not read device location.";
-                    });
+                    }).finally(() => setBusy(false));
             });
 
 
@@ -510,7 +521,7 @@
             async function (event) {
 
                 event.preventDefault();
-
+                if (partnerForm.inert) return;
 
                 const restaurantName =
                     document.getElementById("restaurantName").value.trim();
@@ -561,7 +572,7 @@
                 }
 
 
-                registerButton.disabled = true;
+                setBusy(true);
 
                 registerButton.textContent =
                     "Registering...";
@@ -598,6 +609,7 @@
                         window.setTimeout(function() {
                             window.location.href = data.redirect || "resturentloginpage.html";
                         }, 800);
+                        return;
 
                     } else {
 
@@ -621,7 +633,7 @@
                 }
 
 
-                registerButton.disabled = false;
+                setBusy(false);
 
                 registerButton.textContent =
                     "Register Restaurant";

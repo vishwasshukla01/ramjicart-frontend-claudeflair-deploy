@@ -60,7 +60,7 @@
             .card h2 { font-size: 20px; margin-top: 0; }
         }
     </style>
-    <script src="js/auth-client.js" defer></script>
+    <script src="js/auth-client.js?v=mobile-login-2" defer></script>
     <script src="js/maps-client.js" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
@@ -123,9 +123,9 @@
             </div>
             <div class="row" style="color:#116849;display:none" id="savedRow"><span>Reward discount</span><strong id="rewardSaved"></strong></div>
             <div class="row total"><span>Total order amount</span><strong id="customerTotal">₹0.00</strong></div>
-            <p id="paymentNote" class="note">Payment gateway is not connected yet. This is the planned payment split only; no online money is collected right now. Clicking Place order will place the order without taking payment.</p>
+            <p id="paymentNote" class="note">Checking payment options…</p>
             <p id="message" role="status"></p>
-            <button id="payButton" type="button">Place order</button>
+            <button id="payButton" type="button" disabled>Checking checkout…</button>
         </aside>
     </div>
     <p class="note">Before ordering, review our <a href="terms.html">Terms</a>, <a href="privacy.html">Privacy Policy</a>, and <a href="refund.html">Cancellation &amp; Refund Policy</a>. Need help? <a href="contact.html">Contact support</a>.</p>
@@ -174,14 +174,41 @@
     let quoteRequestId = 0;
     let deliveryOptions = [];
     let cashfreeConfig = null;
+    let ready = false;
+    let starting = false;
+    function payLabel() {
+        return cashfreeConfig?.cashfreeEnabled ? "Pay fees with Cashfree" : "Place order";
+    }
+    async function startCheckout() {
+        if (starting || submitting || pendingOrderUrl) return;
+        starting = true;
+        payButton.disabled = true;
+        payButton.textContent = "Checking checkout…";
+        message.textContent = "";
+        try {
+            await Promise.all([loadCustomer(), loadPaymentConfig()]);
+            ready = true;
+            await updateQuote();
+            await loadBenefits();
+        } catch (error) {
+            message.textContent = error.message || "Check your connection and try again.";
+            payButton.disabled = false;
+            payButton.textContent = "Retry checkout";
+        } finally { starting = false; }
+    }
 
     async function loadCashfreeSdk() {
         if (window.Cashfree) return;
         await new Promise(function(resolve, reject) {
             const script = document.createElement("script");
             script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
-            script.onload = resolve;
+            const timeout = setTimeout(() => {
+                script.remove();
+                reject(new Error("Payment service is slow. Check your connection and retry."));
+            }, 20000);
+            script.onload = () => { clearTimeout(timeout); resolve(); };
             script.onerror = function() {
+                clearTimeout(timeout);
                 reject(new Error("Cashfree checkout could not be loaded."));
             };
             document.head.appendChild(script);
@@ -189,29 +216,21 @@
     }
 
     async function loadPaymentConfig() {
-        try {
-            const response = await fetch("/api/config/public");
-            if (!response.ok) {
-                throw new Error("Payment options could not be loaded. Please try again later.");
-            }
-            cashfreeConfig = await response.json();
-            if (cashfreeConfig.cashfreeEnabled) {
-                document.getElementById("paymentNote").textContent =
-                    "Cashfree will collect the commission and applicable fees now. The remaining amount is payable at handover.";
-                payButton.textContent = "Pay fees with Cashfree";
-            }
-        } catch (error) {
-            cashfreeConfig = { cashfreeEnabled: false };
-            message.textContent = error.message || "Payment options could not be loaded. Please try again later.";
-        }
+        const response = await fetch("/api/config/public");
+        if (!response.ok) throw new Error("Could not check payment options. Please retry.");
+        cashfreeConfig = await response.json();
+        document.getElementById("paymentNote").textContent = cashfreeConfig.cashfreeEnabled
+            ? "Cashfree will collect the commission and applicable fees now. The remaining amount is payable at handover."
+            : "No online payment will be collected at checkout.";
     }
 
     async function loadCustomer() {
         const response = await RamjicartAuth.currentUser();
-        if (!response.ok) {
-            window.location.href = "login.html";
-            return;
+        if (response.status === 401) {
+            window.location.replace("login.html");
+            throw new Error("Please sign in again.");
         }
+        if (!response.ok) throw new Error("Could not load your account. Please retry.");
         const customer = await response.json();
         document.getElementById("customerInfo").textContent =
             "Ordering as " + customer.name + " · " + customer.phone;
@@ -236,10 +255,11 @@
                     "This browser does not support device location. You can enter your address manually.";
                 return;
             }
+            this.disabled = true;
             locationMessage.textContent = "Requesting location permission...";
-            RamjicartMaps.getCurrentPosition(
+            Promise.resolve().then(() => RamjicartMaps.getCurrentPosition(
                 { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
-            ).then(function(position) {
+            )).then(function(position) {
                     document.getElementById("deliveryLatitude").value =
                         position.coords.latitude.toFixed(6);
                     document.getElementById("deliveryLongitude").value =
@@ -249,7 +269,7 @@
                 }).catch(function(error) {
                     locationMessage.textContent =
                         error.message || "Could not read device location.";
-                });
+                }).finally(() => { this.disabled = false; });
         });
 
     function formatRupees(value) {
@@ -300,9 +320,10 @@
     }
 
     async function updateQuote() {
-        if (submitting || pendingOrderUrl) return;
+        if (!ready || submitting || pendingOrderUrl) return;
         document.getElementById("savedRow").style.display = "none";
         const requestId = ++quoteRequestId;
+        payButton.textContent = "Updating total…";
         payButton.disabled = true;
         document.getElementById("deliveryAvailability").hidden = true;
         activeQuote = null;
@@ -312,11 +333,14 @@
             cartItems = RamjicartCart.items();
         } catch (error) {
             activeQuote = null;
+            payButton.disabled = false;
+            payButton.textContent = "Retry total";
             message.textContent = error.message || "Your saved cart could not be read.";
             return;
         }
         if (!cartItems.length) {
             activeQuote = null;
+            payButton.textContent = "Cart empty";
             message.textContent = "Your cart is empty. Add items before checkout.";
             return;
         }
@@ -346,6 +370,7 @@
             renderDeliveryOptions(data.deliveryOptions || [], selectedCode);
             document.getElementById("savedRow").style.display = data.discount ? "flex" : "none";
             document.getElementById("rewardSaved").textContent = "−"+formatRupees(data.discount || 0);
+            payButton.textContent = payLabel();
             activeQuote = data;
             quotedCart = JSON.stringify(cartItems);
             payButton.disabled = false;
@@ -377,6 +402,7 @@
             if (requestId !== quoteRequestId) return;
             activeQuote = null;
             payButton.disabled = false;
+            payButton.textContent = "Retry total";
             message.textContent = error.message;
         }
     }
@@ -387,6 +413,8 @@
 
     let pendingOrderUrl = "";
     payButton.addEventListener("click", async function() {
+        if (payButton.disabled) return;
+        if (!ready) return startCheckout();
         if (pendingOrderUrl) {
             window.location.assign(pendingOrderUrl);
             return;
@@ -407,7 +435,11 @@
         const deliveryAddress = delivery ? document.getElementById("deliveryAddress").value.trim() : "";
         const deliveryLatitude = delivery ? document.getElementById("deliveryLatitude").value : "";
         const deliveryLongitude = delivery ? document.getElementById("deliveryLongitude").value : "";
-        if (selectedOrderType() === "delivery" && !deliveryAddress) {
+        if (delivery && document.getElementById("captureDeliveryLocationButton").disabled) {
+            message.textContent = "Please wait for your location before ordering.";
+            return;
+        }
+        if (delivery && !deliveryAddress) {
             message.textContent = "Please enter a delivery address.";
             return;
         }
@@ -469,14 +501,12 @@
             payButton.disabled = false;
             submitting = false;
             if (!pendingOrderUrl) controls.forEach(control => { control.disabled = false; });
-            payButton.textContent = pendingOrderUrl ? "Check order and retry payment" : "Place order";
+            payButton.textContent = pendingOrderUrl ? "Check order and retry payment" : payLabel();
         }
     });
 
     window.addEventListener("storage", event => { if (event.key === "ramjicart-cart") updateQuote(); });
-    loadCustomer();
-    loadPaymentConfig();
-    updateQuote().then(loadBenefits);
+    startCheckout();
 
         });
     </script>

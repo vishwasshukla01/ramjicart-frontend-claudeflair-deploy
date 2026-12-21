@@ -303,6 +303,12 @@
     <script src="js/auth-client.js?v=mobile-login-2" defer></script>
     <script src="js/layout.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
+    <style>
+        #loginForm[aria-busy] button, a[aria-disabled="true"] { opacity:.6; cursor:wait; }
+        #loginForm[aria-busy] #loginMessage::before { content:""; display:inline-block; width:13px; height:13px; margin-right:7px; vertical-align:middle; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:login-spin .8s linear infinite; }
+        @keyframes login-spin { to { transform:rotate(360deg); } }
+        @media (prefers-reduced-motion:reduce) { #loginForm[aria-busy] #loginMessage::before { animation:none; } }
+    </style>
 </head>
 
 <body data-page="resturentloginpage" data-surface="auth">
@@ -318,7 +324,7 @@
             <p>Login to your account</p>
 
 
-            <form id="loginForm">
+            <form id="loginForm" method="post">
 
                 <div class="form-group">
 
@@ -383,168 +389,7 @@
         </div>
 
     </main>
-    <script>
-        document.addEventListener("DOMContentLoaded", function () {
-
-
-    const isDriver = new URLSearchParams(location.search).get("partner") === "delivery";
-    const partnerRole = isDriver ? "delivery_partner" : "restaurant";
-    const partnerHome = isDriver ? "resturentdeliverypage.html" : "resturenthomepage.html";
-    if (isDriver) {
-        document.title = "Delivery partner login | Ramjicart";
-        document.getElementById("partnerHeading").textContent = "Delivery partner login";
-        document.getElementById("partnerJoin").hidden = true;
-        document.getElementById("partnerSwitch").href = "resturentloginpage.html";
-        document.getElementById("partnerSwitch").textContent = "Restaurant login";
-    }
-    const loginForm = document.getElementById("loginForm");
-
-    const loginEmail = document.getElementById("loginEmail");
-
-    const loginPassword = document.getElementById("loginPassword");
-
-    const loginButton = document.getElementById("loginButton");
-
-    const loginMessage = document.getElementById("loginMessage");
-
-    RamjicartAuth.completeGoogleRedirectLogin().then(async response => {
-        if (!response) return;
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.message || "Sign-in failed.");
-        window.location.replace(data.redirect || partnerHome);
-    }).catch(error => { loginMessage.textContent = error.message; });
-    const forgotPassword = document.getElementById("forgotPassword");
-    const googleLoginButton = document.getElementById("googleLoginButton");
-
-
-    /* =========================
-       LOGIN
-    ========================= */
-
-    loginForm.addEventListener("submit", async function (event) {
-
-        event.preventDefault();
-
-
-        const email = loginEmail.value.trim();
-
-        const password = loginPassword.value;
-
-
-        if (!email || !password) {
-
-            loginMessage.textContent = "Please enter email and password.";
-
-            return;
-        }
-
-
-        loginButton.disabled = true;
-
-        loginButton.textContent = "Logging in...";
-
-        loginMessage.textContent = "";
-
-
-        try {
-
-            const response = await RamjicartAuth.login({
-                email: email,
-                password: password,
-                expectedRole: partnerRole
-            });
-
-
-            const data = await response.json();
-
-
-            if (response.ok) {
-
-                loginMessage.textContent =
-                    data.message || "Login successful!";
-
-
-                /*
-                    Backend login successful hone ke
-                    baad dashboard par bhej sakta hai.
-                */
-
-                if (data.redirect) {
-
-                    window.location.href = data.redirect;
-
-                } else {
-
-                    window.location.href = partnerHome;
-
-                }
-
-            } else {
-
-                loginMessage.textContent =
-                    data.message || "Invalid email or password.";
-
-            }
-
-
-        } catch (error) {
-
-            console.error("Login error:", error);
-
-            loginMessage.textContent =
-                "Something went wrong. Please try again.";
-
-        }
-
-
-        loginButton.disabled = false;
-
-        loginButton.textContent = "Login";
-
-    });
-
-    googleLoginButton.addEventListener("click", async function() {
-        googleLoginButton.disabled = true;
-        loginMessage.textContent = "Signing in with Google...";
-        try {
-            const response = await RamjicartAuth.loginWithGoogle(partnerRole);
-            if (!response) return;
-            const data = await response.json();
-            if (!response.ok) throw new Error(data.message || "Google sign-in failed.");
-            loginMessage.textContent = data.message || "Login successful.";
-            window.setTimeout(function() {
-                window.location.href = data.redirect || partnerHome;
-            }, 400);
-        } catch (error) {
-            loginMessage.textContent = error.message || "Google sign-in failed.";
-        } finally {
-            googleLoginButton.disabled = false;
-        }
-    });
-
-
-    /* =========================
-       FORGOT PASSWORD
-    ========================= */
-
-    forgotPassword.addEventListener("click", async function (event) {
-        event.preventDefault();
-        const email = loginEmail.value.trim();
-        if (!email) {
-            loginMessage.textContent = "Enter your email first.";
-            return;
-        }
-        try {
-            await RamjicartAuth.sendPasswordResetEmail(email);
-            loginMessage.textContent = "Password reset email sent. Check your inbox.";
-        } catch (error) {
-            loginMessage.textContent = error.message || "Could not send a reset email.";
-        }
-    });
-
-
-        });
-    </script>
+    <script defer src="js/login.js"></script>
 
 </body>
 </html>

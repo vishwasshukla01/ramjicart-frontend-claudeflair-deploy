@@ -17,21 +17,26 @@
     dialog.className = "rc-alerts";
     dialog.setAttribute("aria-label", "Notifications");
     dialog.innerHTML = `<div><strong>Notifications</strong><button type="button" data-close aria-label="Close">×</button></div>
+        <button type="button" data-push hidden style="width:100%;margin-top:12px;min-height:46px"></button>
+        <button type="button" data-preview hidden style="margin-top:8px">Show test notification</button>
+        <p data-device-result role="status" aria-live="polite" style="font:500 14px/1.45 system-ui;color:#165239;margin:8px 0;overflow-wrap:anywhere"></p>
         <button type="button" data-read>Mark all as read</button>
         <p role="status"></p><ol></ol><button type="button" data-more hidden>Older notifications</button>
-        <hr><button type="button" data-push hidden></button>
+        <hr>
         <form hidden><label>City for optional offers<input maxlength="100" placeholder="Leave empty to unsubscribe"></label><button>Save</button></form>`;
     document.body.append(dialog);
     const find = selector => dialog.querySelector(selector);
-    const status = find('[role="status"]');
+    const status = find('p[role="status"]:not([data-device-result])');
+    const feedback = find('[data-device-result]');
     const list = find("ol");
     const push = find("[data-push]");
+    const preview = find("[data-preview]");
     let latest = 0, cursor = 0, requestId = 0;
     async function request(path, body) {
         const result = await api.fetch(path, body ? {
             method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body)
         } : {cache:"no-store"});
-        if (!result.ok) throw new Error("Notifications unavailable. Please try again.");
+        if (!result.ok) throw new Error("Notifications unavailable (HTTP " + result.status + "). Please try again.");
         return result.json();
     }
     function action(fn) {
@@ -70,8 +75,9 @@
         find("[data-read]").hidden = !data.unread;
         find("form").hidden = !data.canSubscribe;
         if (document.activeElement !== find("input")) find("input").value = data.city || "";
-        const subscribed = localStorage.getItem(clientKey);
+        const subscribed = localStorage.getItem(clientKey) && window.Notification?.permission === "granted";
         push.hidden = (!data.push && !subscribed) || !("Notification" in window && "serviceWorker" in navigator);
+        preview.hidden = !subscribed || push.hidden;
         push.textContent = subscribed ? "Turn off device alerts" : "Enable device alerts";
     }
     const seenKey = clientKey + ".asked";
@@ -116,37 +122,72 @@
     }
     async function togglePush(enableOnly = false) {
         if (busy) return;
+        const report = (message, failed = false) => {
+            feedback.style.color = failed ? "#a52316" : "#165239";
+            feedback.textContent = message;
+            if (invite?.isConnected) invite.querySelector("p").textContent = message;
+        };
+        push.disabled = true;
+        push.setAttribute("aria-busy","true");
+        report("Checking notification settings…");
         busy = true;
         try {
-            await changeDevice(enableOnly);
-        } finally { busy = false; }
+            await changeDevice(enableOnly, report);
+            const enabled = Boolean(localStorage.getItem(clientKey));
+            preview.hidden = !enabled;
+            push.textContent = enabled ? "Turn off device alerts" : "Enable device alerts";
+            report(enabled ? "Device alerts enabled. New order updates will appear on this phone." : "Device alerts turned off.");
+        } catch (error) {
+            const message = Notification.permission === "denied"
+                ? "Notifications blocked. In Chrome, tap the icon next to the address → Permissions → Notifications → Allow. Also check your phone’s Chrome notification settings."
+                : error.code ? "Unable to enable alerts (" + error.code + "). Please retry." : error.message || "Please try again.";
+            report(message,true);
+            if (enableOnly) throw new Error(message);
+        } finally {
+            busy = false;
+            push.disabled = false;
+            push.removeAttribute("aria-busy");
+        }
     }
-    async function changeDevice(enableOnly) {
-        const old = localStorage.getItem(clientKey);
+    async function waitForDevice(promise, label, ms = 18000) {
+        let timer;
+        try {
+            return await Promise.race([promise,new Promise((_, reject) => {
+                timer = setTimeout(() => reject(new Error(label + " timed out. Check your connection and retry.")), ms);
+            })]);
+        } finally { clearTimeout(timer); }
+    }
+    async function changeDevice(enableOnly, report) {
+        const old = Notification.permission === "granted" && localStorage.getItem(clientKey);
         if (old && enableOnly) { dismissInvite(); return; }
         if (old) {
             await request("/api/notifications/device", {action:"remove", token:old});
             localStorage.removeItem(clientKey);
         } else {
-            if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") {
+            if (Notification.permission !== "granted" && await waitForDevice(Notification.requestPermission(), "Permission request", 45000) !== "granted") {
                 throw new Error("Allow notifications in browser settings to receive device alerts.");
             }
+            report("Connecting to notification service…");
             const config = await request("/api/config/public");
             if (!config.pushKey || !config.firebase) throw new Error("Device alerts are not configured.");
-            const base = "https://www.gstatic.com/firebasejs/12.6.0/";
-            const [sdk, messaging] = await Promise.all([import(base+"firebase-app.js"), import(base+"firebase-messaging.js")]);
-            if (!await messaging.isSupported()) throw new Error("This browser does not support push.");
+            const version = /^\d+\.\d+\.\d+$/.test(config.firebaseSdkVersion) ? config.firebaseSdkVersion : "12.6.0";
+            const base = "https://www.gstatic.com/firebasejs/" + version + "/";
+            const [sdk, messaging] = await waitForDevice(Promise.all([import(base+"firebase-app.js"), import(base+"firebase-messaging.js")]), "Firebase loading");
+            if (!await waitForDevice(messaging.isSupported(), "Browser check")) throw new Error("This browser does not support push.");
             const app = sdk.getApps().find(x=>x.name==="alerts") || sdk.initializeApp(config.firebase,"alerts");
-            const worker = await navigator.serviceWorker.register("/sw.js");
-            await navigator.serviceWorker.ready;
-            const token = await messaging.getToken(messaging.getMessaging(app), {
+            await waitForDevice(navigator.serviceWorker.register("/sw.js"), "Service worker");
+            const worker = await waitForDevice(navigator.serviceWorker.ready, "Service worker activation");
+            report("Registering this browser with Firebase…");
+            const token = await waitForDevice(messaging.getToken(messaging.getMessaging(app), {
                 vapidKey:config.pushKey, serviceWorkerRegistration:worker
-            });
+            }), "Firebase registration", 30000);
+            if (!token) throw new Error("No device token received. Please retry.");
+            report("Saving this device on Ramjicart…");
             await request("/api/notifications/device", {action:"enable", token});
             localStorage.setItem(clientKey, token);
         }
         dismissInvite();
-        if (dialog.open || overlay.isConnected) await refresh();
+
     }
     // Older mobile WebViews may expose a dialog without a working showModal.
     const overlay = document.createElement("div");
@@ -182,7 +223,24 @@
     find("[data-more]").onclick = action(() => refresh(null,true));
     find("[data-read]").onclick = action(() => refresh({action:"read",through:latest}));
     find("form").onsubmit = action(() => refresh({action:"offers",city:find("input").value}));
-    push.onclick = action(togglePush);
+    preview.onclick = async () => {
+        preview.disabled = true;
+        try {
+            const worker = await waitForDevice(navigator.serviceWorker.ready, "Service worker");
+            await worker.showNotification("Ramjicart", {
+                body: "Open Ramjicart to view your latest updates.",
+                icon: "/images/ramjicart-192.png",
+                tag: "ramjicart-preview",
+                data: {ramjicart:"inbox"}
+            });
+            feedback.style.color = "#165239";
+            feedback.textContent = "Check your notification tray. This phone preview does not test server delivery.";
+        } catch {
+            feedback.style.color = "#a52316";
+            feedback.textContent = "Preview failed. Check Chrome and phone notification permissions.";
+        } finally { preview.disabled = false; }
+    };
+    push.onclick = () => togglePush(false);
     const sync = action(() => {
         if (!document.hidden && !overlay.isConnected && !dialog.open && api.signedIn()) return refresh(null, false, true);
     });

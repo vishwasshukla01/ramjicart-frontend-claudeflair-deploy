@@ -65,6 +65,13 @@
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
+    <style>
+        #benefits{margin:14px 0;padding:12px;min-width:0;border:1px solid #acdbbf;border-radius:14px;background:#effbf4;color:#123e30}
+        #benefits label,#benefits strong{color:#124b37;font:700 15px/1.35 system-ui}
+        #benefits #benefit{display:block;box-sizing:border-box;width:100%;max-width:100%;min-width:0;height:44px;padding:0 8px;margin:8px 0;border:1px solid #89b69e;border-radius:9px;background:#fff;color:#173f30;color-scheme:light;font:16px system-ui;text-overflow:ellipsis}
+        #benefits #benefitHint{display:block;font:13px/1.5 system-ui;color:#315344;overflow-wrap:anywhere}
+        #savedRow span,#savedRow strong{color:#84efbd}
+    </style>
 </head>
 <body data-page="checkout" data-surface="night">
 <main>
@@ -109,9 +116,9 @@
             <div class="row" id="platformRow"><span>Platform fee</span><strong id="platformFee">₹10.00</strong></div>
             <div class="row"><span>Pay at checkout</span><strong id="onlinePaymentAmount">₹0.00</strong></div>
             <div class="row"><span id="payLaterLabel">Pay at restaurant</span><strong id="payLaterAmount">₹0.00</strong></div>
-            <div id="benefits" hidden style="margin:15px 0;background:#f4efff;padding:14px;border-radius:15px">
-                <label for="benefit"><strong>Ramji Coins &amp; offers</strong></label>
-                <select id="benefit" style="width:100%;padding:12px;margin:8px 0;border-radius:10px;font-size:16px"><option value="">No discount</option></select>
+            <div id="benefits" hidden>
+                <label for="benefit"><strong>Ramji Coins &amp; coupons</strong></label>
+                <select id="benefit" aria-describedby="benefitHint"><option value="">No discount</option></select>
                 <small id="benefitHint"></small>
             </div>
             <div class="row" style="color:#116849;display:none" id="savedRow"><span>Reward discount</span><strong id="rewardSaved"></strong></div>

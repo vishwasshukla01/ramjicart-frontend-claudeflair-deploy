@@ -15,3 +15,11 @@ dialog.rc-alerts button[data-close]{background:#e3f2eb;color:#12583f;font-size:2
 .rc-alerts label{font-size:13px;flex:1}
 dialog.rc-alerts input{padding:10px;width:100%;border-radius:10px;margin:5px 0;background:white;color:#15241d;border:1px solid #aaa}
 dialog.rc-alerts [hidden],button.rc-alert-bell[hidden],.rc-alert-bell [hidden]{display:none!important}
+
+#fresh .rc-invite{box-sizing:border-box;margin:12px auto 18px;padding:16px;border:1px solid #b6deca;border-radius:18px;background:#edf9f3;color:#103c32;text-align:left;font:15px/1.4 system-ui}
+#fresh .rc-invite strong{color:#103c32;font-size:17px}
+#fresh .rc-invite p{color:#36594c;font:14px/1.45 system-ui;margin:5px 0 12px;overflow-wrap:anywhere}
+#fresh .rc-invite div{display:flex;gap:8px;flex-wrap:wrap}
+#fresh .rc-invite button{width:auto;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#10634c;color:white;font:600 14px system-ui;cursor:pointer}
+#fresh .rc-invite button:last-child{background:transparent;color:#245744}
+#fresh .rc-invite button[hidden]{display:none}

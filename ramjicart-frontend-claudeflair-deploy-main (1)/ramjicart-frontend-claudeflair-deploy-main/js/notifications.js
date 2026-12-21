@@ -74,13 +74,61 @@
         push.hidden = (!data.push && !subscribed) || !("Notification" in window && "serviceWorker" in navigator);
         push.textContent = subscribed ? "Turn off device alerts" : "Enable device alerts";
     }
-    async function togglePush() {
+    const seenKey = clientKey + ".asked";
+    let invite, busy = false;
+    function dismissInvite() {
+        invite?.remove();
+        try { sessionStorage.setItem(seenKey, "yes"); } catch {}
+    }
+    async function offerAlerts() {
+        if (!anchor.matches(".hero-search") || !("Notification" in window)
+            || !navigator.serviceWorker || !window.PushManager || location.hash === "#notifications") return;
+        try {
+            if (sessionStorage.getItem(seenKey) || localStorage.getItem(clientKey)) return;
+            const config = await request("/api/config/public");
+            if (!config.pushKey || !config.firebase || !api.signedIn() ||
+                localStorage.getItem(clientKey) || sessionStorage.getItem(seenKey)) return;
+            invite = document.createElement("section");
+            invite.className = "rc-invite";
+            invite.setAttribute("aria-label", "Order alerts");
+            invite.innerHTML = '<strong>Get order updates on this phone?</strong><p role="status">Know when your order is accepted, ready or on the way.</p><div><button type="button">Enable alerts</button><button type="button">Not now</button></div>';
+            const [yes, later] = invite.querySelectorAll("button");
+            const note = invite.querySelector("p");
+            function blocked() {
+                note.textContent = "Notifications are blocked. In your browser’s site settings, allow notifications for Ramjicart, then use the bell.";
+                yes.hidden = true;
+                later.textContent = "Got it";
+            }
+            if (Notification.permission === "denied") blocked();
+            later.onclick = dismissInvite;
+            yes.onclick = async () => {
+                yes.disabled = true;
+                note.textContent = "Enabling order alerts…";
+                try { await togglePush(true); }
+                catch (error) {
+                    if (Notification.permission === "denied") blocked();
+                    else note.textContent = error.message || "Please try again.";
+                } finally { yes.disabled = false; }
+            };
+            anchor.after(invite);
+            sessionStorage.setItem(seenKey,"yes");
+        } catch { /* The inbox remains available when configuration is offline. */ }
+    }
+    async function togglePush(enableOnly = false) {
+        if (busy) return;
+        busy = true;
+        try {
+            await changeDevice(enableOnly);
+        } finally { busy = false; }
+    }
+    async function changeDevice(enableOnly) {
         const old = localStorage.getItem(clientKey);
+        if (old && enableOnly) { dismissInvite(); return; }
         if (old) {
             await request("/api/notifications/device", {action:"remove", token:old});
             localStorage.removeItem(clientKey);
         } else {
-            if (await Notification.requestPermission() !== "granted") {
+            if (Notification.permission !== "granted" && await Notification.requestPermission() !== "granted") {
                 throw new Error("Allow notifications in browser settings to receive device alerts.");
             }
             const config = await request("/api/config/public");
@@ -97,23 +145,54 @@
             await request("/api/notifications/device", {action:"enable", token});
             localStorage.setItem(clientKey, token);
         }
-        await refresh();
+        dismissInvite();
+        if (dialog.open || overlay.isConnected) await refresh();
     }
-    bell.onclick = action(() => { dialog.showModal(); return refresh(); });
-    find("[data-close]").onclick = () => dialog.close();
+    // Older mobile WebViews may expose a dialog without a working showModal.
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#15241d82;display:grid;place-items:center;padding:10px";
+    function closeInbox() {
+        if (overlay.isConnected) {
+            dialog.removeAttribute("open");
+            dialog.style.display = "none";
+            overlay.remove();
+        } else if (dialog.open) dialog.close();
+        bell.focus();
+    }
+    overlay.onclick = event => { if (event.target === overlay) closeInbox(); };
+    overlay.onkeydown = event => { if (event.key === "Escape") closeInbox(); };
+    if (typeof dialog.showModal !== "function") dialog.style.display = "none";
+    bell.onclick = action(() => {
+        if (!overlay.contains(dialog) && typeof dialog.showModal === "function" && !dialog.open) {
+            try { dialog.showModal(); } catch { /* Use the overlay below. */ }
+        }
+        if (overlay.contains(dialog) || !dialog.open || !dialog.getClientRects().length) {
+            overlay.append(dialog);
+            document.body.append(overlay);
+            dialog.setAttribute("open", "");
+            dialog.setAttribute("role", "dialog");
+            dialog.setAttribute("aria-modal", "true");
+            dialog.style.cssText = "display:block;position:relative;inset:auto;max-height:80vh;overflow:auto";
+            find("[data-close]").focus();
+        }
+        status.textContent = "Loading notifications…";
+        return refresh();
+    });
+    find("[data-close]").onclick = closeInbox;
     find("[data-more]").onclick = action(() => refresh(null,true));
     find("[data-read]").onclick = action(() => refresh({action:"read",through:latest}));
     find("form").onsubmit = action(() => refresh({action:"offers",city:find("input").value}));
     push.onclick = action(togglePush);
     const sync = action(() => {
-        if (!document.hidden && !dialog.open && api.signedIn()) return refresh(null, false, true);
+        if (!document.hidden && !overlay.isConnected && !dialog.open && api.signedIn()) return refresh(null, false, true);
     });
     document.addEventListener("visibilitychange",sync);
     window.addEventListener("storage",event=>{
         if (event.key === api.sessionKey && !event.newValue) {
             requestId++;
-            dialog.close();
+            closeInbox();
             list.replaceChildren();
+            invite?.remove();
             bell.hidden = true;
         }
     });
@@ -121,6 +200,7 @@
         if (event.data?.ramjicart === "inbox") sync();
     });
     if (location.hash === "#notifications") bell.click();
+    offerAlerts();
     setInterval(sync,90000);
     sync();
 })();

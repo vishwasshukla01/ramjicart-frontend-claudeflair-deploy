@@ -122,7 +122,9 @@
     }
     async function togglePush(enableOnly = false) {
         if (busy) return;
+        let step = "Device alerts";
         const report = (message, failed = false) => {
+            if (!failed) step = message.replace(/…$/, "");
             feedback.style.color = failed ? "#a52316" : "#165239";
             feedback.textContent = message;
             if (invite?.isConnected) invite.querySelector("p").textContent = message;
@@ -140,7 +142,8 @@
         } catch (error) {
             const message = Notification.permission === "denied"
                 ? "Notifications blocked. In Chrome, tap the icon next to the address → Permissions → Notifications → Allow. Also check your phone’s Chrome notification settings."
-                : error.code ? "Unable to enable alerts (" + error.code + "). Please retry." : error.message || "Please try again.";
+                : step + " — " + (error.code ? (error.name || "Error") + " (" + error.code + "). " : "")
+                    + (error.message || "Please try again.");
             report(message,true);
             if (enableOnly) throw new Error(message);
         } finally {
@@ -175,12 +178,25 @@
             const [sdk, messaging] = await waitForDevice(Promise.all([import(base+"firebase-app.js"), import(base+"firebase-messaging.js")]), "Firebase loading");
             if (!await waitForDevice(messaging.isSupported(), "Browser check")) throw new Error("This browser does not support push.");
             const app = sdk.getApps().find(x=>x.name==="alerts") || sdk.initializeApp(config.firebase,"alerts");
+            report("Starting browser service worker…");
             await waitForDevice(navigator.serviceWorker.register("/sw.js"), "Service worker");
             const worker = await waitForDevice(navigator.serviceWorker.ready, "Service worker activation");
             report("Registering this browser with Firebase…");
-            const token = await waitForDevice(messaging.getToken(messaging.getMessaging(app), {
+            const client = messaging.getMessaging(app);
+            const registerToken = () => waitForDevice(messaging.getToken(client, {
                 vapidKey:config.pushKey, serviceWorkerRegistration:worker
             }), "Firebase registration", 30000);
+            let token;
+            try {
+                token = await registerToken();
+            } catch (error) {
+                if (error.name !== "AbortError" || Notification.permission !== "granted") throw error;
+                report("Chrome interrupted registration. Retrying once…");
+                await new Promise(resolve => setTimeout(resolve, 1800));
+                if (!api.signedIn() || Notification.permission !== "granted") throw error;
+                report("Firebase registration retry…");
+                token = await registerToken();
+            }
             if (!token) throw new Error("No device token received. Please retry.");
             report("Saving this device on Ramjicart…");
             await request("/api/notifications/device", {action:"enable", token});

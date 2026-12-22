@@ -1,0 +1,38 @@
+*{box-sizing:border-box}
+body{margin:0;background:#fffaf3;color:#112740;font:16px/1.48 system-ui,sans-serif}
+header,main{width:min(1080px,92%);margin:auto}
+header,header a,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{padding:20px 0}
+header a:first-child{font-size:24px;letter-spacing:-1px;color:#112740;gap:0}
+header span{color:#ef5716}
+header img{border-radius:12px;margin-right:9px}
+a{font-weight:750;color:#006454;text-decoration:none}
+main{padding-bottom:80px}
+.hero{background:linear-gradient(110deg,#074a43 40%,#096c5fe6 67%,#074a431c),url(../images/fresh-food.webp) right center/cover;color:white;border-radius:26px;padding:clamp(20px,4vw,46px)}
+.hero p{max-width:420px;margin:0}
+small{font-weight:800;letter-spacing:1.4px;color:#ffdc85}
+h1{font-size:clamp(29px,5vw,50px);letter-spacing:-1.6px;margin:3px 0 8px}
+h2{margin:28px 0 13px;letter-spacing:-.6px}
+h3,p{margin:6px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:16px;align-items:start}
+article,.panel{padding:18px;background:white;border:1px solid #e6e5d9;border-radius:20px;box-shadow:0 6px 20px #5e431207;overflow-wrap:anywhere}
+.thumb{width:78px;height:78px;border-radius:16px;object-fit:cover}
+.row{justify-content:flex-start;flex-wrap:wrap}
+.row>label{flex:1 1 126px}
+label{display:block;font-size:14px;font-weight:650;margin:8px 0}
+input,button,select{font:inherit;border:1px solid #bacfc9;padding:11px;border-radius:12px;min-height:44px;background:white;color:inherit;max-width:100%}
+input,select{display:block;width:100%;margin-top:4px;font-size:16px}
+button,summary{font-weight:750;cursor:pointer;color:#07594c}
+button{margin:5px 4px 4px 0}
+button.primary{background:#07594c;color:white;border-color:#07594c}
+button.danger,#notice{color:#a4331f}
+button:disabled{opacity:.5}
+details{border-top:1px solid #e8e8de;padding-top:12px;margin:12px 0}
+output,.tag{background:#fff0cc;padding:10px 14px;border-radius:14px;display:block;font-weight:700;margin:10px 0}
+.tag{background:#e2f6ef;color:#07594c}
+progress{width:100%;accent-color:#067864}
+#notice:empty{display:none}
+@media(max-width:540px){.hero{background:#07594c}article{padding:14px}}
+
+input[type="checkbox"]{display:inline-block;width:19px;min-height:19px;vertical-align:middle;accent-color:#07594c}
+output{white-space:pre-line}

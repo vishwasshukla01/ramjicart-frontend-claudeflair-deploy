@@ -2636,6 +2636,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         <section>
 
             <h2>Shop by category</h2>
+            <a href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07594c;color:white;border-radius:16px;margin:12px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>7 / 15 / 30 days &#8594;</b></a>
 
             <div id="categoryList">
 
@@ -2834,10 +2835,11 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             document.getElementById("categoryMessage");
 
         let popularFoodIds = new Set();
-        let lastGeneralFoods = [];
+        let lastGeneralFoods = null;
         let catalogue = [], searching = false, searchRequested = false;
         let popularRequestSequence = 0;
         let generalRequestSequence = 0;
+        let generalController = null;
         let popularDataReady = false;
 
         function hasHomepageLocation() {
@@ -2889,7 +2891,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             const noResults = !searching && hasHomepageLocation()
                 && popularLoadFinished && generalLoadFinished && shopLoadFinished
                 && !homeFeedFailed && popularFoodIds.size === 0
-                && lastGeneralFoods.length === 0 && nearbyShops.length === 0;
+                && !lastGeneralFoods?.length && nearbyShops.length === 0;
             sections.forEach(function (section) { section.hidden = noResults; });
             emptyState.hidden = !noResults;
         }
@@ -3021,9 +3023,10 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                 card.append(fallback);
                 if (shop.logo) {
                     const image = document.createElement("img");
+                    image.loading = "lazy";
+                    image.decoding = "async";
                     image.src = window.RamjicartImageViewer.resolve(shop.logo);
                     image.alt = (shop.name || "Shop") + " logo";
-                    image.loading = "lazy";
                     fallback.hidden = true;
                     image.onerror = function () {
                         image.remove();
@@ -3157,7 +3160,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             generalLoadFinished = false;
             shopLoadFinished = false;
             homeFeedFailed = false;
-            lastGeneralFoods = [];
+            lastGeneralFoods = null;
             updateAreaAvailability();
             Promise.all([loadPopularFoods(), loadFoods()]);
             loadNearbyShops(location || {});
@@ -3296,9 +3299,10 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             const card = document.createElement("article");
             card.className = "food-card";
             const image = document.createElement("img");
+            image.loading = "lazy";
+            image.decoding = "async";
             image.src = window.RamjicartImageViewer.source(food, "images/food-placeholder.svg");
             image.alt = food.name || "Food item";
-            image.loading = "lazy";
             window.RamjicartImageViewer.bind(image, food);
             image.onerror = function() {
                 this.onerror = null;
@@ -3478,8 +3482,9 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         function clearCustomerFoodLists(message) {
             popularRequestSequence += 1;
             generalRequestSequence += 1;
+            generalController?.abort();
             popularFoodIds = new Set();
-            lastGeneralFoods = [];
+            lastGeneralFoods = null;
             popularDataReady = true;
             foodList.replaceChildren();
             generalFoodList.replaceChildren();
@@ -3494,8 +3499,6 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             popularFoodIds = new Set();
             renderLoadingCards(foodList, 4);
             foodMessage.textContent = "";
-            renderLoadingCards(generalFoodList, 6);
-            generalFoodMessage.textContent = "Loading food...";
             try {
                 const response = await fetch(popularFoodsApi);
                 const payload = await response.json();
@@ -3515,7 +3518,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                             ? "Location chuniye"
                             : "No popular food available."
                     );
-                    renderFoodCards(lastGeneralFoods);
+                    if (lastGeneralFoods !== null) renderFoodCards(lastGeneralFoods);
                     updateAreaAvailability();
                     return;
                 }
@@ -3534,7 +3537,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                             ? "Top ordered and recommended picks"
                             : "Recommended dishes to try";
                 renderFoodList(foodList, foods, foodMessage, headingMessage);
-                renderFoodCards(lastGeneralFoods);
+                if (lastGeneralFoods !== null) renderFoodCards(lastGeneralFoods);
                 updateAreaAvailability();
             } catch (error) {
                 if (requestSequence !== popularRequestSequence) return;
@@ -3548,7 +3551,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                     error.message || "Kuch gadbad hui, dobara koshish karein",
                     loadPopularFoods
                 );
-                renderFoodCards(lastGeneralFoods);
+                if (lastGeneralFoods !== null) renderFoodCards(lastGeneralFoods);
                 updateAreaAvailability();
             }
         }
@@ -3641,6 +3644,9 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         async function loadFoods(categoryId = "", searchText = "") {
             searchRequested = Boolean(searchText);
             const requestSequence = ++generalRequestSequence;
+            generalController?.abort();
+            generalController = new AbortController();
+            lastGeneralFoods = null;
             generalLoadFinished = false;
             renderLoadingCards(generalFoodList, 6);
             generalFoodMessage.textContent = "";
@@ -3652,7 +3658,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                 if (restaurantId) params.set("restaurantId", restaurantId);
                 if (searchText) params.set("search", searchText);
                 const url = params.size ? foodApi + "?" + params.toString() : foodApi;
-                const response = await fetch(url);
+                const response = await fetch(url, { signal: generalController.signal });
                 const payload = await response.json();
                 if (requestSequence !== generalRequestSequence) return;
                 if (!response.ok) {
@@ -3682,7 +3688,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 
         function renderFoodCards(payload) {
             if (!Array.isArray(payload)) {
-                lastGeneralFoods = [];
+                lastGeneralFoods = null;
                 renderFoodList(
                     generalFoodList,
                     [],
@@ -3695,7 +3701,6 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             }
             lastGeneralFoods = payload;
             if (!popularDataReady) {
-                renderLoadingCards(generalFoodList, 6);
                 generalFoodMessage.textContent = "Loading customer favourites...";
                 return;
             }

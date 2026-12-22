@@ -233,7 +233,7 @@
             const path = key.slice(menuCachePrefix.length);
             let cached;
             try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { continue; }
-            if (!cached || Date.now() - cached.savedAt >= 30000) continue;
+            if (!cached || Date.now() - cached.savedAt >= menuCacheMs) continue;
             const data = cached && cached.data;
             if (Array.isArray(data)
                     && /^\/api\/customer\/foods(?:\/popular)?(?:\?|$)/.test(path)) {
@@ -446,31 +446,49 @@
         return refreshPromise;
     }
 
-    function cacheMenuResponse(path, response) {
-        const isMenuPath = /^\/api\/customer\/(?:foods(?:\/popular)?|categories(?:\/[^/?]+)?|restaurants(?:\/[^/?]+)?)(?:\?|$)/.test(path);
-        const contentType = response.headers.get("Content-Type") || "";
-        if (response.ok && isMenuPath && contentType.toLowerCase().includes("application/json")) {
-            response.clone().json().then(function (data) {
-                const hasData = Array.isArray(data)
-                    ? data.length > 0
-                    : data && !data.location_required
-                        && ["foods", "restaurants", "categories"].some(function (key) {
-                            return Array.isArray(data[key]) && data[key].length > 0;
-                        });
-                if (!hasData || (data && data.location_required)) return;
-                try {
-                    sessionStorage.setItem(menuCachePrefix + path, JSON.stringify({
-                        savedAt: Date.now(),
-                        data: data
-                    }));
-                } catch (error) {
-                    console.warn("Menu response could not be cached.", error);
-                }
-            }).catch(function () {});
+    const menuPath = /^\/api\/customer\/(?:foods(?:\/popular)?|categories(?:\/[^/?]+)?|restaurants(?:\/[^/?]+)?)(?:\?|$)/;
+    const menuCacheMs = 30000;
+
+    function cacheMenuResponse(path, data) {
+        const hasData = Array.isArray(data)
+            ? data.length > 0
+            : data && !data.location_required
+                && ["foods", "restaurants", "categories"].some(function (key) {
+                    return Array.isArray(data[key]) && data[key].length > 0;
+                });
+        if (!hasData || (data && data.location_required)) return;
+        try {
+            sessionStorage.setItem(menuCachePrefix + path, JSON.stringify({
+                savedAt: Date.now(),
+                data: data
+            }));
+        } catch (error) {
+            console.warn("Menu response could not be cached.", error);
         }
     }
 
+    // Share only identical public GETs. Requests with cancellation or custom
+    // options must keep their own lifecycle. Each caller gets its own body.
+    const pendingMenus = new Map();
+    let menuGeneration = 0;
+
     async function apiFetch(input, init) {
+        if (typeof input !== "string" || init || !menuPath.test(input)) {
+            return fetchResource(input, init);
+        }
+        const key = withCustomerLocation(input);
+        const pending = pendingMenus.get(key);
+        if (pending) return (await pending).clone();
+        const task = fetchResource(input, init);
+        pendingMenus.set(key, task);
+        try {
+            return await task;
+        } finally {
+            if (pendingMenus.get(key) === task) pendingMenus.delete(key);
+        }
+    }
+
+    async function fetchResource(input, init) {
         const originalPath = apiPath(input);
         if (!originalPath) return originalFetch(input, init);
         const path = withCustomerLocation(originalPath);
@@ -483,15 +501,18 @@
         }
 
         const method = String((init && init.method) || (input instanceof Request ? input.method : "GET")).toUpperCase();
+        const generation = menuGeneration;
         const cacheKey = menuCachePrefix + path;
-        if (method === "GET" && path.startsWith("/api/customer/")) {
+        const cacheable = method === "GET" && menuPath.test(path);
+        if (cacheable) {
             try {
                 const cached = sessionStorage.getItem(cacheKey);
                 if (cached) {
                     const entry = JSON.parse(cached);
-                    if (Date.now() - entry.savedAt < 30000) {
+                    if (Date.now() - entry.savedAt < menuCacheMs) {
                         return responseJson(entry.data, 200);
                     }
+                    sessionStorage.removeItem(cacheKey);
                 }
             } catch (error) {
                 console.warn("A saved menu response could not be read.", error);
@@ -535,7 +556,10 @@
             }
             if (response.status >= 500) return friendlyErrorResponse(response.status);
             try {
-                await response.clone().json();
+                const data = await response.clone().json();
+                if (cacheable && response.ok && generation === menuGeneration) {
+                    cacheMenuResponse(path, data);
+                }
             } catch (error) {
                 return friendlyErrorResponse(response.ok ? 502 : response.status);
             }
@@ -554,13 +578,14 @@
         }
         if (response.ok && method !== "GET" && (path.startsWith("/api/restaurant/products")
                 || path === "/api/restaurant/settings" || path === "/api/customer/orders")) {
+            menuGeneration++;
+            pendingMenus.clear();
             try {
                 for (const key of Object.keys(sessionStorage)) {
                     if (key.startsWith(menuCachePrefix)) sessionStorage.removeItem(key);
                 }
             } catch { /* Browsers may disable storage. */ }
         }
-        cacheMenuResponse(path, response);
         return withClientErrorMessage(response);
     }
 

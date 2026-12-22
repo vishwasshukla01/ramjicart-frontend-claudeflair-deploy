@@ -257,10 +257,33 @@
         } finally { preview.disabled = false; }
     };
     push.onclick = () => togglePush(false);
-    const sync = action(() => {
-        if (!document.hidden && !overlay.isConnected && !dialog.open && api.signedIn()) return refresh(null, false, true);
-    });
-    document.addEventListener("visibilitychange",sync);
+    // Coalesce push bursts and avoid polling on rapid tab switches.
+    let checking = false;
+    let pendingPush = false;
+    let lastCheck = -Infinity;
+    async function sync(fromPush = false) {
+        if (document.hidden || overlay.isConnected || dialog.open || !api.signedIn() || navigator.onLine === false) return;
+        if (checking) {
+            if (fromPush) pendingPush = true;
+            return;
+        }
+        if (!fromPush && performance.now() - lastCheck < 15000) return;
+        checking = true;
+        try {
+            await refresh(null, false, true);
+            lastCheck = performance.now();
+        } catch (error) {
+            status.textContent = error.message;
+        } finally {
+            checking = false;
+            if (pendingPush) {
+                pendingPush = false;
+                sync(true);
+            }
+        }
+    }
+    document.addEventListener("visibilitychange", () => sync());
+    window.addEventListener("online", () => sync(true));
     window.addEventListener("storage",event=>{
         if (event.key === api.sessionKey && !event.newValue) {
             requestId++;
@@ -271,7 +294,7 @@
         }
     });
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message",event=>{
-        if (event.data?.ramjicart === "inbox") sync();
+        if (event.data?.ramjicart === "inbox") sync(true);
     });
     if (location.hash === "#notifications") bell.click();
     offerAlerts();

@@ -1,0 +1,33 @@
+#fresh #rc-install[hidden], #fresh #rc-guide:not([open]) { display:none!important }
+#fresh #rc-install {
+  display:flex; align-items:center; gap:14px; margin:18px 0; padding:16px;
+  border-radius:20px; background:radial-gradient(circle at 85% 130%,#185486,transparent 45%),#0b1f3a;
+  border:1px solid #ffffff24; color:white; text-align:left;
+}
+#fresh #rc-install img, #fresh #rc-guide img { border-radius:14px; width:52px; height:52px; border:1px solid #ffffff35 }
+#fresh #rc-install div { flex:1 }
+#fresh #rc-install strong { color:white; font-size:17px; line-height:1.25 }
+#fresh #rc-install span { display:block; color:#d1e5fb; font-size:14px; margin-top:4px; line-height:1.4 }
+#fresh #rc-install button, #fresh #rc-guide button {
+  display:inline-flex; align-items:center; justify-content:center; gap:8px; cursor:pointer;
+  background:#ff964c; color:#091b32; border:0; border-radius:14px; padding:0 18px;
+  min-height:44px; line-height:1.3; font-family:inherit; font-weight:700; font-size:15px;
+}
+#fresh #rc-install button:hover, #fresh #rc-guide button:hover { filter:brightness(1.1) }
+#fresh #rc-install #rc-hide { width:44px; background:#ffffff14; color:white; font-size:24px; padding:0 }
+#fresh #rc-guide { box-sizing:border-box; margin:auto; width:min(360px,92vw); border:0; background:white; padding:24px; border-radius:24px; text-align:center }
+#fresh #rc-guide::backdrop { background:#041224ad }
+#fresh #rc-guide h2 { font-size:23px; color:#0b1f3a; margin:14px 0 }
+#fresh #rc-guide p { color:#33475e; font-size:16px; line-height:1.55; margin-bottom:20px }
+#fresh #rc-guide button { width:100% }
+@media(max-width:680px) {
+  #fresh #rc-install { display:grid; grid-template-columns:44px 1fr 44px; gap:10px; padding:12px }
+  #fresh #rc-install img { width:44px; height:44px }
+  #fresh #rc-install strong { font-size:15px }
+  #fresh #rc-install span { display:none }
+  #fresh #rc-get { grid-column:1/-1; grid-row:2 }
+  #fresh #rc-hide { grid-column:3; grid-row:1 }
+}
+#fresh #rc-install.compact { display:flex; justify-content:flex-end; padding:0; border:0; background:none }
+#fresh #rc-install.compact > :not(#rc-get) { display:none }
+#fresh #rc-install.compact #rc-get { background:#e4effb; color:#0b3158 }

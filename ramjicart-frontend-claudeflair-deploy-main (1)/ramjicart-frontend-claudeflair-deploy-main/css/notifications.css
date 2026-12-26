@@ -23,3 +23,6 @@ dialog.rc-alerts [hidden],button.rc-alert-bell[hidden],.rc-alert-bell [hidden]{d
 #fresh .rc-invite button{width:auto;min-height:44px;padding:8px 14px;border:0;border-radius:12px;background:#10634c;color:white;font:600 14px system-ui;cursor:pointer}
 #fresh .rc-invite button:last-child{background:transparent;color:#245744}
 #fresh .rc-invite button[hidden]{display:none}
+
+dialog.rc-alerts [hidden]{display:none!important}
+dialog.rc-alerts{box-sizing:border-box;max-width:94vw}

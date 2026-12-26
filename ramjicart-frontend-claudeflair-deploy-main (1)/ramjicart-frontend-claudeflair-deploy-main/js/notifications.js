@@ -18,6 +18,7 @@
     dialog.setAttribute("aria-label", "Notifications");
     dialog.innerHTML = `<div><strong>Notifications</strong><button type="button" data-close aria-label="Close">×</button></div>
         <button type="button" data-push hidden style="width:100%;margin-top:12px;min-height:46px"></button>
+        <button type="button" data-repair hidden>Reconnect alerts</button>
         <button type="button" data-preview hidden style="margin-top:8px">Show test notification</button>
         <p data-device-result role="status" aria-live="polite" style="font:500 14px/1.45 system-ui;color:#165239;margin:8px 0;overflow-wrap:anywhere"></p>
         <button type="button" data-read>Mark all as read</button>
@@ -31,6 +32,36 @@
     const list = find("ol");
     const push = find("[data-push]");
     const preview = find("[data-preview]");
+    const repair = find("[data-repair]");
+    let reconnect = false;
+    function displayDevice(enabled) {
+        preview.hidden = repair.hidden = !enabled;
+        push.textContent = enabled ? "Turn off device alerts" : reconnect ? "Reconnect alerts" : "Enable device alerts";
+    }
+    async function inspectDevice(available, seq) {
+        const supported = window.isSecureContext && window.Notification && navigator.serviceWorker && window.PushManager;
+        const saved = localStorage.getItem(clientKey);
+        push.hidden = !available && !saved;
+        if (push.hidden || busy) return;
+        if (!supported && !saved) {
+            push.hidden = true;
+            feedback.textContent = "For phone alerts, open in Chrome on Android or add to Home Screen on iPhone and open the installed app.";
+            return;
+        }
+        let active = false;
+        if (saved && supported && Notification.permission === "granted") {
+            try {
+                const reg = await waitForDevice(navigator.serviceWorker.getRegistration("/"), "Browser check", 5000);
+                active = !!(reg && await waitForDevice(reg.pushManager.getSubscription(), "Push check", 5000));
+            } catch { /* Allow a manual reconnect when the browser cannot confirm the subscription. */ }
+        }
+        if (seq !== requestId || busy || saved !== localStorage.getItem(clientKey)) return;
+        reconnect = !!saved && !active && !!supported && available;
+        displayDevice(!!saved && !reconnect);
+        preview.hidden = !active;
+        repair.hidden = !active || !available;
+        if (reconnect) feedback.textContent = "This browser needs to reconnect. Allow notifications in site settings, then tap Reconnect alerts.";
+    }
     let latest = 0, cursor = 0, requestId = 0;
     async function request(path, body) {
         const result = await api.fetch(path, body ? {
@@ -59,6 +90,7 @@
         if (summary || !Array.isArray(data.items)) return;
         if (!older) {
             latest = data.items[0]?.id || 0;
+            updates.hidden = true;
             list.replaceChildren();
         }
         for (const item of data.items) {
@@ -75,11 +107,14 @@
         find("[data-read]").hidden = !data.unread;
         find("form").hidden = !data.canSubscribe;
         if (document.activeElement !== find("input")) find("input").value = data.city || "";
-        const subscribed = localStorage.getItem(clientKey) && window.Notification?.permission === "granted";
-        push.hidden = (!data.push && !subscribed) || !("Notification" in window && "serviceWorker" in navigator);
-        preview.hidden = !subscribed || push.hidden;
-        push.textContent = subscribed ? "Turn off device alerts" : "Enable device alerts";
+        await inspectDevice(data.push, seq);
     }
+    const updates = document.createElement("button");
+    updates.type = "button";
+    updates.textContent = "View new updates";
+    updates.hidden = true;
+    status.after(updates);
+    updates.onclick = action(() => refresh());
     const seenKey = clientKey + ".asked";
     let invite, busy = false;
     function dismissInvite() {
@@ -120,7 +155,7 @@
             sessionStorage.setItem(seenKey,"yes");
         } catch { /* The inbox remains available when configuration is offline. */ }
     }
-    async function togglePush(enableOnly = false) {
+    async function togglePush(enableOnly = false, force = false) {
         if (busy) return;
         let step = "Device alerts";
         const report = (message, failed = false) => {
@@ -129,26 +164,27 @@
             feedback.textContent = message;
             if (invite?.isConnected) invite.querySelector("p").textContent = message;
         };
-        push.disabled = true;
+        push.disabled = repair.disabled = preview.disabled = true;
         push.setAttribute("aria-busy","true");
         report("Checking notification settings…");
         busy = true;
         try {
-            await changeDevice(enableOnly, report);
+            await changeDevice(enableOnly, report, force || reconnect);
             const enabled = Boolean(localStorage.getItem(clientKey));
-            preview.hidden = !enabled;
-            push.textContent = enabled ? "Turn off device alerts" : "Enable device alerts";
+            reconnect = false;
+            displayDevice(enabled);
             report(enabled ? "Device alerts enabled. New order updates will appear on this phone." : "Device alerts turned off.");
         } catch (error) {
-            const message = Notification.permission === "denied"
+            const message = window.Notification?.permission === "denied"
                 ? "Notifications blocked. In Chrome, tap the icon next to the address → Permissions → Notifications → Allow. Also check your phone’s Chrome notification settings."
+                : (error.name === "AbortError" || error.code === 20) ? "Browser interrupted push setup. Check your connection, close other Ramjicart tabs and retry in Chrome or the installed app."
                 : step + " — " + (error.code ? (error.name || "Error") + " (" + error.code + "). " : "")
                     + (error.message || "Please try again.");
             report(message,true);
             if (enableOnly) throw new Error(message);
         } finally {
             busy = false;
-            push.disabled = false;
+            push.disabled = repair.disabled = preview.disabled = false;
             push.removeAttribute("aria-busy");
         }
     }
@@ -160,10 +196,10 @@
             })]);
         } finally { clearTimeout(timer); }
     }
-    async function changeDevice(enableOnly, report) {
-        const old = Notification.permission === "granted" && localStorage.getItem(clientKey);
+    async function changeDevice(enableOnly, report, force) {
+        const old = localStorage.getItem(clientKey);
         if (old && enableOnly) { dismissInvite(); return; }
-        if (old) {
+        if (old && !force) {
             await request("/api/notifications/device", {action:"remove", token:old});
             localStorage.removeItem(clientKey);
         } else {
@@ -190,7 +226,7 @@
             try {
                 token = await registerToken();
             } catch (error) {
-                if (error.name !== "AbortError" || Notification.permission !== "granted") throw error;
+                if ((error.name !== "AbortError" && error.code !== 20) || Notification.permission !== "granted") throw error;
                 report("Chrome interrupted registration. Retrying once…");
                 await new Promise(resolve => setTimeout(resolve, 1800));
                 if (!api.signedIn() || Notification.permission !== "granted") throw error;
@@ -199,8 +235,12 @@
             }
             if (!token) throw new Error("No device token received. Please retry.");
             report("Saving this device on Ramjicart…");
+            if (!api.signedIn() || Notification.permission !== "granted") throw new Error("Reopen your account and check notification permission.");
             await request("/api/notifications/device", {action:"enable", token});
             localStorage.setItem(clientKey, token);
+            if (old && old !== token) await request("/api/notifications/device", {action:"remove", token:old}).catch(() => {
+                status.textContent = "Previous device registration could not be removed.";
+            });
         }
         dismissInvite();
 
@@ -232,6 +272,7 @@
             dialog.style.cssText = "display:block;position:relative;inset:auto;max-height:80vh;overflow:auto";
             find("[data-close]").focus();
         }
+        dialog.scrollTop = 0;
         status.textContent = "Loading notifications…";
         return refresh();
     });
@@ -256,6 +297,7 @@
             feedback.textContent = "Preview failed. Check Chrome and phone notification permissions.";
         } finally { preview.disabled = false; }
     };
+    repair.onclick = () => togglePush(false, true);
     push.onclick = () => togglePush(false);
     // Coalesce push bursts and avoid polling on rapid tab switches.
     let checking = false;
@@ -294,7 +336,14 @@
         }
     });
     if (navigator.serviceWorker) navigator.serviceWorker.addEventListener("message",event=>{
-        if (event.data?.ramjicart === "inbox") sync(true);
+        if (event.data?.ramjicart !== "inbox") return;
+        if (event.data.open) {
+            if (!dialog.open) bell.click();
+            else dialog.scrollTop = 0;
+        } else if (dialog.open && !document.hidden) {
+            status.textContent = "New updates available.";
+            updates.hidden = false;
+        } else sync(true);
     });
     if (location.hash === "#notifications") bell.click();
     offerAlerts();

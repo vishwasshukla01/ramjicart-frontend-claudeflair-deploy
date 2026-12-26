@@ -1,45 +1,23 @@
-const CACHE_NAME = 'ramjicart-pages-v2';
-
-self.addEventListener('install', () => {
-  self.skipWaiting();
+// Keep account, checkout and order pages out of Cache Storage.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(names => Promise.all(
+    names.filter(name => name.startsWith('ramjicart-pages-')).map(name => caches.delete(name))
+  )).then(() => self.clients.claim()));
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) =>
-      Promise.all(
-        cacheNames
-          .filter((cacheName) => cacheName.startsWith('ramjicart-pages-') && cacheName !== CACHE_NAME)
-          .map((cacheName) => caches.delete(cacheName))
-      )
-    ).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('fetch', (event) => {
+self.addEventListener('fetch', event => {
   const request = event.request;
-  if (request.method !== 'GET' || request.mode !== 'navigate'
-      || /^\/(api|admin)(\/|$)/.test(new URL(request.url).pathname)) {
-    return;
-  }
-
-  event.respondWith(
-    fetch(request).then((response) => {
-      if (response.ok && response.type === 'basic') {
-        const responseToCache = response.clone();
-        event.waitUntil(
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseToCache)).catch((error) => {
-            console.error('Unable to cache page for offline use:', error);
-          })
-        );
-      }
-      return response;
-    }).catch(() =>
-      caches.match(request).then((cachedResponse) =>
-        cachedResponse || caches.match('/').then((cachedHomePage) => cachedHomePage || Response.error())
-      )
-    )
-  );
+  if (request.method !== 'GET' || request.mode !== 'navigate') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin || /^\/(api|admin)(\/|$)/.test(url.pathname)) return;
+  event.respondWith(fetch(request).catch(() => new Response(`<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline | Ramjicart</title>
+<style>body{margin:0;background:#0b1f3a;color:white;font:16px system-ui;display:grid;place-items:center;min-height:100vh;text-align:center}main{padding:24px}b{color:#ff964c;font-size:24px}p{color:#d1e5fb}a{display:inline-block;background:#ff964c;color:#0b1f3a;font-weight:bold;padding:14px 24px;border-radius:14px;text-decoration:none;margin-top:12px}</style>
+<main><b>Ramjicart</b><h1>You're offline</h1><p>Check your connection to see the latest prices and orders.</p><a href="/">Retry home</a></main></html>`,
+    { status:503, headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'} }
+  )));
 });
 
 self.addEventListener('push', event => {
@@ -61,5 +39,16 @@ self.addEventListener('push', event => {
 self.addEventListener('notificationclick', event => {
   if (event.notification.data?.ramjicart !== 'inbox') return;
   event.notification.close();
-  event.waitUntil(self.clients.openWindow('/index.html#notifications'));
+  event.waitUntil((async () => {
+    const tabs = await self.clients.matchAll({type:'window'});
+    const home = tabs.find(tab => ['/', '/index.html'].includes(new URL(tab.url).pathname));
+    if (home) {
+      try {
+        await home.focus();
+        home.postMessage({ramjicart:'inbox', open:true});
+        return;
+      } catch { /* The tab may have closed. */ }
+    }
+    await self.clients.openWindow('/#notifications');
+  })());
 });

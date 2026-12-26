@@ -8,14 +8,18 @@
 <link rel="stylesheet" href="css/rewards.css">
 <script src="config.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/api.js"></script>
+<script defer src="js/api.js?v=ads1"></script>
+<script defer src="js/shop-spotlight.js"></script>
 <script defer src="js/layout.js"></script>
-<script defer src="js/rewards.js"></script>
+<script defer src="js/rewards.js?v=rc2"></script>
+    <meta name="theme-color" content="#0b1f3a">
+    <link rel="apple-touch-icon" href="/images/ramjicart-192.png">
+    <link rel="manifest" href="/manifest.json">
+    <script src="/js/pwa.js" defer></script>
 </head>
 <body>
 <header><a href="/" class="brand"><img src="images/ramjicart-mark.png" alt="">Ramji<span>cart</span></a><a href="cartpage.html">Cart ↗</a></header>
 <main>
-<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="6324883421"></ins></aside>
 <div class="row"><h1>Daily Rewards</h1><a href="#offers" id="jump" hidden>My offers ↓</a></div>
 <p id="notice" role="status">Loading your balance…</p>
 <section id="guest" hidden><h2>Join the daily quiz</h2><p>Sign in to collect Ramji Coins, invite friends and see your offers.</p><a class="pill" href="login.html">Sign in</a> <a class="pill" href="register.html">Join now</a></section>
@@ -28,12 +32,11 @@
 <section id="invite"><h2>Play with friends</h2><p id="terms"></p><input id="link" aria-label="Invitation link" readonly><div><a id="whatsapp" class="pill" target="_blank" rel="noopener">WhatsApp</a> <button id="copy">Copy link</button> <button id="share">Share</button></div><p id="stats" role="status"></p></section>
 <div id="offers"><h2>My offers</h2><div id="tickets"></div></div>
 </div>
+<a data-spotlight hidden href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:#07594c;color:white;border-radius:16px;margin:16px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>Explore →</b></a>
 <h2>Shop by category</h2>
 <div id="cats"></div>
-<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5011801758"></ins></aside>
 <h2>Popular Near You</h2>
 <div id="foods"><a href="/">Choose a location to find nearby food →</a></div>
-<aside class="home-banner" hidden>Advertisement<ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5237006347"></ins></aside>
 </main>
 <nav><a href="/">Home</a><a href="rewards.html" aria-current="page">Rewards</a><a href="orders.html">Orders</a><a href="contact.html">Help</a></nav>
 </body></html>

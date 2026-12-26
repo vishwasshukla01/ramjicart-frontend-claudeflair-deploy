@@ -19,25 +19,15 @@
                             <span class="location-label">Location</span>
                         </button>
                         <a href="login.html" id="accountLink">Sign in</a>
-                        <section id="customerProfile" aria-label="Customer profile" hidden>
-                            <h2>Your profile</h2>
+                        <dialog id="customerProfile" aria-labelledby="profileTitle">
+                            <div class="profile-title"><h2 id="profileTitle">Your profile</h2><button type="button" id="closeProfile" aria-label="Close profile">&times;</button></div>
                             <div class="customer-profile-grid">
                                 <div class="customer-profile-field"><span>Name</span><strong id="customerProfileName"></strong></div>
                                 <div class="customer-profile-field"><span>Email</span><strong id="customerProfileEmail"></strong></div>
                                 <div class="customer-profile-field"><span>Phone</span><strong id="customerProfilePhone"></strong></div>
                             </div>
-                            <div id="themeSwitcherBar" role="group" aria-label="Choose website color theme">
-                                <span>🎨 Select Color:</span>
-                                <button type="button" data-theme-choice="6">Fresh</button>
-                                <button type="button" data-theme-choice="1">1: Cosmic Glass</button>
-                                <button type="button" data-theme-choice="2">2: Midnight Slate</button>
-                                <button type="button" data-theme-choice="3">3: Charcoal</button>
-                                <button type="button" data-theme-choice="4">4: Milky Pearl</button>
-                                <button type="button" data-theme-choice="5">5: Sunset Amber</button>
-                                <button type="button" data-theme-choice="0">Original White</button>
-                            </div>
                             <button id="signOutButton" type="button">Sign out</button>
-                        </section>
+                        </dialog>
                     </div>
                 </nav>
             </header>`,
@@ -371,21 +361,4 @@
         if (event.key === "0") resetViewerZoom();
     });
 
-    const themeBar = document.getElementById("themeSwitcherBar");
-    if (themeBar) {
-        window.setAppTheme = function (theme) {
-            if (theme === 0) {
-                document.body.removeAttribute("data-theme");
-                localStorage.removeItem("user_app_theme");
-            } else {
-                document.body.setAttribute("data-theme", String(theme));
-                localStorage.setItem("user_app_theme", String(theme));
-            }
-        };
-        themeBar.addEventListener("click", function (event) {
-            const button = event.target.closest("[data-theme-choice]");
-            if (button) window.setAppTheme(Number(button.dataset.themeChoice));
-        });
-        document.body.dataset.theme = localStorage.getItem("user_app_theme") || "6";
-    }
 })();

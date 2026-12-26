@@ -31,12 +31,7 @@
             el("notice").textContent = "";
             el("panel").hidden = el("jump").hidden = false;
             render(data);
-            if (data.ads && !document.querySelector("script[src='js/home-ads.js']")) {
-                document.querySelectorAll("aside").forEach(a => a.hidden = false);
-                const script = document.createElement("script");
-                script.src = "js/home-ads.js";
-                document.head.append(script);
-            }
+            document.dispatchEvent(new CustomEvent("ramjicart:rewards-ads", {detail: !!data.ads}));
         } catch (error) {
             el("notice").textContent = error.message;
         } finally { sending = false; }

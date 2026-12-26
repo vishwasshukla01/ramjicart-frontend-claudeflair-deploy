@@ -19,6 +19,7 @@
         byId("partnerSwitch").textContent = "Restaurant login";
     }
 
+    let steps;
     let busy = false;
     let restore = [];
     function unlock() {
@@ -26,6 +27,7 @@
         restore = [];
         busy = false;
         form.removeAttribute("aria-busy");
+        steps?.countdown();
     }
     function show(text, kind = "") {
         message.className = kind;
@@ -62,7 +64,7 @@
                 "auth/popup-closed-by-user": "Google sign-in cancelled. You can try again.",
                 "auth/cancelled-popup-request": "Google sign-in cancelled. Please retry.",
                 "auth/popup-blocked": "Allow popups to sign in with Google.",
-                "auth/invalid-credential": "Check your email and password or use Google sign-in."
+                "auth/invalid-credential": partner ? "Check your email and password or use Google sign-in." : "Please try Google sign-in again."
             };
             show(errors[error.code] || error.message || "Sign-in failed. Please try again.", "error-message");
         } finally {
@@ -74,7 +76,9 @@
         const data = await response.json();
         if (google && !partner && response.status === 404 &&
                 String(data.message).includes("No account is registered")) {
-            if (!await RamjicartAuth.currentGoogleIdentity()) throw new Error("Google session expired. Try again.");
+            const identity = await RamjicartAuth.currentGoogleIdentity();
+            if (steps) return steps.googleSignup(identity);
+            if (!identity) throw new Error("Google session expired. Try again.");
             return "register.html?google=1";
         }
         if (!response.ok) throw new Error(data.message || "Sign-in failed. Please try again.");
@@ -85,14 +89,14 @@
     }
     form.addEventListener("submit", event => {
         event.preventDefault();
-        if (busy) return;
+        if (!partner || busy) return;
         const credentials = { email: email.value.trim(), password: password.value, expectedRole: role };
         if (!credentials.email || !credentials.password) return show("Enter your email and password.", "error-message");
         run("Signing in…", async () => finish(await RamjicartAuth.login(credentials), false));
     });
     byId("googleLoginButton").addEventListener("click", () =>
         run("Signing in with Google…", async () => finish(await RamjicartAuth.loginWithGoogle(role), true)));
-    root.querySelector("#forgotPassword, .forgot-password").addEventListener("click", event => {
+    if (partner) root.querySelector("#forgotPassword, .forgot-password").addEventListener("click", event => {
         event.preventDefault();
         if (busy) return;
         if (!email.value.trim()) return show("Enter your email address first.", "error-message");
@@ -104,5 +108,10 @@
     window.addEventListener("pageshow", event => {
         if (event.persisted) { unlock(); show(""); }
     });
-    run("Checking sign-in…", async () => finish(await RamjicartAuth.completeGoogleRedirectLogin(), true));
+    run("Checking sign-in…", async () => {
+        if (!partner && window.setupCustomerLogin && (await RamjicartAuth.clientConfig()).whatsappLogin) {
+            steps = window.setupCustomerLogin(form, run, show, finish);
+        }
+        return finish(await RamjicartAuth.completeGoogleRedirectLogin(), true);
+    });
 })();

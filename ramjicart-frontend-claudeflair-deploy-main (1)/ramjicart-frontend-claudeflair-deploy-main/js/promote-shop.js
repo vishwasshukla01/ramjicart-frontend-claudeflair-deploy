@@ -1,0 +1,116 @@
+(() => {
+    const get = id => document.getElementById(id);
+    const form = get("campaign"), notice = get("notice");
+    const money = p => "₹" + (p/100).toFixed(2);
+    let busy = false, rate;
+    function estimate() {
+        const fields = form.elements;
+        fields.daily.max = fields.budget.value;
+        const max = Math.floor(fields.daily.value*100/rate);
+        fields.viewLimit.max = max;
+        const limit = Number(fields.viewLimit.value || max);
+        get("estimate").textContent = (limit > max ? "Lower your viewer limit or raise the daily budget. " :
+            "Daily cap: " + limit + " viewers · " + money(limit*rate) + ". ") + money(rate) + " per qualifying viewer per shop per day. Up to " +
+            Math.floor(fields.budget.value*100/rate) + " paid views. At least half the banner must be visible for two seconds.";
+    }
+    form.oninput = estimate;
+    function draw(data) {
+        rate = data.rate;
+        get("shop").textContent = data.shop;
+        form.hidden = false;
+        estimate();
+        const list = get("list");
+        list.textContent = data.campaigns.length ? "" : "No campaigns yet.";
+        for (const ad of data.campaigns) {
+            const card = document.createElement("article");
+            function add(tag, text) {
+                const el = document.createElement(tag);
+                el.textContent = text;
+                card.append(el);
+                return el;
+            }
+            function action(key, text) {
+                add("button",text).onclick = () => run({action:key,id:ad.id});
+            }
+            add("small", "#" + ad.id + " · " + ad.radius + " km");
+            add("h3", ad.headline);
+            add("b", !ad.approved ? "Disabled by owner" : !ad.paid ? "Awaiting payment" :
+                ad.paused ? "Paused" : ad.budget-ad.spent < ad.rate ? "Complete" : ad.todayViews >= Math.floor(ad.daily/ad.rate) ? "Daily limit reached" : "Active");
+            add("p", ad.views + " paid views · " + money(ad.rate) + " each");
+            add("p", money(ad.spent) + " spent of " + money(ad.budget) + " · daily limit " + money(ad.daily));
+            if (!ad.approved) continue;
+            const cap = Math.floor(ad.daily/ad.rate);
+            add("p", "Today: " + ad.todayViews + " paid viewers · daily cap " + cap);
+            const edit = add("form", "");
+            const label = document.createElement("label");
+            label.textContent = "Unique viewers per day";
+            const input = document.createElement("input");
+            Object.assign(input,{type:"number",min:1,max:Math.floor(ad.budget/ad.rate),required:true,value:cap});
+            const save = document.createElement("button");
+            input.oninput = () => save.textContent = "Set daily cap · " + money(input.value*ad.rate);
+            input.oninput();
+            label.append(input);
+            edit.append(label,save);
+            edit.onsubmit = e => {
+                e.preventDefault();
+                run({action:"limit",id:ad.id,viewLimit:input.value});
+            };
+            if (!ad.paid) {
+                if (data.enabled) {
+                    action("pay","Pay " + money(ad.budget) + " via Cashfree");
+                    action("verify","Check payment");
+                } else add("p","Payments are currently disabled.");
+            } else if (ad.spent + ad.rate <= ad.budget) {
+                action(ad.paused ? "resume" : "pause", ad.paused ? "Resume" : "Pause");
+            }
+            list.append(card);
+        }
+    }
+    async function request(data) {
+        const response = await fetch("/api/restaurant/ads", data ? {method:"POST",
+            headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : undefined);
+        const result = await response.json();
+        if (!response.ok) throw Error(result.message || result.detail || "Please refresh and try again.");
+        return result;
+    }
+    async function run(data) {
+        if (busy) return;
+        busy = true;
+        notice.textContent = "Please wait…";
+        try {
+            let result = await request(data);
+            if (result.paymentSessionId) {
+                if (!window.Cashfree) await new Promise((resolve,reject) => {
+                    const script = document.createElement("script");
+                    script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
+                    script.onload = resolve;
+                    script.onerror = () => reject(Error("Unable to open Cashfree."));
+                    document.head.append(script);
+                });
+                const outcome = await window.Cashfree({mode:result.cashfreeMode}).checkout({
+                    paymentSessionId:result.paymentSessionId, redirectTarget:"_self"});
+                if (outcome?.error) throw Error("Check payment status before retrying.");
+                return;
+            }
+            notice.textContent = "";
+            if ("paid" in result) {
+                notice.textContent = result.paid ? "Payment confirmed." : "Payment not confirmed. Check again before retrying.";
+                result = await request();
+            }
+            draw(result);
+            if (data?.action === "create") get("list").scrollIntoView();
+        } catch (error) {
+            notice.textContent = error.message;
+            notice.scrollIntoView();
+            if (form.hidden && data) await request().then(draw).catch(() => {});
+        } finally { busy = false; }
+    }
+    form.onsubmit = e => {
+        e.preventDefault();
+        const data = Object.fromEntries(new FormData(form));
+        if (!data.viewLimit) delete data.viewLimit;
+        run({...data,action:"create",rate});
+    };
+    const id = new URLSearchParams(location.search).get("verify");
+    run(id ? {action:"verify",id} : null);
+})();

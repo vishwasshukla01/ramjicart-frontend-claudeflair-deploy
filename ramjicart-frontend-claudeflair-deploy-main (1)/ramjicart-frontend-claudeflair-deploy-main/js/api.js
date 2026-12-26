@@ -166,6 +166,7 @@
             console.warn("Customer location could not be saved to session storage.", error);
         }
         if (!saved) throw new Error("Location could not be saved in this browser.");
+        document.dispatchEvent(new CustomEvent("ramjicart:location-saved"));
         return normalized;
     }
 
@@ -178,6 +179,7 @@
     function requiresAuth(path) {
         return !(
             path === "/api/config/public"
+            || path === "/api/auth/whatsapp/send"
             || path === "/api/auth/login"
             || path === "/api/auth/register"
             || path === "/api/restaurant/register"
@@ -536,7 +538,7 @@
                         url,
                         requestInit(input, init, path)
                     );
-                } else if (path !== "/api/customer/rewards" && (hasSession || path !== "/api/auth/me")) {
+                } else if (path !== "/api/customer/ad" && path !== "/api/customer/rewards" && (hasSession || path !== "/api/auth/me")) {
                     markSession(false);
                     if (!window.location.pathname.endsWith("login.html")) {
                         window.location.assign(partnerLoginPath(path));

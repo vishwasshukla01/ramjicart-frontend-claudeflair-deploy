@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><title>Ramjicart Ads</title>
+<link rel="stylesheet" href="css/daily.css">
+<script src="config.js"></script><script defer src="js/config.js"></script>
+<script defer src="js/api.js"></script><script defer src="js/promote-shop.js?v=2"></script></head>
+<body><header><a href="resturenthomepage.html">Ramji<span>cart</span></a><a href="resturenthomepage.html">Back to shop</a></header>
+<main><section class="hero"><small>RAMJICART ADS · HOME & REWARDS</small><h1>Reach nearby customers</h1><p id="shop">Loading your shop…</p></section>
+<p role="status" id="notice"></p>
+<form class="panel" id="campaign" hidden><h2>Promote your menu</h2>
+<label>Banner headline<select name="creative"><option value="menu">Explore our menu</option><option value="popular">Discover our favourites</option><option value="local">Order from a local kitchen</option></select></label>
+<p>Your name, logo and menu link appear on Home and Rewards. One charge per viewer per day across both pages.</p>
+<div class="row"><label>Radius (km)<input type="number" min="1" max="20" required name="radius" value="3"></label>
+<label>Total budget (₹)<input type="number" min="1" max="10000" required name="budget" value="100"></label>
+<label>Daily limit (₹)<input type="number" min="1" max="10000" required name="daily" value="10"></label>
+<label>Unique viewers per day<input type="number" min="1" name="viewLimit" placeholder="Use daily budget"></label></div>
+<p id="estimate"></p><p>Pay once through Cashfree. Your promotion starts after payment confirmation and runs until paused or spent. Remaining funds stay with this campaign. Reach is not guaranteed.</p>
+<button>Create campaign</button></form>
+<h2>Your campaigns</h2><div id="list" class="grid"></div></main></body></html>

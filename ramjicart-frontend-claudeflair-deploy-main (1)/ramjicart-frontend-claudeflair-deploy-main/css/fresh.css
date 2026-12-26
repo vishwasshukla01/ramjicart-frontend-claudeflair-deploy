@@ -69,7 +69,7 @@
 #fresh .special h1 em{font:inherit;color:#ffd071}
 #fresh[data-theme="6"] .food-card :is(label,select,input){color:#202124}
 #fresh[data-theme="6"] .food-card :is(select,input){background:#fff}
-#fresh #themeSwitcherBar [data-theme-choice="6"]{background:#146b4a;color:white}
+
 @media(max-width:760px){
     #fresh #categoryList{gap:8px}
     #fresh #categoryList .category-card{flex-basis:clamp(47px,13vw,72px);font-size:11px;overflow-wrap:anywhere}
@@ -318,3 +318,25 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>p[role=st
 body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
     width:100%;min-height:40px;border-radius:10px;border:1px solid #cbd8d2;background:#fff;color:#18392d;margin-bottom:8px
 }
+
+/* Milky Pearl customer profile */
+#fresh #customerProfile:not([open]) {display:none!important}
+#fresh #customerProfile {
+  position:fixed; inset:0; margin:auto; transform:none; box-sizing:border-box;
+  width:min(400px,calc(100vw - 32px)); max-height:86vh; max-height:86dvh;
+  height:fit-content; overflow:auto; overscroll-behavior:contain; z-index:99999;
+  padding:20px; border:1px solid #dfdaf4; border-radius:24px;
+  background:linear-gradient(155deg,#f2efff,#fff 56%)!important; color:#201c36!important;
+  box-shadow:0 20px 60px #15102d33; color-scheme:light;
+}
+#fresh #customerProfile::backdrop {background:#17132e80}
+#fresh #customerProfile .profile-title {display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#fresh #customerProfile h2 {margin:0;color:#201c36!important;font-size:21px}
+#fresh #customerProfile .customer-profile-grid {grid-template-columns:minmax(0,1fr);gap:0;border-radius:16px;border:1px solid #e8e4f4;overflow:hidden}
+#fresh #customerProfile .customer-profile-field {border:0;border-radius:0;padding:12px 15px;background:white!important}
+#fresh #customerProfile .customer-profile-field + div {border-top:1px solid #eeeaf7}
+#fresh #customerProfile .customer-profile-field span {color:#635e78!important;margin-bottom:3px;font-size:13px}
+#fresh #customerProfile strong {display:block;color:#201c36!important;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+#fresh #customerProfile button {min-height:44px;border:0;cursor:pointer;box-shadow:none}
+#fresh #customerProfile #closeProfile {background:#e7e1fc!important;color:#45318b!important;border-radius:50%;width:44px;font-size:24px;padding:0}
+#fresh #customerProfile #signOutButton {width:100%;margin-top:16px;background:#fce9e7!important;color:#982718!important;border-radius:14px;font-weight:700}

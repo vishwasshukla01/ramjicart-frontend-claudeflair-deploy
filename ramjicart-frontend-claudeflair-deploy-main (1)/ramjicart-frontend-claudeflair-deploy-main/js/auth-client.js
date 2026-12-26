@@ -285,6 +285,8 @@
         currentUser: function() {
             return request("/api/auth/me", "GET");
         },
+        clientConfig,
+        customerPost: (path, body) => request(path, "POST", body),
         login: login,
         startGoogleSignIn: startGoogleSignIn,
         currentGoogleIdentity: currentGoogleIdentity,

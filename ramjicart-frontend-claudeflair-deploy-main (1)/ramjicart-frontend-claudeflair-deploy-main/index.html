@@ -6,7 +6,6 @@
     <link rel="preload" href="images/fresh-food.webp" as="image" type="image/webp" fetchpriority="high">
     <link rel="stylesheet" href="css/search-suggestions.css">
     <script defer src="js/search-suggestions.js"></script>
-    <meta name="google-adsense-account" content="ca-pub-4193609364468205">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
     <style data-home-css="site">
@@ -200,7 +199,7 @@
 </style>
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=ads1" defer></script>
     <script src="js/cart.js" defer></script>
 
     
@@ -469,44 +468,6 @@
 
         .customer-profile-field strong {
             overflow-wrap: anywhere;
-        }
-
-        #themeSwitcherBar {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 8px;
-            margin-top: 14px;
-        }
-
-        #themeSwitcherBar > span {
-            grid-column: 1 / -1;
-            color: #586174;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        #themeSwitcherBar button {
-            min-height: 40px;
-            padding: 8px 10px;
-            border: 1px solid #dfe3e8;
-            border-radius: 9px;
-            background: #f5f6f8;
-            color: #303846;
-            font: inherit;
-            font-size: 13px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        #themeSwitcherBar button[data-theme-choice="1"] { background: #231742; color: #fff; border-color: #7c3aed; }
-        #themeSwitcherBar button[data-theme-choice="2"] { background: #0f172a; color: #fff; border-color: #3b82f6; }
-        #themeSwitcherBar button[data-theme-choice="3"] { background: #18181b; color: #fff; border-color: #71717a; }
-        #themeSwitcherBar button[data-theme-choice="4"] { background: #f3f0ff; color: #1e1b4b; border-color: #a78bfa; }
-        #themeSwitcherBar button[data-theme-choice="5"] { background: #241224; color: #fed7aa; border-color: #f97316; }
-
-        #themeSwitcherBar button:focus-visible {
-            outline: 3px solid rgba(240, 68, 43, .35);
-            outline-offset: 2px;
         }
 
         #signOutButton {
@@ -2053,7 +2014,7 @@
     </style>
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
-    <script src="js/layout.js?v=rewards1" defer></script>
+    <script src="js/layout.js?v=pearl1" defer></script>
     <script src="js/customer-location.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/product-page.js" defer></script>
@@ -2319,7 +2280,7 @@
 #fresh .special h1 em{font:inherit;color:#ffd071}
 #fresh[data-theme="6"] .food-card :is(label,select,input){color:#202124}
 #fresh[data-theme="6"] .food-card :is(select,input){background:#fff}
-#fresh #themeSwitcherBar [data-theme-choice="6"]{background:#146b4a;color:white}
+
 @media(max-width:760px){
     #fresh #categoryList{gap:8px}
     #fresh #categoryList .category-card{flex-basis:clamp(47px,13vw,72px);font-size:11px;overflow-wrap:anywhere}
@@ -2568,24 +2529,39 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>p[role=st
 body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
     width:100%;min-height:40px;border-radius:10px;border:1px solid #cbd8d2;background:#fff;color:#18392d;margin-bottom:8px
 }
+
+/* Milky Pearl customer profile */
+#fresh #customerProfile:not([open]) {display:none!important}
+#fresh #customerProfile {
+  position:fixed; inset:0; margin:auto; transform:none; box-sizing:border-box;
+  width:min(400px,calc(100vw - 32px)); max-height:86vh; max-height:86dvh;
+  height:fit-content; overflow:auto; overscroll-behavior:contain; z-index:99999;
+  padding:20px; border:1px solid #dfdaf4; border-radius:24px;
+  background:linear-gradient(155deg,#f2efff,#fff 56%)!important; color:#201c36!important;
+  box-shadow:0 20px 60px #15102d33; color-scheme:light;
+}
+#fresh #customerProfile::backdrop {background:#17132e80}
+#fresh #customerProfile .profile-title {display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+#fresh #customerProfile h2 {margin:0;color:#201c36!important;font-size:21px}
+#fresh #customerProfile .customer-profile-grid {grid-template-columns:minmax(0,1fr);gap:0;border-radius:16px;border:1px solid #e8e4f4;overflow:hidden}
+#fresh #customerProfile .customer-profile-field {border:0;border-radius:0;padding:12px 15px;background:white!important}
+#fresh #customerProfile .customer-profile-field + div {border-top:1px solid #eeeaf7}
+#fresh #customerProfile .customer-profile-field span {color:#635e78!important;margin-bottom:3px;font-size:13px}
+#fresh #customerProfile strong {display:block;color:#201c36!important;font-size:16px;white-space:normal;overflow-wrap:anywhere}
+#fresh #customerProfile button {min-height:44px;border:0;cursor:pointer;box-shadow:none}
+#fresh #customerProfile #closeProfile {background:#e7e1fc!important;color:#45318b!important;border-radius:50%;width:44px;font-size:24px;padding:0}
+#fresh #customerProfile #signOutButton {width:100%;margin-top:16px;background:#fce9e7!important;color:#982718!important;border-radius:14px;font-weight:700}
 </style>
+    <script src="js/shop-spotlight.js" defer></script>
     <script src="js/fresh.js?v=categories2" defer></script>
-    <link rel="stylesheet" href="css/notifications.css?v=alerts3">
-    <script src="js/notifications.js?v=alerts5" defer></script>
-<style>
-    .home-banner { margin:36px auto; max-width:728px; text-align:center; color:#62666b; font:12px/2 system-ui,sans-serif; container-type:inline-size }
-    .home-banner:has(ins[data-ad-status="unfilled"]),
-    #popular-food[hidden] + .home-banner,
-    #popular-food:not(:has(#foodList > *)) + .home-banner { display:none }
-    .home-banner .adsbygoogle { display:block; width:100%; height:60px; margin:auto }
-    @container (min-width: 320px) { .home-banner .adsbygoogle {width:320px;height:50px} }
-    @container (min-width: 468px) { .home-banner .adsbygoogle {width:468px;height:60px} }
-    @container (min-width: 728px) { .home-banner .adsbygoogle {width:728px;height:90px} }
-    </style>
-    <script defer src="js/home-ads.js"></script>
+    <link rel="stylesheet" href="css/notifications.css?v=alerts6">
+    <script src="js/notifications.js?v=alerts6" defer></script>
+    <meta name="theme-color" content="#0b1f3a">
+    <link rel="apple-touch-icon" href="/images/ramjicart-192.png">
+    <link rel="stylesheet" href="/css/install.css">
 </head>
 
-<body id="fresh" data-theme="6" data-page="index" data-surface="night">
+<body id="fresh" data-theme="4" data-page="index" data-surface="night">
 
     <!-- NAVBAR -->
 
@@ -2631,12 +2607,24 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             </div>
             <a class="market" href="#categoryList"><small>Farm picks</small><strong>Fresh from<br>the market</strong><span>Shop veggies →</span></a>
         </div>
+        <aside id="rc-install" hidden aria-label="Install Ramjicart">
+            <img src="/images/ramjicart-192.png" width="52" height="52" alt="">
+            <div><strong>Ramjicart on your home screen</strong><span>Open in one tap for food, groceries and order updates.</span></div>
+            <button type="button" id="rc-get"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v6h16v-6"/></svg>Install app</button>
+            <button type="button" id="rc-hide" aria-label="Minimize install banner">&times;</button>
+        </aside>
+        <dialog id="rc-guide" aria-labelledby="rc-title">
+            <img src="/images/ramjicart-192.png" width="52" height="52" alt="">
+            <h2 id="rc-title">Install Ramjicart</h2>
+            <p></p>
+            <form method="dialog"><button type="submit">Got it</button></form>
+        </dialog>
         <!-- CATEGORIES -->
 
         <section>
 
             <h2>Shop by category</h2>
-            <a href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07594c;color:white;border-radius:16px;margin:12px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>7 / 15 / 30 days &#8594;</b></a>
+            <a data-spotlight href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07594c;color:white;border-radius:16px;margin:12px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>7 / 15 / 30 days &#8594;</b></a>
 
             <div id="categoryList">
 
@@ -2734,10 +2722,6 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 
         </section>
 
-        <aside class="home-banner" aria-label="Advertisement">
-            Advertisement
-            <ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5011801758"></ins>
-        </aside>
         <section id="savedPanel" hidden aria-labelledby="savedTitle">
             <h2 id="savedTitle">Saved on this device</h2>
             <div id="savedList"></div>
@@ -2777,10 +2761,6 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             </div>
 
         </section>
-        <aside class="home-banner" aria-label="Advertisement">
-            Advertisement
-            <ins class="adsbygoogle" data-ad-client="ca-pub-4193609364468205" data-ad-slot="5237006347"></ins>
-        </aside>
     </main>
 
 
@@ -3181,8 +3161,9 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             if (accountLink.dataset.authenticated !== "true") return;
             event.preventDefault();
             if (accountLink.dataset.role === "customer") {
-                customerProfile.hidden = !customerProfile.hidden;
-                accountLink.setAttribute("aria-expanded", String(!customerProfile.hidden));
+                if (customerProfile.showModal) customerProfile.showModal();
+                else customerProfile.setAttribute("open", "");
+                accountLink.setAttribute("aria-expanded", "true");
                 return;
             }
             signOut();
@@ -3190,11 +3171,19 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 
         document.getElementById("signOutButton").addEventListener("click", signOut);
 
-        document.addEventListener("click", function(event) {
-            if (!customerProfile.hidden && !event.target.closest(".account-menu")) {
-                customerProfile.hidden = true;
-                accountLink.setAttribute("aria-expanded", "false");
-            }
+        accountLink.setAttribute("aria-controls", "customerProfile");
+        function closeProfile() {
+            if (customerProfile.close) customerProfile.close();
+            else customerProfile.removeAttribute("open");
+            accountLink.setAttribute("aria-expanded", "false");
+        }
+        document.getElementById("closeProfile").addEventListener("click", closeProfile);
+        customerProfile.addEventListener("close", () => accountLink.setAttribute("aria-expanded", "false"));
+        customerProfile.addEventListener("click", event => {
+            if (event.target !== customerProfile) return;
+            const box = customerProfile.getBoundingClientRect();
+            if (event.clientX < box.left || event.clientX > box.right ||
+                event.clientY < box.top || event.clientY > box.bottom) closeProfile();
         });
 
         async function loadAccountAction() {
@@ -3204,7 +3193,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                     accountLink.textContent = "Sign in";
                     accountLink.href = "login.html";
                     accountLink.dataset.authenticated = "false";
-                    customerProfile.hidden = true;
+                    if (customerProfile.open) closeProfile();
                     return false;
                 }
                 const account = await response.json();
@@ -3230,13 +3219,13 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                 accountLink.textContent = fullName.split(/\s+/)[0];
                 accountLink.href = "#";
                 accountLink.setAttribute("aria-expanded", "false");
-                customerProfile.hidden = true;
+                if (customerProfile.open) closeProfile();
                 return true;
             } catch (error) {
                 accountLink.textContent = "Sign in";
                 accountLink.href = "login.html";
                 accountLink.dataset.authenticated = "false";
-                customerProfile.hidden = true;
+                if (customerProfile.open) closeProfile();
                 return false;
             }
         }

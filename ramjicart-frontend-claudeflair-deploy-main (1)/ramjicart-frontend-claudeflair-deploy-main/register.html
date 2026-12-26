@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=wa1" defer></script>
     <script src="js/cart.js" defer></script>
 
     
@@ -353,7 +353,7 @@
 
     </style>
 
-    <script src="js/auth-client.js?v=mobile-login-2" defer></script>
+    <script src="js/auth-client.js?v=wa1" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
@@ -381,7 +381,7 @@
 
             <!-- Registration Form -->
 
-            <form id="registrationForm">
+            <form id="registrationForm" method="post" inert>
 
                 
 
@@ -442,40 +442,6 @@
 
 
 
-                <div class="form-group" hidden>
-
-                    <label for="password" hidden>
-                        Password
-                    </label>
-
-                    <input
-                        type="password"
-                        id="password"
-                        name="password"
-                        placeholder="Password"
-                        autocomplete="new-password"
-                        minlength="8"
-                        hidden>
-
-                </div>
-
-
-
-                <div class="form-group" hidden>
-
-                    <label for="confirmPassword" hidden>
-                        Confirm Password
-                    </label>
-
-                    <input
-                        type="password"
-                        id="confirmPassword"
-                        name="confirmPassword"
-                        placeholder="Confirm Password"
-                        autocomplete="new-password"
-                        hidden>
-
-                </div>
 
                 <button type="button" id="googleRegisterButton">
                     Verify with Google
@@ -567,8 +533,13 @@
 
 
     <script>
-        document.addEventListener("DOMContentLoaded", function () {
+        document.addEventListener("DOMContentLoaded", async function () {
+            if ((await RamjicartAuth.clientConfig().catch(() => null))?.whatsappLogin) {
+                location.replace("/login.html?signup=1");
+                return;
+            }
             const registrationForm = document.getElementById("registrationForm");
+            registrationForm.inert = false;
             const nameInput = document.getElementById("fullname");
             const emailInput = document.getElementById("email");
             const mobileInput = document.getElementById("mobile");
@@ -625,22 +596,6 @@
                 if (!nameInput.value.trim() && identity.displayName) {
                     nameInput.value = identity.displayName;
                 }
-                ["password", "confirmPassword"].forEach(function(id) {
-                    const input = document.getElementById(id);
-                    const hide = Boolean(googleRegistrationIdentity.hasPassword);
-                    input.value = "";
-                    input.required = false;
-                    input.disabled = hide;
-                    input.hidden = hide;
-                    input.minLength = 8;
-                    const group = input.closest(".form-group");
-                    if (group) group.hidden = hide;
-                    const label = document.querySelector('label[for="' + id + '"]');
-                    if (label) {
-                        label.hidden = hide;
-                        label.textContent = id === "confirmPassword" ? "Confirm Ramjicart password" : "Create a Ramjicart password (optional, 8+ characters)";
-                    }
-                });
                 message.textContent = "Google verified. Naam, mobile aur terms confirm karein.";
                 message.style.color = "#17833d";
                 updateRequirements();
@@ -730,12 +685,6 @@
                     updateRequirements();
                     return;
                 }
-                const password = document.getElementById("password").value;
-                if (password !== document.getElementById("confirmPassword").value) {
-                    message.textContent = "Passwords do not match.";
-                    message.style.color = "#c62828";
-                    return;
-                }
                 existingAccountMessage.hidden = true;
                 message.textContent = "";
                 lockPage();
@@ -745,7 +694,6 @@
                         fullname: nameInput.value.trim(),
                         email: emailInput.value.trim(),
                         mobile: mobileInput.value.trim(),
-                        password: password
                     }, googleRegistrationIdentity);
                     const data = await response.json();
                     if (!response.ok) {

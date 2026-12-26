@@ -8,7 +8,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=wa1" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -242,7 +242,7 @@
             .forgot-password, #loginMessage { font-size: 14px; }
         }
     </style>
-    <script src="js/auth-client.js?v=mobile-login-2" defer></script>
+    <script src="js/auth-client.js?v=wa1" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
@@ -252,6 +252,7 @@
         @keyframes login-spin { to { transform:rotate(360deg); } }
         @media (prefers-reduced-motion:reduce) { #loginForm[aria-busy] #loginMessage::before { animation:none; } }
     </style>
+    <link rel="stylesheet" href="/css/customer-login.css">
 </head>
 
 <body data-page="login" data-surface="auth">
@@ -272,48 +273,6 @@
             <span>Fast login with Google</span>
             <span class="google-loading" aria-hidden="true"></span>
         </button>
-        <p class="google-divider">ya email aur password se</p>
-        <div>
-            <label for="loginemail">Email</label><br>
-            <input
-                type="email"
-                id="loginemail"
-                name="email"
-                placeholder="you@example.com" autocomplete="email"
-                required
-            >
-        </div>
-
-        <br>
-
-        <div>
-            <label for="loginpassword">password</label><br>
-            <input
-                type="password"
-                id="loginpassword"
-                name="password"
-                placeholder="Enter your password"
-                autocomplete="current-password"
-                required
-            >
-        </div>
-
-        <br>
-
-        <div>
-            <a href="#" class="forgot-password">
-                Generate password
-            </a>
-        </div>
-
-        <br>
-
-        <div>
-            <button type="submit" id="loginButton">
-                Sign in
-            </button>
-        </div>
-
         <div id="loginMessage"></div>
 
         <br>
@@ -327,7 +286,8 @@
 
     </form>
 
-    <script defer src="js/login.js"></script>
+    <script defer src="js/customer-login.js?v=wa2"></script>
+    <script defer src="js/login.js?v=wa2"></script>
 
 </body>
 </html>

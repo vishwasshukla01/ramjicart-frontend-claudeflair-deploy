@@ -52,11 +52,3 @@ nav a{color:#475062;font-size:14px}
 nav [aria-current]{color:#bd4409}
 @media(min-width:740px){.pair,#tickets{display:grid;grid-template-columns:1fr 1fr;gap:16px}.pair section{margin:0}#foods{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:370px){section{padding:13px}#cats a,#week span{font-size:11px}#jump{font-size:13px}}
-    .home-banner { margin:36px auto; max-width:728px; text-align:center; color:#62666b; font:12px/2 system-ui,sans-serif; container-type:inline-size }
-    .home-banner:has(ins[data-ad-status="unfilled"]),
-    #popular-food[hidden] + .home-banner,
-    #popular-food:not(:has(#foodList > *)) + .home-banner { display:none }
-    .home-banner .adsbygoogle { display:block; width:100%; height:60px; margin:auto }
-    @container (min-width: 320px) { .home-banner .adsbygoogle {width:320px;height:50px} }
-    @container (min-width: 468px) { .home-banner .adsbygoogle {width:468px;height:60px} }
-    @container (min-width: 728px) { .home-banner .adsbygoogle {width:728px;height:90px} }

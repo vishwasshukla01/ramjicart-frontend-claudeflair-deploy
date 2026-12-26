@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Ramjicart",
   "short_name": "Ramjicart",
-  "description": "Order food with Ramjicart.",
+  "description": "Order food and groceries from nearby restaurants and shops.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -18,6 +18,25 @@
       "src": "/images/ramjicart-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    }
+  ],
+  "lang": "en-IN",
+  "categories": [
+    "food",
+    "shopping"
+  ],
+  "shortcuts": [
+    {
+      "name": "My orders",
+      "url": "/orders.html"
+    },
+    {
+      "name": "Cart",
+      "url": "/cartpage.html"
+    },
+    {
+      "name": "Daily rewards",
+      "url": "/rewards.html"
     }
   ]
 }

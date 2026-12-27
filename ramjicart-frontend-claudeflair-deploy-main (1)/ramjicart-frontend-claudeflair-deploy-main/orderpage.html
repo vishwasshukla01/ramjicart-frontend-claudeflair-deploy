@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js?v=control1" defer></script><link rel="stylesheet" href="css/spotlight.css?v=4"><script defer src="js/shop-spotlight.js?v=6"></script>
+    <script src="js/api.js?v=control1" defer></script><link rel="stylesheet" href="css/spotlight.css?v=5"><script defer src="js/shop-spotlight.js?v=6"></script>
     <script src="js/cart.js" defer></script>
     <script src="js/auth-client.js" defer></script>
     
@@ -438,6 +438,11 @@ body [hidden] { display: none !important; }
 
     <h1 id="orderHeading">Your food is on the way!</h1>
 
+    <div class="order-offers">
+        <div data-spotlight data-page="order" hidden></div>
+        <div data-spotlight data-page="order" hidden></div>
+    </div>
+
     <h4 class="page-subtitle">
         Delicious food is on its way to your doorstep
     </h4>
@@ -596,7 +601,6 @@ body [hidden] { display: none !important; }
 
     </section>
 
-    <div data-spotlight data-page="order" hidden></div>
     <div class="home-navigation">
         <a href="orders.html">← My Orders</a>
     </div>

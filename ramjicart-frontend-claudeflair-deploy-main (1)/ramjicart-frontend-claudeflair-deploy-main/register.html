@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js?v=wa1" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
 
     
@@ -536,7 +536,7 @@
     <script>
         document.addEventListener("DOMContentLoaded", async function () {
             if ((await RamjicartAuth.clientConfig().catch(() => null))?.whatsappLogin) {
-                location.replace("/login.html?signup=1");
+                location.replace("/login.html?signup=1" + (new URLSearchParams(location.search).get("ads") === "1" ? "&ads=1" : ""));
                 return;
             }
             const registrationForm = document.getElementById("registrationForm");
@@ -708,7 +708,7 @@
                     message.textContent = data.message || "Registration successful.";
                     message.style.color = "#17833d";
                     window.setTimeout(function() {
-                        window.location.href = sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect || "index.html";
+                        window.location.href = new URLSearchParams(location.search).get("ads") === "1" ? "ads.html" : sessionStorage.getItem("returnRewards") && (!data.redirect || data.redirect === "/") ? "rewards.html" : data.redirect || "index.html";
                     }, 400);
                 } catch (error) {
                     message.textContent = error.message || "Registration failed. Please try again.";

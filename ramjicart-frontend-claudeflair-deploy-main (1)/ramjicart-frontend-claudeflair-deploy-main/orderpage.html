@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=control1" defer></script><link rel="stylesheet" href="css/spotlight.css?v=4"><script defer src="js/shop-spotlight.js?v=6"></script>
     <script src="js/cart.js" defer></script>
     <script src="js/auth-client.js" defer></script>
     
@@ -596,6 +596,7 @@ body [hidden] { display: none !important; }
 
     </section>
 
+    <div data-spotlight data-page="order" hidden></div>
     <div class="home-navigation">
         <a href="orders.html">← My Orders</a>
     </div>
@@ -612,7 +613,36 @@ const orderId = urlParams.get("id");
 
 
 /* Load Order */
+let orderStream;
+let trackingBusy = false, trackingAgain = false, trackingTimer;
 async function loadOrder() {
+    clearTimeout(trackingTimer);
+    if (trackingBusy) { trackingAgain = true; return; }
+    trackingBusy = true;
+    try {
+        await fetchOrder();
+    } finally {
+        trackingBusy = false;
+        const status = currentOrder?.status;
+        if (["cancelled","payment_failed","completed"].includes(status)) {
+            orderStream?.close();
+            orderStream = null;
+        } else if (status && status !== "payment_pending" && !orderStream) {
+            orderStream = window.RamjicartAPI?.liveUpdates?.("/api/customer/orders/"+orderId+"/events",loadOrder);
+        }
+        const refundPending = currentOrder?.refundStatus && !["not_required","success","manual_review"].includes(currentOrder.refundStatus);
+        if (trackingAgain) {
+            trackingAgain = false;
+            loadOrder();
+        } else if (orderId && !document.hidden &&
+                (refundPending || !["cancelled","completed","payment_failed"].includes(status))) {
+            const slow = ["accepted","preparing","paid"].includes(status) || refundPending;
+            const live = orderStream?.connected && !refundPending && status !== "payment_pending";
+            trackingTimer = setTimeout(loadOrder, live ? 90000 : slow ? 30000 : 15000);
+        }
+    }
+}
+async function fetchOrder() {
 
     if (!orderId) {
 
@@ -639,6 +669,9 @@ async function loadOrder() {
                     const snapshot = sessionStorage.getItem(cartKey);
                     if (snapshot && snapshot === JSON.stringify(RamjicartCart.items())) RamjicartCart.clear();
                     sessionStorage.removeItem(cartKey);
+                    const retrySlot = sessionStorage.getItem("pending-key:" + orderId);
+                    if (retrySlot?.startsWith("checkout:")) sessionStorage.removeItem(retrySlot);
+                    sessionStorage.removeItem("pending-key:" + orderId);
                 } catch (error) {
                     console.warn("Unable to update the local cart after payment.");
                 }
@@ -654,7 +687,7 @@ async function loadOrder() {
         }
 
         const response = await fetch(
-            `/api/customer/orders/${orderId}`
+            `/api/customer/orders/${orderId}${currentOrder ? "?tracking=1" : ""}`
         );
 
         const data = await response.json();
@@ -666,7 +699,9 @@ async function loadOrder() {
             );
         }
 
+        if (!data.items && currentOrder) data.items = currentOrder.items;
         currentOrder = data;
+        document.dispatchEvent(new CustomEvent("ramjicart:order-ad",{detail:{id:orderId,status:data.status}}));
 
         displayOrder(data);
         if (data.status !== "payment_pending") {
@@ -723,6 +758,9 @@ document.getElementById("retryCashfreePayment").addEventListener("click", async 
 function displayOrder(order) {
 
     const orderNotices = [order.statusText || ""];
+    if (order.collectAmount != null && !["completed","payment_pending","payment_failed","cancelled"].includes(order.status)) {
+        orderNotices.push("Pay at handover: ₹" + Number(order.collectAmount).toFixed(2));
+    }
     if (order.rejectionReason) orderNotices.push(`Reason: ${order.rejectionReason}`);
     if (order.refundStatus && order.refundStatus !== "not_required") {
         orderNotices.push(`Refund status: ${order.refundStatus.replaceAll("_", " ")}`);
@@ -1123,9 +1161,10 @@ document
 
 /* Load order when page opens */
 loadOrder();
-window.setInterval(function() {
-    if (!document.hidden) loadOrder();
-}, 15000);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimeout(trackingTimer);
+    else if (!trackingBusy) loadOrder();
+});
 
 
         });

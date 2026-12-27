@@ -1,0 +1,27 @@
+name: Ramjicart checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check page scripts and Cloudflare headers
+        run: |
+          cd "$(dirname "$(find . -name build_headers.py -print -quit)")"
+          python build_headers.py --check
+          for file in js/api.js js/shop-spotlight.js js/promote-shop.js js/fresh.js; do node --check "$file"; done
+          node - <<'JS'
+          const fs=require('fs');
+          for (const name of ['checkout','orderpage','resturenthomepage','resturentorderpage','resturentdeliverypage']) {
+            for(const script of fs.readFileSync(name+'.html','utf8').matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)) new Function(script[1]);
+          }
+          JS

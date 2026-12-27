@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -178,7 +178,7 @@
     let ready = false;
     let starting = false;
     function payLabel() {
-        return cashfreeConfig?.cashfreeEnabled ? "Pay fees with Cashfree" : "Place order";
+        return cashfreeConfig?.cashfreeEnabled ? "Pay fees with Cashfree" : "Place order · Pay at handover";
     }
     async function startCheckout() {
         if (starting || submitting || pendingOrderUrl) return;
@@ -190,7 +190,7 @@
             await Promise.all([loadCustomer(), loadPaymentConfig()]);
             ready = true;
             await updateQuote();
-            await loadBenefits();
+            if (!cashfreeConfig.pausedFeatures?.includes("rewards")) await loadBenefits();
         } catch (error) {
             message.textContent = error.message || "Check your connection and try again.";
             payButton.disabled = false;
@@ -383,8 +383,8 @@
                     : "Delivery charge";
             document.getElementById("platformFee").textContent = formatRupees(data.platformFee);
             document.getElementById("commissionFee").textContent = formatRupees(data.commissionAmount);
-            document.getElementById("onlinePaymentAmount").textContent = formatRupees(data.gatewayAmount);
-            document.getElementById("payLaterAmount").textContent = formatRupees(data.payLaterAmount);
+            document.getElementById("onlinePaymentAmount").textContent = formatRupees(cashfreeConfig.cashfreeEnabled ? data.gatewayAmount : 0);
+            document.getElementById("payLaterAmount").textContent = formatRupees(cashfreeConfig.cashfreeEnabled ? data.payLaterAmount : data.customerTotal);
             document.getElementById("customerTotal").textContent = formatRupees(data.customerTotal);
             const selectedOption = deliveryOptions.find(function(option) {
                 return option.code === data.deliveryOption;
@@ -475,14 +475,19 @@
             const response = await fetch("/api/customer/orders", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
-                body: JSON.stringify({ ...payload, checkoutKey })
+                body: JSON.stringify({ ...payload, checkoutKey, expectOnline: !!cashfreeConfig.cashfreeEnabled })
             });
             const data = await response.json();
-            if (response.ok || data.closed) sessionStorage.removeItem(retrySlot);
+            if ((response.ok && !data.paymentRequired) || data.closed) sessionStorage.removeItem(retrySlot);
             if (!response.ok) throw new Error(data.detail || data.message || "Could not place order.");
             if (data.paymentRequired) {
                 pendingOrderUrl = "orderpage.html?id=" + encodeURIComponent(data.orderId) + "&payment=return";
                 sessionStorage.setItem("pending-cart:" + data.orderId, cartSnapshot);
+                sessionStorage.setItem("pending-key:" + data.orderId, retrySlot);
+                if (!cashfreeConfig.cashfreeEnabled) {
+                    window.location.assign(pendingOrderUrl);
+                    return;
+                }
                 await loadCashfreeSdk();
                 const cashfree = window.Cashfree({ mode: data.cashfreeMode });
                 const result = await cashfree.checkout({

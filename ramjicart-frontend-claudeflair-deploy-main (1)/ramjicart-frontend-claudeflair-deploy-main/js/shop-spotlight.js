@@ -1,86 +1,158 @@
+function spotlightLink(ad) {
+    const link = document.createElement("a");
+    const external = !!ad.website;
+    if (external) {
+        const url = new URL(ad.website);
+        if (url.protocol !== "https:" || url.username || url.password) throw Error("Invalid destination");
+        link.href = url.href;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer nofollow sponsored";
+    } else {
+        link.href = "/restaurant.html?id=" + encodeURIComponent(ad.id);
+    }
+    link.className = "rc-promo";
+    const text = document.createElement("div");
+    const badge = document.createElement("small");
+    badge.textContent = ad.house ? "Ramjicart pick" : "Sponsored";
+    const title = document.createElement("strong");
+    title.textContent = ad.shop;
+    const detail = document.createElement("div");
+    detail.textContent = ad.headline;
+    const action = document.createElement("b");
+    action.textContent = external ? "Visit website ↗" : "View menu →";
+    text.append(badge, title, detail, action);
+    link.append(text);
+    if (/^(https:\/\/|\/(?!\/))/.test(ad.image)) {
+        const logo = new Image();
+        logo.alt = "";
+        logo.src = ad.image;
+        logo.onerror = () => logo.remove();
+        link.append(logo);
+    }
+    return link;
+}
+
 (() => {
-    const slot = document.querySelector('a[data-spotlight]');
-    if (!slot || !window.IntersectionObserver || !window.RamjicartAPI) return;
-    let enabled = !slot.hidden;
-    const original = slot.cloneNode(true);
-    original.hidden = false;
+    const slots = [...document.querySelectorAll("[data-spotlight]")];
+    if (!slots.length) return;
+    const page = slots[0].dataset.page;
+    let enabled = page === "home", version = 0, orderId;
+    const originals = slots.map(node => node.cloneNode(true));
     const daily = document.createElement("a");
     daily.href = "/daily.html";
     daily.textContent = "Ramjicart Daily →";
     daily.hidden = true;
-    slot.after(daily);
-    let current = slot, watcher, timer, visible = false, ticket, version = 0;
+    slots.find(node => node.getAttribute("href") === "/daily.html")?.after(daily);
+    const monitors = new Set();
     async function post(data) {
         const result = await fetch("/api/customer/ad", {method:"POST", headers:{"Content-Type":"application/json"},
             body:JSON.stringify(data)});
         return result.ok ? result.json() : {};
     }
-    function measure() {
-        clearTimeout(timer);
-        if (!visible || document.hidden || !ticket) return;
-        timer = setTimeout(() => {
-            if (!document.hidden && visible && ticket && current.isConnected) {
-                post({ticket}).catch(() => {});
-                ticket = null;
-                watcher.disconnect();
-            }
-        }, 2100);
-    }
-    async function refresh() {
-        const seq = ++version;
-        watcher?.disconnect();
-        clearTimeout(timer);
-        ticket = null;
-        visible = false;
-        const fallback = original.cloneNode(true);
-        current.replaceWith(fallback);
-        current = fallback;
-        daily.hidden = true;
-        current.hidden = !enabled;
-        if (!enabled || !RamjicartAPI.signedIn()) return;
-        const loc = window.RamjicartLocation?.get();
-        const lat = loc?.latitude ?? loc?.lat, lng = loc?.longitude ?? loc?.lng;
-        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-        const {ad} = await post({lat,lng});
-        if (!ad || seq !== version) return;
-        const link = original.cloneNode(false);
-        link.href = "restaurant.html?id=" + encodeURIComponent(ad.id);
-        const copy = document.createElement("span");
-        const tag = document.createElement("small");
-        tag.textContent = ad.house ? "Ramjicart pick" : "Sponsored";
-        const title = document.createElement("strong");
-        title.textContent = ad.shop;
-        copy.append(tag,document.createElement("br"),title,document.createElement("br"),ad.headline);
-        if (/^(https:\/\/|\/(?!\/))/.test(ad.image)) {
-            const logo = new Image(56,56);
-            logo.alt = "";
-            logo.src = ad.image;
-            logo.style.cssText = "border-radius:12px;object-fit:cover;margin-right:12px";
-            logo.onerror = () => logo.remove();
-            link.append(logo);
+    function watch(node, ticket, seq) {
+        let timer, visible = false, stopped = false;
+        function stop() {
+            stopped = true;
+            clearTimeout(timer);
+            observer.disconnect();
+            monitors.delete(monitor);
         }
-        copy.style.flex = "1";
-        link.append(copy,"Menu →");
-        current.replaceWith(link);
-        current = link;
-        daily.hidden = false;
-        if (ad.house) return;
-        ticket = ad.ticket;
-        watcher = new IntersectionObserver(entries => {
-            if (seq !== version) return;
+        function measure() {
+            clearTimeout(timer);
+            if (stopped || !visible || document.hidden || seq !== version) return;
+            timer = setTimeout(() => {
+                if (visible && !document.hidden && node.isConnected && seq === version)
+                    post({ticket}).catch(() => {});
+                stop();
+            }, 1000);
+        }
+        const observer = new IntersectionObserver(entries => {
             visible = entries[entries.length-1].intersectionRatio >= .5;
             measure();
         }, {threshold:[0,.5]});
-        watcher.observe(link);
+        const monitor = {stop,measure};
+        monitors.add(monitor);
+        observer.observe(node);
+        return stop;
+    }
+    function reset() {
+        version++;
+        if (page === "home") window.setHomeOffers?.([]);
+        monitors.forEach(m => m.stop());
+        daily.hidden = true;
+        originals.forEach((original,i) => {
+            const fallback = original.cloneNode(true);
+            fallback.hidden = !enabled || page === "order";
+            slots[i].replaceWith(fallback);
+            slots[i] = fallback;
+        });
+    }
+    async function refresh() {
+        reset();
+        const seq = version;
+        if (!enabled) return;
+        const config = await window.RamjicartMode?.();
+        if (seq !== version || config?.pausedFeatures?.includes("ads")) return;
+        if (!window.IntersectionObserver || !window.RamjicartAPI?.signedIn()) return;
+        const loc = window.RamjicartLocation?.get();
+        const lat = loc?.latitude ?? loc?.lat, lng = loc?.longitude ?? loc?.lng;
+        if (!orderId && (!Number.isFinite(lat) || !Number.isFinite(lng))) return;
+        if (page === "home") {
+            post({page:"hero",lat,lng}).then(({ads}) => {
+                if (seq !== version || !Array.isArray(ads)) return;
+                const offers = ads.filter(ad => ad.ticket).map(ad => {
+                    const link = spotlightLink(ad);
+                    return {ad, link, observe:node => watch(node,ad.ticket,seq)};
+                });
+                window.setHomeOffers?.(offers);
+            }).catch(() => {});
+        }
+        const {ads} = await post(orderId ? {page,orderId} : {page,lat,lng});
+        if (seq !== version || !Array.isArray(ads)) return;
+        if (page === "order" && !ads.length) {
+            const own = spotlightLink({house:true,shop:"Ramjicart Daily",headline:"Explore weekly and monthly meal plans."});
+            own.href = "/daily.html";
+            own.querySelector("b").textContent = "Explore plans →";
+            own.classList.add("rc-premium");
+            slots[0].replaceWith(own);
+            slots[0] = own;
+        }
+        ads.slice(0,slots.length).forEach((ad,i) => {
+            const link = spotlightLink(ad);
+            if (page === "order") link.classList.add("rc-premium");
+            if (originals[i].getAttribute("href") === "/daily.html") daily.hidden = false;
+            slots[i].replaceWith(link);
+            slots[i] = link;
+            if (!ad.house && ad.ticket) watch(link,ad.ticket,seq);
+        });
     }
     const load = () => refresh().catch(() => {});
-    document.addEventListener("ramjicart:rewards-ads", e => {
-        if (enabled === e.detail) return;
-        enabled = e.detail;
-        load();
+    if (page === "order") {
+        document.addEventListener("ramjicart:order-ad", ({detail}) => {
+            const next = ["cancelled","payment_failed","payment_pending"].includes(detail.status) ? null : detail.id;
+            if (orderId === next) return;
+            orderId = next;
+            enabled = !!next;
+            load();
+        });
+    } else {
+        document.addEventListener("ramjicart:location-saved", load);
+        document.addEventListener("ramjicart:rewards-ads", e => {
+            if (enabled === e.detail) return;
+            enabled = e.detail;
+            load();
+        });
+    }
+    document.addEventListener("visibilitychange", () => monitors.forEach(m => m.measure()));
+    let pausedAds = false;
+    document.addEventListener("ramjicart:mode", e => {
+        const paused = !!e.detail.pausedFeatures?.includes("ads");
+        if (paused) reset();
+        else if (pausedAds) queueMicrotask(load);
+        pausedAds = paused;
     });
-    document.addEventListener("visibilitychange", measure);
-    document.addEventListener("ramjicart:location-saved", load);
+    window.addEventListener("pagehide",reset);
     window.addEventListener("pageshow", e => { if (e.persisted) load(); });
-    load();
+    if (page === "home" && !window.setHomeOffers && document.readyState !== "complete") document.addEventListener("DOMContentLoaded",load,{once:true});
+    else load();
 })();

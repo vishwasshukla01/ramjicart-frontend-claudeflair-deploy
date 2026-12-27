@@ -5,17 +5,38 @@
 <meta name="robots" content="noindex"><title>Ramjicart Ads</title>
 <link rel="stylesheet" href="css/daily.css">
 <script src="config.js"></script><script defer src="js/config.js"></script>
-<script defer src="js/api.js"></script><script defer src="js/promote-shop.js?v=2"></script></head>
-<body><header><a href="resturenthomepage.html">Ramji<span>cart</span></a><a href="resturenthomepage.html">Back to shop</a></header>
-<main><section class="hero"><small>RAMJICART ADS · HOME & REWARDS</small><h1>Reach nearby customers</h1><p id="shop">Loading your shop…</p></section>
+<script defer src="js/api.js?v=advertiser"></script><script defer src="js/promote-shop.js?v=5"></script></head>
+<body><header><a href="/">Ramji<span>cart</span></a><a id="back" href="/">Home</a></header>
+<main><section class="hero"><small>RAMJICART ADS · LOCAL CAMPAIGNS</small><h1>Reach nearby customers</h1><p id="shop">Local campaigns for businesses and restaurants</p></section>
 <p role="status" id="notice"></p>
-<form class="panel" id="campaign" hidden><h2>Promote your menu</h2>
-<label>Banner headline<select name="creative"><option value="menu">Explore our menu</option><option value="popular">Discover our favourites</option><option value="local">Order from a local kitchen</option></select></label>
-<p>Your name, logo and menu link appear on Home and Rewards. One charge per viewer per day across both pages.</p>
+<section class="panel" id="welcome" hidden>
+<h2>Advertise your business</h2>
+<p>Reach nearby customers in your selected placement. Use your Google or WhatsApp login to create a business profile. No restaurant account required.</p>
+<a href="login.html?ads=1">Sign in or register →</a></section>
+<form id="business" method="post" class="panel" hidden>
+<h2>Create your advertiser profile</h2>
+<p>Your name, website and photo will appear in your ads. Check these details before saving.</p>
+<div class="row"><label>Business name<input name="name" autocomplete="organization" maxlength="80" required></label>
+<label>Contact number<input name="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 digits" required></label></div>
+<label>Website<input name="website" type="url" placeholder="https://example.in" maxlength="300" pattern="https://.+" required></label>
+<label>Business photo or logo (optional, up to 2 MB)<input type="file" name="logo" accept="image/jpeg,image/webp,image/png"></label>
+<h3>Where is your business?</h3>
+<label>Area and city<input name="locality" maxlength="100" placeholder="Gaur, Basti" required></label>
+<p>If you're at your business, use your current location. Otherwise enter its coordinates below.</p>
+<button type="button" id="locate">Use current location</button><p role="status" id="locationStatus"></p>
+<div class="row"><label>Latitude<input name="latitude" type="number" step="any" min="-90" max="90" required></label>
+<label>Longitude<input name="longitude" type="number" step="any" min="-180" max="180" required></label></div>
+<button class="primary">Save business &amp; continue</button></form>
+<form class="panel" id="campaign" hidden><h2 id="campaignTitle">Promote your menu</h2>
+<label hidden id="businessOptions">Banner headline<input name="headline" maxlength="70" placeholder="Class 10 &amp; 12 tuition in Basti"></label>
+<label id="restaurantOptions">Banner headline<select name="creative"><option value="menu">Explore our menu</option><option value="popular">Discover our favourites</option><option value="local">Order from a local kitchen</option></select></label>
+<p id="destination">Your shop name, logo and menu link appear in your selected placement.</p><p>One charge per viewer per day across all placements.</p>
+<label>Placement<select name="placement" style="width:100%;padding:12px;border-radius:12px"><option value="standard">Home &amp; Rewards</option><option value="order">Premium · Order confirmation</option><option value="hero">Premium · Home slider</option></select></label>
 <div class="row"><label>Radius (km)<input type="number" min="1" max="20" required name="radius" value="3"></label>
+
 <label>Total budget (₹)<input type="number" min="1" max="10000" required name="budget" value="100"></label>
 <label>Daily limit (₹)<input type="number" min="1" max="10000" required name="daily" value="10"></label>
 <label>Unique viewers per day<input type="number" min="1" name="viewLimit" placeholder="Use daily budget"></label></div>
 <p id="estimate"></p><p>Pay once through Cashfree. Your promotion starts after payment confirmation and runs until paused or spent. Remaining funds stay with this campaign. Reach is not guaranteed.</p>
 <button>Create campaign</button></form>
-<h2>Your campaigns</h2><div id="list" class="grid"></div></main></body></html>
+<h2 id="historyTitle" hidden>Your campaigns</h2><div id="list" class="grid"></div></main></body></html>

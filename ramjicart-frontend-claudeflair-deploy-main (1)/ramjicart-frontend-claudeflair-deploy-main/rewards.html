@@ -9,14 +9,15 @@
 <link rel="stylesheet" href="css/rewards.css">
 <script src="config.js"></script>
 <script defer src="js/config.js"></script>
-<script defer src="js/api.js?v=ads1"></script>
-<script defer src="js/shop-spotlight.js"></script>
+<script defer src="js/api.js?v=control1"></script>
+<script defer src="js/shop-spotlight.js?v=6"></script>
 <script defer src="js/layout.js"></script>
 <script defer src="js/rewards.js?v=rc2"></script>
     <meta name="theme-color" content="#0b1f3a">
     <link rel="apple-touch-icon" href="/images/ramjicart-app-192.png">
     <link rel="manifest" href="/manifest.json">
     <script src="/js/pwa.js" defer></script>
+<link rel="stylesheet" href="css/spotlight.css?v=4">
 </head>
 <body>
 <header><a href="/" class="brand"><img src="images/ramjicart-mark.png" alt="">Ramji<span>cart</span></a><a href="cartpage.html">Cart ↗</a></header>
@@ -30,14 +31,16 @@
 <section class="check"><h2>Daily check-in</h2><p>Seven days of rewards. Miss a day and the streak restarts. You keep your coins.</p><div id="week"></div><button id="claim"></button></section>
 <section class="quiz"><strong id="quizTitle">Quiz of the day</strong><h2 id="question"></h2><div id="answers"></div></section>
 </div>
+<a hidden data-spotlight data-page="rewards" class="rc-promo" href="/"><div><small>Ramjicart</small><strong>Hungry? Find a local favourite</strong><b>Browse shops →</b></div></a>
 <section id="invite"><h2>Play with friends</h2><p id="terms"></p><input id="link" aria-label="Invitation link" readonly><div><a id="whatsapp" class="pill" target="_blank" rel="noopener">WhatsApp</a> <button id="copy">Copy link</button> <button id="share">Share</button></div><p id="stats" role="status"></p></section>
 <div id="offers"><h2>My offers</h2><div id="tickets"></div></div>
 </div>
-<a data-spotlight hidden href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:#07594c;color:white;border-radius:16px;margin:16px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>Explore →</b></a>
+<a data-spotlight data-page='rewards' hidden href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:16px 18px;background:#07594c;color:white;border-radius:16px;margin:16px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>Explore →</b></a>
 <h2>Shop by category</h2>
 <div id="cats"></div>
 <h2>Popular Near You</h2>
 <div id="foods"><a href="/">Choose a location to find nearby food →</a></div>
+<a hidden data-spotlight data-page="rewards" class="rc-promo" href="#invite"><div><small>Ramjicart</small><strong>Play with friends</strong><b>Invite friends →</b></div></a>
 </main>
 <nav><a href="/">Home</a><a href="rewards.html" aria-current="page">Rewards</a><a href="orders.html">Orders</a><a href="contact.html">Help</a></nav>
 </body></html>

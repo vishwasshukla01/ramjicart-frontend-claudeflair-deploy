@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
 
     
@@ -874,12 +874,14 @@
            LOAD ORDERS
         ========================= */
 
-        async function loadOrders() {
+        let listRevision = "", listSequence = 0, pollingList = false;
+        async function loadOrders(background = false) {
+            const seq = ++listSequence;
 
             try {
 
                 const response = await fetch(
-                    "/api/restaurant/orders"
+                    "/api/restaurant/orders?revision=" + (background ? listRevision : "")
                 );
 
 
@@ -895,6 +897,8 @@
                 const data = await response.json();
 
 
+                if (seq !== listSequence || data.unchanged || (background && (updating || editingCode()))) return;
+                listRevision = data.revision || "";
                 allOrders = data.orders || [];
 
 
@@ -911,6 +915,8 @@
                     error
                 );
 
+                if (seq !== listSequence || background) return;
+                listRevision = "";
                 allOrders = [];
 
                 updateOrderStats();
@@ -1380,10 +1386,24 @@
         });
         loadRestaurantDetails();
         loadOrders();
+        function editingCode() {
+            return document.querySelector(".pickup-code:focus") ||
+                [...document.querySelectorAll(".pickup-code")].some(input => input.value);
+        }
+        async function refreshList() {
+            if (document.hidden || updating || pollingList || editingCode()) return;
+            pollingList = true;
+            try { await loadOrders(true); } finally { pollingList = false; }
+        }
+        const listStream = window.RamjicartAPI?.liveUpdates?.("/api/restaurant/orders/updates",refreshList);
+        let ticks = 0;
         window.setInterval(() => {
-            if (!document.hidden && !updating && !document.querySelector(".pickup-code:focus")
-                && ![...document.querySelectorAll(".pickup-code")].some(input => input.value)) loadOrders();
+            if (!listStream?.connected || ++ticks >= 6) {
+                ticks = 0;
+                refreshList();
+            }
         }, 15000);
+        document.addEventListener("visibilitychange", refreshList);
 
     
         });

@@ -171,6 +171,7 @@
     }
 
     function partnerLoginPath(path) {
+        if (path === "/api/advertiser/panel") return "login.html?ads=1";
         if (path.startsWith("/api/delivery/")) return "resturentloginpage.html?partner=delivery";
         if (path.startsWith("/api/restaurant/")) return "resturentloginpage.html";
         return "login.html";
@@ -475,6 +476,7 @@
     let menuGeneration = 0;
 
     async function apiFetch(input, init) {
+        if (input === "/api/config/public" && (!init?.method || init.method === "GET") && !init?.signal) return websiteConfig();
         if (typeof input !== "string" || init || !menuPath.test(input)) {
             return fetchResource(input, init);
         }
@@ -652,12 +654,156 @@
         });
     }
 
+    let configTask, configTime = 0;
+    function applyMode(config) {
+        const root = document.documentElement;
+        const paused = config.pausedFeatures || [];
+        const lite = ["lite","emergency"].includes(config.siteMode);
+        root.classList.toggle("rc-lite",lite);
+        for (const feature of ["ads","rewards","daily","payment"]) {
+            root.classList.toggle("rc-no-"+feature,paused.includes(feature));
+        }
+        if (!document.getElementById("rc-mode-style")) {
+            const style = document.createElement("style");
+            style.id = "rc-mode-style";
+            style.textContent = `
+                html.rc-lite *,html.rc-lite *::before,html.rc-lite *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important;backdrop-filter:none!important;box-shadow:none!important}
+                .rc-lite .highlights,.rc-lite .hero-galaxy-canvas,.rc-lite #rc-install,.rc-lite .market,
+                .rc-no-ads .rc-promo,.rc-no-ads [data-spotlight],.rc-no-ads a[href$="ads.html"],
+                .rc-no-rewards a[href$="rewards.html"],.rc-no-rewards #benefits,
+                .rc-no-daily details:has(form[data-action="subscribe"]),.rc-no-daily button[data-do="pay"]{display:none!important}
+                #rc-mode-note{display:block;padding:12px 15px;margin:10px auto;border-radius:14px;background:#fff2dd;color:#703609;font:600 14px/1.5 system-ui;max-width:650px}
+            `;
+            document.head.append(style);
+        }
+        const main = document.querySelector("main") || document.body;
+        let note = document.getElementById("rc-mode-note");
+        const info = [];
+        if (paused.includes("payment")) info.push("New orders are pay on delivery or pickup. Check existing online payments in Orders.");
+        if (paused.includes("daily") && location.pathname.endsWith("daily.html")) info.push("New plans are paused. Existing plans are still available.");
+        if (lite && !info.length) info.push("Lite mode is on. You can still browse and order.");
+        if (paused.includes("rewards") && location.pathname.endsWith("rewards.html")) info.push("Rewards are temporarily paused.");
+        if (info.length) {
+            if (!note) {
+                note = document.createElement("aside");
+                note.id = "rc-mode-note";
+                note.setAttribute("role","status");
+                const target = main.querySelector("section,form,h1");
+                if (target) target.before(note); else main.prepend(note);
+            }
+            note.textContent = info.join(" ");
+        } else note?.remove();
+        document.dispatchEvent(new CustomEvent("ramjicart:mode", {detail:config}));
+    }
+    async function websiteConfig() {
+        if (!configTask || Date.now()-configTime > 10000) {
+            configTime = Date.now();
+            configTask = fetchResource("/api/config/public").then(async response => {
+                if (response.ok) {
+                    const config = await response.clone().json();
+                    if (document.body) applyMode(config);
+                    else document.addEventListener("DOMContentLoaded", () => applyMode(config), {once:true});
+                }
+                else configTime = 0;
+                return response;
+            });
+        }
+        return (await configTask).clone();
+    }
+    window.RamjicartMode = async () => {
+        const response = await websiteConfig();
+        return response.ok ? response.json() : {};
+    };
+    if (/\/(?:index|restaurant|product|category|cartpage|daily|rewards|orders|orderpage)?(?:\.html)?$/.test(location.pathname)) {
+        window.RamjicartMode().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+            if (!document.hidden) window.RamjicartMode().catch(() => {});
+        });
+    }
     window.fetch = apiFetch;
     window.RamjicartLocation = Object.freeze({
         get: savedCustomerLocation,
         save: saveCustomerLocation
     });
+    // A hint triggers a fresh authorized read. Keep polling until a stream actually sends bytes.
+    function liveUpdates(path, refresh) {
+        let connected = false, stopped = false, pollOnly = false;
+        let controller, retryTimer, changeTimer, retry = 3000;
+        function notify() {
+            if (!changeTimer && !stopped && !document.hidden) {
+                changeTimer = setTimeout(() => {
+                    changeTimer = null;
+                    if (!document.hidden && !stopped) refresh();
+                }, 350);
+            }
+        }
+        async function connect() {
+            if (controller || document.hidden || stopped || pollOnly) return;
+            const active = new AbortController();
+            controller = active;
+            let watchdog;
+            const arm = () => {
+                clearTimeout(watchdog);
+                watchdog = setTimeout(() => active.abort(), 40000);
+            };
+            try {
+                arm();
+                const res = await apiStreamFetch(path, {headers:{Accept:"text/event-stream"},signal:active.signal});
+                if ([401,403,404].includes(res.status)) { pollOnly = true; return; }
+                if (!res.ok) return;
+                if (!(res.headers.get("content-type") || "").includes("text/event-stream")) {
+                    pollOnly = true;
+                    return;
+                }
+                const reader = res.body.getReader(), decoder = new TextDecoder();
+                let buffer = "";
+                while (!active.signal.aborted) {
+                    const {done,value} = await reader.read();
+                    if (done || active.signal.aborted) return;
+                    arm();
+                    if (!connected) { connected = true; notify(); }
+                    retry = 3000;
+                    buffer += decoder.decode(value,{stream:true});
+                    const frames = buffer.split(/\r?\n\r?\n/);
+                    buffer = frames.pop();
+                    if (frames.some(frame => /^event: refresh$/m.test(frame))) notify();
+                    if (buffer.length > 8192) return;
+                }
+            } catch { /* The existing timer is the fallback. */ }
+            finally {
+                clearTimeout(watchdog);
+                active.abort();
+                controller = null;
+                if (connected) notify();
+                connected = false;
+                if (!stopped && !document.hidden && !pollOnly) {
+                    retryTimer = setTimeout(connect, retry);
+                    retry = Math.min(60000, retry*2);
+                }
+            }
+        }
+        function pause() {
+            clearTimeout(retryTimer);
+            clearTimeout(changeTimer);
+            changeTimer = null;
+            controller?.abort();
+            connected = false;
+        }
+        function visibility() { if (document.hidden) pause(); else connect(); }
+        document.addEventListener("visibilitychange", visibility);
+        window.addEventListener("pagehide", pause);
+        window.addEventListener("pageshow", connect);
+        connect();
+        return {get connected() { return connected; }, close() {
+            stopped = true;
+            pause();
+            document.removeEventListener("visibilitychange",visibility);
+            window.removeEventListener("pagehide",pause);
+            window.removeEventListener("pageshow",connect);
+        }};
+    }
     window.RamjicartAPI = Object.freeze({
+        liveUpdates,
         fetch: apiFetch,
         fetchStream: apiStreamFetch,
         download: download,

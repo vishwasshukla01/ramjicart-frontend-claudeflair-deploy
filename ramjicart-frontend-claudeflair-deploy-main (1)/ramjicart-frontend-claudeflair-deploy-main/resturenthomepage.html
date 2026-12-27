@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js?v=reports2" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2923,7 +2923,7 @@ if (productForm) {
    ========================================= */
 
 let restaurantOrders = [];
-let orderPollingReady = false;
+let orderPollingReady = false, orderRevision = "", orderSequence = 0;
 const RESTAURANT_ORDER_FALLBACK_POLL_MS = 30000;
 let restaurantOrderStreamRunning = false;
 let restaurantOrderStreamConnected = false;
@@ -3135,7 +3135,8 @@ function renderNewOrderAlerts(pendingOrders) {
 async function loadRestaurantOrders({notify = false} = {}) {
     const errorMessage = document.getElementById("restaurantOrdersError");
     try {
-        const response = await fetch("/api/restaurant/orders");
+        const seq = ++orderSequence;
+        const response = await fetch("/api/restaurant/orders?revision=" + (notify ? orderRevision : ""));
         const contentType = response.headers.get("content-type") || "";
         const data = contentType.includes("application/json")
             ? await response.json()
@@ -3143,6 +3144,9 @@ async function loadRestaurantOrders({notify = false} = {}) {
         if (!response.ok) {
             throw new Error(data.message || "Orders could not be loaded.");
         }
+        if (seq !== orderSequence) return;
+        if (data.unchanged) { errorMessage.hidden = true; return; }
+        orderRevision = data.revision || "";
         restaurantOrders = data.orders || [];
         const pending = restaurantOrders.filter(order => order.status === "pending");
         if (notify && orderPollingReady) {
@@ -3234,7 +3238,7 @@ async function handleRestaurantOrderEvent(frame) {
         const value = separator < 0 ? "" : line.slice(separator + 1).replace(/^ /, "");
         if (field === "event") eventName = value;
     }
-    if (eventName === "orders_changed") {
+    if (eventName === "orders_changed" || eventName === "refresh") {
         await refreshRestaurantOrdersForEvents();
     }
 }
@@ -3245,7 +3249,10 @@ async function readRestaurantOrderEventStream(response, signal) {
     let buffer = "";
     try {
         while (restaurantOrderStreamRunning && !signal.aborted) {
-            const result = await reader.read();
+            const watchdog = setTimeout(() => {
+                if (restaurantOrderStreamController?.signal === signal) restaurantOrderStreamController.abort();
+            }, 40000);
+            const result = await reader.read().finally(() => clearTimeout(watchdog));
             if (result.done) return;
             buffer += decoder.decode(result.value, {stream: true});
             let separator;
@@ -3268,7 +3275,7 @@ async function connectRestaurantOrderEventStream() {
         restaurantOrderStreamController = controller;
         try {
             const response = await window.RamjicartAPI.fetchStream(
-                "/api/restaurant/orders/events",
+                "/api/restaurant/orders/updates",
                 {headers: {Accept: "text/event-stream"}, signal: controller.signal}
             );
             if (!response.ok) {
@@ -3276,6 +3283,9 @@ async function connectRestaurantOrderEventStream() {
                 throw new Error(data.detail || "Live order updates are unavailable.");
             }
             const contentType = response.headers.get("content-type") || "";
+            if (contentType.includes("application/json") && (await response.json()).pollOnly) {
+                return; // The fallback timer remains active until the page closes.
+            }
             if (!contentType.toLowerCase().includes("text/event-stream")) {
                 throw new Error("The server did not return a live order stream.");
             }
@@ -3288,7 +3298,7 @@ async function connectRestaurantOrderEventStream() {
             await readRestaurantOrderEventStream(response, controller.signal);
             throw new Error("The live order stream disconnected.");
         } catch (error) {
-            if (!restaurantOrderStreamRunning || controller.signal.aborted) break;
+            if (!restaurantOrderStreamRunning) break;
             console.error("Restaurant order stream disconnected:", error);
         } finally {
             restaurantOrderStreamConnected = false;

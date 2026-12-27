@@ -1,0 +1,20 @@
+a.rc-promo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px;margin:16px 0 8px;border-radius:22px;background:linear-gradient(115deg,#073c36,#086952);color:white;text-decoration:none;font:500 14px/1.42 system-ui;overflow-wrap:anywhere}
+.rc-promo small{display:inline-block;font:650 11px system-ui;color:#ffdd98;border:1px solid #ffdd9866;padding:3px 8px;border-radius:7px}
+.rc-promo strong{display:block;font:750 21px/1.15 system-ui;letter-spacing:-.6px;margin:10px 0 5px}
+.rc-promo b{display:inline-block;border-radius:30px;background:#ffdb9e;color:#1a352c;padding:8px 14px;margin-top:14px;font-size:13px}
+.rc-promo img{width:min(36%,140px);aspect-ratio:1;object-fit:cover;border-radius:18px;flex:none}
+.rc-promo:focus-visible{outline:3px solid #fb782b;outline-offset:3px}
+
+[data-spotlight][hidden]{display:none!important}
+a.rc-promo.rc-premium{display:flex;flex-direction:column-reverse;align-items:stretch;background:linear-gradient(135deg,#241a32,#502441);padding:20px;gap:18px;width:calc(100% - 32px);max-width:500px;margin:24px auto;box-sizing:border-box;text-align:left}
+.rc-promo.rc-premium strong{font-size:28px}
+.rc-promo.rc-premium img{width:100%;height:clamp(180px,52vw,280px);object-fit:cover;background:#fff7ea;border-radius:14px}
+.rc-promo.rc-premium b{font-size:15px;padding:11px 20px}
+
+#fresh .special.rc-sponsored .dish-art{background-size:cover;background-repeat:no-repeat}
+#fresh .special.rc-sponsored .banner-brand{color:#ffd577;font-size:12px;letter-spacing:.4px}
+#fresh .special.rc-sponsored h1{width:58%;margin:10px 0 14px;font-size:clamp(21px,6vw,40px);overflow-wrap:anywhere}
+#fresh .special.rc-sponsored h1 :is(span,em){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+#fresh .special.rc-sponsored h1 span{color:white}
+#fresh .special.rc-sponsored h1 em{margin-top:6px;font:600 clamp(13px,3.5vw,19px)/1.25 system-ui;letter-spacing:0;color:#ffdb99}
+#fresh .special .slide-controls[hidden],#fresh .special .slide-controls button[hidden]{display:none!important}

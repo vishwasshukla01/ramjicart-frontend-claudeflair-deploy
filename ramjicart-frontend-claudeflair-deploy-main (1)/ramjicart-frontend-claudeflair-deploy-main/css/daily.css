@@ -36,3 +36,6 @@ progress{width:100%;accent-color:#067864}
 
 input[type="checkbox"]{display:inline-block;width:19px;min-height:19px;vertical-align:middle;accent-color:#07594c}
 output{white-space:pre-line}
+
+#campaign [hidden],#campaign[hidden],#business[hidden],#welcome[hidden]{display:none!important}
+#list small{color:#086453;display:inline-block;margin-right:12px}

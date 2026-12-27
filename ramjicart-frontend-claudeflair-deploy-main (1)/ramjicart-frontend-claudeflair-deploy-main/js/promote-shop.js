@@ -2,20 +2,68 @@
     const get = id => document.getElementById(id);
     const form = get("campaign"), notice = get("notice");
     const money = p => "₹" + (p/100).toFixed(2);
-    let busy = false, rate;
+    let busy = false, rate, prices;
     function estimate() {
         const fields = form.elements;
+        if (!prices) return;
+        rate = prices[fields.placement.value];
         fields.daily.max = fields.budget.value;
         const max = Math.floor(fields.daily.value*100/rate);
         fields.viewLimit.max = max;
         const limit = Number(fields.viewLimit.value || max);
         get("estimate").textContent = (limit > max ? "Lower your viewer limit or raise the daily budget. " :
-            "Daily cap: " + limit + " viewers · " + money(limit*rate) + ". ") + money(rate) + " per qualifying viewer per shop per day. Up to " +
-            Math.floor(fields.budget.value*100/rate) + " paid views. At least half the banner must be visible for two seconds.";
+            "Daily cap: " + limit + " viewers · " + money(limit*rate) + ". ") + money(rate) + " per qualifying viewer per business per day. Up to " +
+            Math.floor(fields.budget.value*100/rate) + " paid views. At least half the banner must be visible for one continuous second.";
     }
     form.oninput = estimate;
+    const business = get("business");
+    get("locate").onclick = () => {
+        const status = get("locationStatus");
+        const fail = () => { status.textContent = "Location unavailable. Enter coordinates manually."; };
+        if (!navigator.geolocation) return fail();
+        status.textContent = "Finding location…";
+        navigator.geolocation.getCurrentPosition(({coords}) => {
+            business.elements.latitude.value = coords.latitude.toFixed(6);
+            business.elements.longitude.value = coords.longitude.toFixed(6);
+            status.textContent = "Check the coordinates before saving.";
+        }, fail, {timeout:12000,enableHighAccuracy:true});
+    };
+    business.onsubmit = event => {
+        event.preventDefault();
+        const payload = new FormData(business);
+        if (payload.get("logo")?.size > 2097152) {
+            notice.textContent = "Choose an image under 2 MB.";
+            notice.scrollIntoView();
+            return;
+        }
+        payload.set("action","register");
+        run(payload);
+    };
     function draw(data) {
-        rate = data.rate;
+        get("welcome").hidden = true;
+        get("shop").textContent = data.shop || "Set up your business";
+        business.hidden = !data.register;
+        if (data.register) {
+            business.elements.phone.value = (data.phone || "").replace(/\D/g,"").slice(-10);
+            return;
+        }
+        get("historyTitle").hidden = false;
+        if (data.independent) {
+            get("campaignTitle").textContent = "Promote your business";
+            get("restaurantOptions").hidden = true;
+            get("businessOptions").hidden = false;
+            form.elements.headline.required = true;
+            get("destination").textContent = "Visit website → " + data.website;
+        } else {
+            get("back").href = "resturenthomepage.html";
+            get("back").textContent = "Back to shop";
+        }
+        prices = {standard:data.rate,order:data.orderRate,hero:data.orderRate};
+        const choices = form.elements.placement.options;
+        choices[0].textContent = "Home & Rewards · " + money(data.rate) + "/view";
+        choices[2].textContent = 'Premium · Home slider · ' + money(data.orderRate) + '/view';
+        choices[2].disabled = choices[1].disabled = !data.orderRate;
+        choices[1].textContent = "Premium · Order confirmation · " + money(data.orderRate) + "/view";
         get("shop").textContent = data.shop;
         form.hidden = false;
         estimate();
@@ -33,6 +81,7 @@
                 add("button",text).onclick = () => run({action:key,id:ad.id});
             }
             add("small", "#" + ad.id + " · " + ad.radius + " km");
+            add("small", ad.hero ? "Premium · Home slider" : ad.premium ? "Premium · Order confirmation" : "Home & Rewards");
             add("h3", ad.headline);
             add("b", !ad.approved ? "Disabled by owner" : !ad.paid ? "Awaiting payment" :
                 ad.paused ? "Paused" : ad.budget-ad.spent < ad.rate ? "Complete" : ad.todayViews >= Math.floor(ad.daily/ad.rate) ? "Daily limit reached" : "Active");
@@ -67,7 +116,7 @@
         }
     }
     async function request(data) {
-        const response = await fetch("/api/restaurant/ads", data ? {method:"POST",
+        const response = await fetch("/api/advertiser/panel", data instanceof FormData ? {method:"POST",body:data} : data ? {method:"POST",
             headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : undefined);
         const result = await response.json();
         if (!response.ok) throw Error(result.message || result.detail || "Please refresh and try again.");
@@ -112,5 +161,6 @@
         run({...data,action:"create",rate});
     };
     const id = new URLSearchParams(location.search).get("verify");
+    if (!RamjicartAPI.signedIn()) { get("welcome").hidden = false; return; }
     run(id ? {action:"verify",id} : null);
 })();

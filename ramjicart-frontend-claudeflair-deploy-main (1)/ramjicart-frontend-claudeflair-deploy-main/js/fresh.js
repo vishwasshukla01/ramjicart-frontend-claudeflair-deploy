@@ -55,7 +55,42 @@
     const position = i => (i % 4 * 100 / 3) + '% ' + (Math.floor(i / 4) * 100 / 3) + '%';
     const browse = document.querySelector('#browseSpecial');
     const controls = document.querySelectorAll('.slide-controls button');
+    let offers = [], unwatch;
+    const brand = document.querySelector('.special .banner-brand');
+    const originalBrand = [...brand.childNodes];
+    const originalCTA = browse.textContent;
     function slide(i) {
+        unwatch?.();
+        unwatch = null;
+        const offer = offers[i];
+        banner.classList.toggle("rc-sponsored", !!offer);
+        const art = banner.querySelector(".dish-art");
+        if (offer) {
+            const {ad,link} = offer;
+            banner.dataset.slide = "2";
+            brand.textContent = "Sponsored";
+            const headline = document.createElement("em");
+            headline.textContent = ad.headline;
+            const name = document.createElement("span");
+            name.textContent = ad.shop;
+            banner.querySelector("h1").replaceChildren(name,headline);
+            const photo = link.querySelector("img");
+            art.style.backgroundImage = photo ? "url(" + JSON.stringify(photo.src) + ")" : "none";
+            art.style.backgroundPosition = "center";
+            browse.href = link.href;
+            browse.target = link.target;
+            browse.rel = link.rel;
+            browse.textContent = link.querySelector("b").textContent;
+            browse.setAttribute("aria-label", browse.textContent + " " + ad.shop);
+            controls.forEach((b,j) => b.setAttribute("aria-pressed",String(i === j)));
+            unwatch = offer.observe(banner);
+            return;
+        }
+        brand.replaceChildren(...originalBrand);
+        art.style.removeProperty("background-image");
+        browse.textContent = originalCTA;
+        browse.removeAttribute("target");
+        browse.removeAttribute("rel");
         const [title, ending, , photo] = slides[i];
         banner.dataset.slide = String(i);
         const em = document.createElement('em');
@@ -78,12 +113,13 @@
         clearTimeout(timer);
         pause.textContent = paused ? '▶' : 'Ⅱ';
         pause.setAttribute('aria-label', paused ? 'Play slides' : 'Pause slides');
-        if (!paused && !document.hidden && !touch && !browse.matches(':focus-visible')) {
+        if (!document.documentElement.classList.contains("rc-lite") && offers.length !== 1 && !paused && !document.hidden && !touch && !browse.matches(':focus-visible')) {
             timer = setTimeout(() => show(current + 1), 3000);
         }
     }
     function show(index) {
-        current = (index + slides.length) % slides.length;
+        const size = offers.length || slides.length;
+        current = (index + size) % size;
         slide(current);
         if (!motion.matches) {
             for (const part of banner.querySelectorAll('.dish-art, h1')) {
@@ -114,6 +150,18 @@
             show(current + (dx < 0 ? 1 : -1));
         } else schedule();
     }, {passive:false});
+    const labels = Array.from(controls,b => b.getAttribute("aria-label"));
+    window.setHomeOffers = items => {
+        offers = items.slice(0,controls.length);
+        controls.forEach((b,i) => {
+            b.hidden = !!offers.length && i >= offers.length;
+            b.setAttribute("aria-label",offers[i]?.ad.shop || labels[i]);
+        });
+        pause.parentElement.hidden = offers.length === 1;
+        pause.parentElement.setAttribute("aria-label",offers.length ? "Sponsored businesses" : "Featured categories");
+        show(0);
+    };
+    document.addEventListener("ramjicart:mode",schedule);
     slide(0);
     schedule();
     const market = document.querySelector('.market');
@@ -137,7 +185,7 @@
             const index = slides.findIndex(slide => slide[4].test(name.trim()));
             if (index >= 0) {
                 destinations[index] = url;
-                if (current === index) browse.href = url;
+                if (!offers.length && current === index) browse.href = url;
             }
             const i = matches.findIndex(pattern => pattern.test(name));
             const tile = photos.findIndex(pattern => pattern.test(name));

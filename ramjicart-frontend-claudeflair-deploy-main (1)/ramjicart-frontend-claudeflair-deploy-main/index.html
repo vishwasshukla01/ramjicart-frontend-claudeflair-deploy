@@ -200,7 +200,7 @@
 </style>
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js?v=ads1" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
 
     
@@ -2553,13 +2553,14 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 #fresh #customerProfile #closeProfile {background:#e7e1fc!important;color:#45318b!important;border-radius:50%;width:44px;font-size:24px;padding:0}
 #fresh #customerProfile #signOutButton {width:100%;margin-top:16px;background:#fce9e7!important;color:#982718!important;border-radius:14px;font-weight:700}
 </style>
-    <script src="js/shop-spotlight.js" defer></script>
-    <script src="js/fresh.js?v=categories2" defer></script>
+    <script src="js/shop-spotlight.js?v=6" defer></script>
+    <script src="js/fresh.js?v=hero6" defer></script>
     <link rel="stylesheet" href="css/notifications.css?v=alerts6">
     <script src="js/notifications.js?v=alerts6" defer></script>
     <meta name="theme-color" content="#0b1f3a">
     <link rel="apple-touch-icon" href="/images/ramjicart-app-192.png">
     <link rel="stylesheet" href="/css/install.css">
+<link rel="stylesheet" href="css/spotlight.css?v=5">
 </head>
 
 <body id="fresh" data-theme="4" data-page="index" data-surface="night">
@@ -2625,7 +2626,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         <section>
 
             <h2>Shop by category</h2>
-            <a data-spotlight href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07594c;color:white;border-radius:16px;margin:12px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>7 / 15 / 30 days &#8594;</b></a>
+            <a href="/daily.html" style="display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:#07594c;color:white;border-radius:16px;margin:12px 0;text-decoration:none"><span><strong>Ramjicart Daily</strong><br>Weekly &amp; monthly plans</span><b>7 / 15 / 30 days &#8594;</b></a>
 
             <div id="categoryList">
 
@@ -2723,7 +2724,8 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 
         </section>
 
-        <section id="savedPanel" hidden aria-labelledby="savedTitle">
+        <a hidden data-spotlight data-page="home" class="rc-promo" href="/rewards.html"><div><small>Ramjicart</small><strong>Earn Ramji Coins</strong><b>Explore rewards →</b></div></a>
+<section id="savedPanel" hidden aria-labelledby="savedTitle">
             <h2 id="savedTitle">Saved on this device</h2>
             <div id="savedList"></div>
         </section>
@@ -2774,6 +2776,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             <a href="/about">About Ramjicart</a>
             <a href="/about#team">Meet our team</a>
             <a href="contact.html">Customer support</a>
+            <a href="ads.html">Advertise with us</a>
         </nav>
     </div>
 

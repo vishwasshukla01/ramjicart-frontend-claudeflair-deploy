@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=control1" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -610,12 +610,13 @@ tabs.addEventListener("click", event => {
     if (button) showPanel(button.dataset.panel);
 });
 showPanel("offers");
-let pendingAction = false;
+let pendingAction = false, deliverySequence = 0, lastSummary = 0, liveBusy = false;
 document.querySelector(".delivery-page").addEventListener("click", async event => {
     const button = event.target.closest("[data-action]");
     if (!button || pendingAction) return;
     const id = button.dataset.order;
     button.disabled = true;
+    deliverySequence++;
     pendingAction = true;
     try {
         switch (button.dataset.action) {
@@ -721,20 +722,23 @@ async function loadDeliveryProfile() {
 
 /* Load dashboard */
 
-async function loadDashboard() {
+async function loadDashboard(data) {
+    if (!data) deliverySequence++;
 
     try {
 
-        const response = await fetch(
-            "/api/delivery/dashboard"
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(
-                data.message || "Unable to load dashboard"
+        if (!data) {
+            const response = await fetch(
+                "/api/delivery/dashboard"
             );
+
+            data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(
+                    data.message || "Unable to load dashboard"
+                );
+            }
         }
 
 
@@ -810,25 +814,28 @@ function renderDeliveryHistory(orders) {
 
 /* Load available orders */
 
-async function loadAvailableOrders() {
+async function loadAvailableOrders(data) {
+    if (!data) deliverySequence++;
 
     const container =
         document.getElementById("availableOrders");
 
     try {
 
-        const response = await fetch(
-            "/api/delivery/orders/available"
-        );
-
-        const data = await response.json();
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.message || "Unable to load orders"
+        if (!data) {
+            const response = await fetch(
+                "/api/delivery/orders/available"
             );
 
+            data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.message || "Unable to load orders"
+                );
+
+            }
         }
 
 
@@ -1047,7 +1054,8 @@ async function acceptDelivery(orderId) {
 
 /* Load current delivery */
 
-async function loadCurrentDelivery() {
+async function loadCurrentDelivery(data) {
+    if (!data) deliverySequence++;
 
     const container =
         document.getElementById("currentDelivery");
@@ -1062,19 +1070,21 @@ async function loadCurrentDelivery() {
 
     try {
 
-        const response = await fetch(
-            "/api/delivery/orders/current"
-        );
-
-        const data = await response.json();
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.message || "Unable to load delivery"
+        if (!data) {
+            const response = await fetch(
+                "/api/delivery/orders/current"
             );
 
+            data = await response.json();
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.message || "Unable to load delivery"
+                );
+
+            }
         }
 
 
@@ -1166,7 +1176,8 @@ async function loadCurrentDelivery() {
                         ${(order.items || []).map(function(item) {
                             return `<div class="order-item-row"><span>${escapeHtml(item.quantity)} × ${escapeHtml(item.name)}</span></div>`;
                         }).join("")}
-                        <div class="order-total"><span>Restaurant payout</span><span>₹${escapeHtml(order.restaurantPayout)}</span></div>
+                        ${order.collectAmount == null ? "" : `<div class="order-total"><span>Collect from customer</span><span>₹${escapeHtml(order.collectAmount)}</span></div>`}
+                    <div class="order-total"><span>Restaurant payout</span><span>₹${escapeHtml(order.restaurantPayout)}</span></div>
                     </div>
                     <div class="button-group">${actionButtons}</div>
                     <div class="otp-box" ${order.statusCode === "assigned" ? "hidden" : ""}>
@@ -1469,13 +1480,35 @@ async function verifyDeliveryOtp(orderId) {
 }
 
 
+async function refreshLive(background = false) {
+    const editing = () => document.activeElement.matches("[data-delivery-otp]");
+    if (background && (document.hidden || pendingAction || liveBusy || editing())) return;
+    const seq = ++deliverySequence;
+    const summary = !background || Date.now() - lastSummary >= 120000;
+    liveBusy = true;
+    try {
+        const response = await fetch("/api/delivery/dashboard?live=1&summary=" + Number(summary));
+        const data = await response.json();
+        if (seq !== deliverySequence || (background && (pendingAction || editing()))) return;
+        if (!response.ok) throw Error(data.message || "Unable to refresh delivery orders.");
+        if (!data.current || !data.available) {
+            // Older servers return only the dashboard summary.
+            await Promise.all([loadDashboard(data),loadAvailableOrders(),loadCurrentDelivery()]);
+            return;
+        }
+        if (data.summary) {
+            await loadDashboard(data.summary);
+            lastSummary = Date.now();
+        }
+        await Promise.all([loadAvailableOrders(data.available),loadCurrentDelivery(data.current)]);
+    } catch (error) {
+        if (seq === deliverySequence) document.getElementById("ordersMessage").textContent = error.message;
+    } finally {
+        liveBusy = false;
+    }
+}
 async function refreshDeliveryDashboard() {
-    await Promise.all([
-        loadDeliveryProfile(),
-        loadDashboard(),
-        loadAvailableOrders(),
-        loadCurrentDelivery()
-    ]);
+    await Promise.all([loadDeliveryProfile(),refreshLive()]);
 }
 
 document.getElementById("refreshDashboardButton").addEventListener(
@@ -1507,13 +1540,15 @@ document.getElementById("deliveryLogoutButton").addEventListener("click", async 
 
 refreshDeliveryDashboard();
 
-window.setInterval(function() {
-    if (!document.hidden && !pendingAction && !document.activeElement.matches("[data-delivery-otp]")) {
-        loadDashboard();
-        loadAvailableOrders();
-        loadCurrentDelivery();
+const driverStream = window.RamjicartAPI?.liveUpdates?.("/api/delivery/orders/events", () => refreshLive(true));
+let driverTicks = 0;
+window.setInterval(() => {
+    if (!driverStream?.connected || ++driverTicks >= 4) {
+        driverTicks = 0;
+        refreshLive(true);
     }
 }, 15000);
+document.addEventListener("visibilitychange", () => refreshLive(true));
 
 
         });

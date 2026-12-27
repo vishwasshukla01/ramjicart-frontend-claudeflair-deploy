@@ -3,6 +3,11 @@
     const byId = id => document.getElementById(id);
     const form = byId("loginForm");
     const partner = !!byId("partnerHeading");
+    const ads = !partner && new URLSearchParams(location.search).get("ads") === "1";
+    if (ads) {
+        const join = form.querySelector('a[href="register.html"]');
+        if (join) join.href = "register.html?ads=1";
+    }
     const driver = partner && new URLSearchParams(location.search).get("partner") === "delivery";
     const role = driver ? "delivery_partner" : partner ? "restaurant" : "customer";
     const home = driver ? "resturentdeliverypage.html" : partner ? "resturenthomepage.html" : "index.html";
@@ -56,7 +61,7 @@
             const next = await work();
             if (next) {
                 show("Signed in. Opening your page…", "success-message");
-                location.replace(next);
+                location.replace(ads && !next.startsWith("register.html") ? "ads.html" : next);
                 leaving = true;
             }
         } catch (error) {
@@ -79,7 +84,7 @@
             const identity = await RamjicartAuth.currentGoogleIdentity();
             if (steps) return steps.googleSignup(identity);
             if (!identity) throw new Error("Google session expired. Try again.");
-            return "register.html?google=1";
+            return ads ? "register.html?google=1&ads=1" : "register.html?google=1";
         }
         if (!response.ok) throw new Error(data.message || "Sign-in failed. Please try again.");
         if (!partner && (!data.redirect || data.redirect === "/")) {

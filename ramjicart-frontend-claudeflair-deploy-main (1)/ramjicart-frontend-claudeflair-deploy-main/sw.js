@@ -28,7 +28,7 @@ self.addEventListener('push', event => {
     self.registration.showNotification('Ramjicart', {
       body: 'Open Ramjicart to view your latest updates.',
       tag: 'ramjicart-' + payload.data.notice,
-      icon: '/images/ramjicart-192.png',
+      icon: '/images/ramjicart-app-192.png',
       data: {ramjicart: 'inbox'}
     }),
     self.clients.matchAll({type:'window'}).then(tabs => {

@@ -286,7 +286,7 @@
             const worker = await waitForDevice(navigator.serviceWorker.ready, "Service worker");
             await worker.showNotification("Ramjicart", {
                 body: "Open Ramjicart to view your latest updates.",
-                icon: "/images/ramjicart-192.png",
+                icon: "/images/ramjicart-app-192.png",
                 tag: "ramjicart-preview",
                 data: {ramjicart:"inbox"}
             });

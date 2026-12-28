@@ -109,13 +109,20 @@ function spotlightLink(ad) {
         }
         const {ads} = await post(orderId ? {page,orderId} : {page,lat,lng});
         if (seq !== version || !Array.isArray(ads)) return;
-        if (page === "order" && !ads.length) {
-            const own = spotlightLink({house:true,shop:"Ramjicart Daily",headline:"Explore weekly and monthly meal plans."});
-            own.href = "/daily.html";
-            own.querySelector("b").textContent = "Explore plans →";
-            own.classList.add("rc-premium");
-            slots[0].replaceWith(own);
-            slots[0] = own;
+        if (page === "order") {
+            const picks = [
+                ["Ramjicart Daily", "Explore weekly and monthly meal plans.", "/daily.html", "Explore plans"],
+                ["Ramjicart Rewards", "Check your rewards and available offers.", "/rewards.html", "View rewards"]
+            ];
+            for (let i = ads.length; i < slots.length; i++) {
+                const [shop, headline, href, action] = picks[i - ads.length];
+                const own = spotlightLink({house:true, shop, headline});
+                own.href = href;
+                own.querySelector("b").textContent = action + " \u2192";
+                own.classList.add("rc-premium");
+                slots[i].replaceWith(own);
+                slots[i] = own;
+            }
         }
         ads.slice(0,slots.length).forEach((ad,i) => {
             const link = spotlightLink(ad);

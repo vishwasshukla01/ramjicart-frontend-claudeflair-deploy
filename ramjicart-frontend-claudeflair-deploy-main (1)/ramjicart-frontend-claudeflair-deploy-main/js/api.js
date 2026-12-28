@@ -411,7 +411,85 @@
         }
     }
 
+    let widgetScript;
+    function loadVerification() {
+        if (window.turnstile) return Promise.resolve();
+        if (!widgetScript) widgetScript = new Promise((resolve, reject) => {
+            const script = document.createElement("script");
+            const timer = setTimeout(fail, 15000);
+            function fail() {
+                clearTimeout(timer);
+                widgetScript = null;
+                script.remove();
+                reject(new Error("Verification unavailable"));
+            }
+            script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+            script.onerror = fail;
+            script.onload = () => {
+                clearTimeout(timer);
+                if (window.turnstile) resolve();
+                else fail();
+            };
+            document.head.append(script);
+        });
+        return widgetScript;
+    }
+
+    async function verifyBrowser(sitekey, action) {
+        await loadVerification();
+        const dialog = document.createElement("dialog");
+        const slot = document.createElement("div");
+        const cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.textContent = "Cancel";
+        dialog.append("Verifying your request...", slot, cancel);
+        document.body.append(dialog);
+        let widget, timer;
+        try {
+            dialog.showModal();
+            return await new Promise((resolve, reject) => {
+                const fail = () => {
+                    reject(new Error("Verification incomplete"));
+                    return true;
+                };
+                cancel.onclick = fail;
+                dialog.oncancel = fail;
+                timer = setTimeout(fail, 90000);
+                widget = window.turnstile.render(slot, {
+                    sitekey, action, appearance: "interaction-only", size: "compact",
+                    callback: resolve, retry: "never",
+                    "error-callback": fail, "expired-callback": fail, "timeout-callback": fail
+                });
+            });
+        } finally {
+            clearTimeout(timer);
+            dialog.remove();
+            if (widget != null) window.turnstile.remove(widget);
+        }
+    }
+
+    async function prepareVerification(url, options) {
+        const target = new URL(url, location.origin);
+        const path = target.pathname.replace(/\/+$/, "");
+        if (target.origin !== new URL(apiBase, location.origin).origin ||
+            !["/api/auth/login", "/api/auth/register", "/api/auth/whatsapp/send",
+              "/api/customer/orders"].includes(path)) return;
+        const {turnstile} = await window.RamjicartMode();
+        const action = turnstile?.actions?.[path];
+        if (!action) return;
+        const token = await verifyBrowser(turnstile.siteKey, action);
+        options.headers.set("X-Turnstile-Token", token);
+        options.redirect = "error";
+    }
+
     async function fetchWithRetry(url, options) {
+        if (String(options.method).toUpperCase() === "POST") {
+            try {
+                await prepareVerification(url, options);
+            } catch {
+                return responseJson({detail: "Verification incomplete. Please try again."}, 403);
+            }
+        }
         let lastError;
         const method = String(options.method || "GET").toUpperCase();
         const maxAttempts = method === "GET" || method === "HEAD" ? 2 : 1;

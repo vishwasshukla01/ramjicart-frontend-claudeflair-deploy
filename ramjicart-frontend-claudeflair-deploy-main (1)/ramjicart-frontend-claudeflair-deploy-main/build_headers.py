@@ -58,12 +58,12 @@ for page in root.glob("*.html"):
 
 policy = (
     "  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; "
-    "frame-ancestors 'none'; script-src 'self' https://www.gstatic.com https://apis.google.com "
+    "frame-ancestors 'none'; script-src 'self' https://challenges.cloudflare.com https://www.gstatic.com https://apis.google.com "
     "https://www.googletagmanager.com https://sdk.cashfree.com "
     + " ".join(sorted(hashes)) +
     "; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; "
     "img-src 'self' data: blob: https:; connect-src 'self' https:; worker-src 'self' blob:; "
-    "frame-src 'self' https://*.firebaseapp.com https://accounts.google.com https://*.cashfree.com "
+    "frame-src 'self' https://challenges.cloudflare.com https://*.firebaseapp.com https://accounts.google.com https://*.cashfree.com "
     "https://www.google.com; media-src 'self' blob: data:"
 )
 if len(policy) >= 2000:

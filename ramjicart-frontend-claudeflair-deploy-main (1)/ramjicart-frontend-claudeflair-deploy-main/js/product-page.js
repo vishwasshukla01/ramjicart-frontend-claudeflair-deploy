@@ -372,10 +372,13 @@
     window.addEventListener("pageshow", updateCartLink);
     updateCartLink();
 
-    async function menuItems(params) {
+    async function menuItems(source) {
+        const params = new URLSearchParams(source.params);
+        params.set("page", source.next);
         const response = await fetch("/api/customer/foods?" + params.toString());
         if (!response.ok) throw new Error("Menu unavailable");
         const data = await response.json();
+        source.next = data.nextPage || null;
         return Array.isArray(data) ? data : data.foods || [];
     }
 
@@ -397,38 +400,42 @@
             if (location.pincode) nearby.set("pincode", location.pincode);
         }
         try {
-            const requests = [];
-            if (food.restaurantId) requests.push(menuItems(new URLSearchParams({restaurantId: food.restaurantId})));
-            if (nearby.size) requests.push(menuItems(nearby));
-            const results = await Promise.allSettled(requests);
+            const sources = [];
+            if (food.restaurantId) sources.push({params:new URLSearchParams({restaurantId:food.restaurantId}),next:1});
+            if (nearby.size) sources.push({params:nearby,next:1});
             const seen = new Set([String(food.id)]);
-            const items = results.flatMap(result => result.value || []).filter(item => {
-                const key = String(item.id);
-                if (!item.id || item.available === false || seen.has(key)) return false;
-                seen.add(key);
-                return true;
-            });
+            const items = [];
             restaurantGrid.replaceChildren();
             nearbyGrid.replaceChildren();
             restaurantSection.hidden = nearbySection.hidden = true;
-            function showMore() {
+            async function showMore() {
                 relatedMessage.replaceChildren();
+                let failed = false;
+                if (!items.length) {
+                    const results = await Promise.allSettled(sources.filter(s => s.next).map(menuItems));
+                    failed = results.some(r => r.status === "rejected");
+                    for (const item of results.flatMap(result => result.value || [])) {
+                        if (item.id && item.available !== false && !seen.has(String(item.id))) {
+                            items.push(item);
+                            seen.add(String(item.id));
+                        }
+                    }
+                }
                 for (const item of items.splice(0, 12)) {
                     const same = String(item.restaurantId) === String(food.restaurantId);
                     const grid = same ? restaurantGrid : nearbyGrid;
                     grid.appendChild(relatedCard(item));
                     (same ? restaurantSection : nearbySection).hidden = false;
                 }
-                if (items.length) {
+                if (items.length || sources.some(s => s.next)) {
                     const more = document.createElement("button");
-                    more.textContent = "Show more";
+                    more.textContent = failed ? "Retry" : "Show more";
                     more.addEventListener("click", showMore);
                     relatedMessage.appendChild(more);
                 }
             }
-            if (items.length) showMore();
-            else if (results.some(result => result.status === "rejected")) throw new Error("Menu unavailable");
-            else relatedMessage.textContent = "No other products available right now.";
+            await showMore();
+            if (seen.size === 1 && !sources.some(s => s.next)) relatedMessage.textContent = "No other products available right now.";
         } catch {
             relatedMessage.textContent = "Could not load more products. ";
             const retry = document.createElement("button");

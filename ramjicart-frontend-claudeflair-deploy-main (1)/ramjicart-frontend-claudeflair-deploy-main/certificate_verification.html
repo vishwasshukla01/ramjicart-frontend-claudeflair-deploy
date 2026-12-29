@@ -117,6 +117,11 @@
             title.textContent = "Certificate Verified";
             message.textContent = "This is a valid Ramjicart restaurant partnership certificate, issued by Ramjicart.";
             name.textContent = result.restaurantName;
+            if (result.issuerDetails) {
+                const issuer = document.createElement("p");
+                issuer.textContent = result.issuerDetails;
+                name.parentElement.after(issuer);
+            }
             document.getElementById("verifiedRestaurant").hidden = false;
         })().catch(function(error) {
             document.getElementById("verificationTitle").textContent = "Could not verify";

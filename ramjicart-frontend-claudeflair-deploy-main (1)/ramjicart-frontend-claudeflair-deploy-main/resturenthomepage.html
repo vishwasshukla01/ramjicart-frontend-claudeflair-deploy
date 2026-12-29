@@ -1606,8 +1606,9 @@ body {
     <script src="js/image-compress.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
     <link rel="stylesheet" href="css/notifications.css">
-    <script src="js/notifications.js?v=alerts6" defer></script>
+    <script src="js/notifications.js?v=offers8" defer></script>
     <link rel="stylesheet" href="css/restaurant-editor.css">
+    <script src="/js/pages.js"></script>
 </head>
 
 <body data-page="resturenthomepage" data-surface="paper">
@@ -2922,6 +2923,28 @@ if (productForm) {
    RESTAURANT ORDERS
    ========================================= */
 
+let historyStats = {}, historyDelay;
+function historyParams() {
+    return new URLSearchParams({
+        historySearch: document.getElementById("restaurantOrderSearch").value.trim(),
+        historyStatus: document.getElementById("restaurantOrderStatus").value || "all",
+        includeCustomer: "1"
+    });
+}
+function refreshHistory() {
+    clearTimeout(historyDelay);
+    historyDelay = setTimeout(() => loadRestaurantOrders(), 300);
+}
+
+async function olderOrders(page, valid) {
+    const response = await fetch("/api/restaurant/orders?page=" + page + "&" + historyParams());
+    const data = await response.json();
+    if (!response.ok) throw Error();
+    if (!valid()) return;
+    restaurantOrders = pageAppend(restaurantOrders, data.orders);
+    renderRestaurantOrders();
+    pageMore(document.getElementById("restaurantOrderList"), data.nextPage, olderOrders, false);
+}
 let restaurantOrders = [];
 let orderPollingReady = false, orderRevision = "", orderSequence = 0;
 const RESTAURANT_ORDER_FALLBACK_POLL_MS = 30000;
@@ -3061,9 +3084,9 @@ function renderRestaurantOrders() {
     }
     const pendingCount = restaurantOrders.filter(order => order.status === "pending").length;
     const completedCount = restaurantOrders.filter(order => order.status === "completed").length;
-    document.getElementById("total-orders").textContent = restaurantOrders.length;
+    document.getElementById("total-orders").textContent = historyStats.total ?? restaurantOrders.length;
     document.getElementById("pending-orders").textContent = pendingCount;
-    document.getElementById("completed-orders").textContent = completedCount;
+    document.getElementById("completed-orders").textContent = historyStats.completed ?? completedCount;
 }
 
 function playNewOrderSound() {
@@ -3136,7 +3159,7 @@ async function loadRestaurantOrders({notify = false} = {}) {
     const errorMessage = document.getElementById("restaurantOrdersError");
     try {
         const seq = ++orderSequence;
-        const response = await fetch("/api/restaurant/orders?revision=" + (notify ? orderRevision : ""));
+        const response = await fetch("/api/restaurant/orders?page=1&" + historyParams() + "&revision=" + (notify ? orderRevision : ""));
         const contentType = response.headers.get("content-type") || "";
         const data = contentType.includes("application/json")
             ? await response.json()
@@ -3148,6 +3171,8 @@ async function loadRestaurantOrders({notify = false} = {}) {
         if (data.unchanged) { errorMessage.hidden = true; return; }
         orderRevision = data.revision || "";
         restaurantOrders = data.orders || [];
+        historyStats = data.stats || {};
+        pageMore(document.getElementById("restaurantOrderList"), data.nextPage, olderOrders, false);
         const pending = restaurantOrders.filter(order => order.status === "pending");
         if (notify && orderPollingReady) {
             pending.filter(order => !knownPendingOrderIds.has(order.id)).forEach(announceNewOrder);
@@ -3398,8 +3423,8 @@ async function confirmRestaurantPickup(orderId) {
     }
 }
 
-document.getElementById("restaurantOrderSearch").addEventListener("input", renderRestaurantOrders);
-document.getElementById("restaurantOrderStatus").addEventListener("change", renderRestaurantOrders);
+document.getElementById("restaurantOrderSearch").addEventListener("input", refreshHistory);
+document.getElementById("restaurantOrderStatus").addEventListener("change", refreshHistory);
 document.getElementById("restaurantOrderList").addEventListener("click", event => {
     const button = event.target.closest("button[data-order-action]");
     if (!button) {
@@ -3624,23 +3649,35 @@ function setReportRange(days) {
     reportStartInput.value = localDate(start);
     reportEndInput.value = localDate(end);
 }
-async function loadRestaurantReport() {
+let reportSequence = 0;
+async function loadRestaurantReport(page = 1) {
+    if (!Number.isInteger(page)) page = 1;
+    const seq = ++reportSequence;
+    const reportTable = document.getElementById("reportRows").closest(".report-table-wrap");
+    if (page === 1) pageMore(reportTable);
     reportMessage.hidden = false;
     reportMessage.textContent = "Loading report…";
     const params = new URLSearchParams({startDate: reportStartInput.value, endDate: reportEndInput.value});
     reportCsvLink.href = "#";
     document.getElementById("downloadReportPdf").href = "#";
     try {
-        const response = await fetch(`/api/restaurant/reports?${params.toString()}`, {headers:{Accept:"application/json"}});
+        const response = await fetch(`/api/restaurant/reports?page=${page}&${params.toString()}`, {headers:{Accept:"application/json"}});
         const data = await response.json();
+        if (seq !== reportSequence) return;
         if (!response.ok) throw new Error(data.message || "Report load nahi hua.");
         const metrics = [["Orders", data.orderCount], ["Completed", data.completedOrders], ["Item sales", reportMoney(data.itemSales)]];
         const summary = document.getElementById("reportSummary");
         summary.replaceChildren(...metrics.map(([label, value]) => { const card=document.createElement("div"); card.className="report-metric"; const name=document.createElement("span"); name.textContent=label; const amount=document.createElement("strong"); amount.textContent=value; card.append(name,amount); return card; }));
         const rows = document.getElementById("reportRows");
-        rows.replaceChildren(...data.orders.map(order => { const tr=document.createElement("tr"); [order.orderNumber,order.customerName,order.date,reportMoney(order.itemSales)].forEach(value => { const td=document.createElement("td"); td.textContent=value ?? "—"; tr.appendChild(td); }); return tr; }));
+        pageMore(reportTable, data.nextPage, loadRestaurantReport, false);
+        if (page === 1) rows.replaceChildren();
+        rows.append(...data.orders.map(order => { const tr=document.createElement("tr"); [order.orderNumber,order.customerName,order.date,reportMoney(order.itemSales)].forEach(value => { const td=document.createElement("td"); td.textContent=value ?? "—"; tr.appendChild(td); }); return tr; }));
         reportMessage.textContent = data.orders.length ? "Report updated." : "Is date range mein koi order nahi mila.";
-    } catch (error) { reportMessage.textContent = error.message; }
+    } catch (error) {
+        if (seq !== reportSequence) return;
+        reportMessage.textContent = error.message;
+        return false;
+    }
 }
 document.getElementById("reportToday").addEventListener("click", () => { setReportRange(1); loadRestaurantReport(); });
 document.getElementById("reportWeek").addEventListener("click", () => { setReportRange(7); loadRestaurantReport(); });

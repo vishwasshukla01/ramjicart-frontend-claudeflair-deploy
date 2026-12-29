@@ -24,7 +24,7 @@
         <button type="button" data-read>Mark all as read</button>
         <p role="status"></p><ol></ol><button type="button" data-more hidden>Older notifications</button>
         <hr>
-        <form hidden><label>City for optional offers<input maxlength="100" placeholder="Leave empty to unsubscribe"></label><button>Save</button></form>`;
+        <form hidden><label>Get promotional offers · City<input maxlength="100" required placeholder="Your city"></label><label>PIN (optional)<input name="pin" pattern="[1-9][0-9]{5}" maxlength="6" inputmode="numeric"></label><button>Save offers</button><button type="button" data-stop>Unsubscribe</button></form>`;
     document.body.append(dialog);
     const find = selector => dialog.querySelector(selector);
     const status = find('p[role="status"]:not([data-device-result])');
@@ -98,6 +98,20 @@
             li.classList.toggle("unread", !item.read_at);
             const date = document.createElement("time");
             date.textContent = new Date(item.created).toLocaleString("en-IN");
+            if (item.campaign__title) {
+                const open = document.createElement("button");
+                open.textContent = item.campaign__title + " →";
+                open.onclick = action(() => openOffer(item.id));
+                li.append(open);
+                if (item.campaign__image?.startsWith("https://")) {
+                    const image = new Image();
+                    image.alt = "";
+                    image.loading = "lazy";
+                    image.referrerPolicy = "no-referrer";
+                    image.src = item.campaign__image;
+                    li.append(image);
+                }
+            }
             li.append(item.message, date);
             list.append(li);
             cursor = item.id;
@@ -107,6 +121,8 @@
         find("[data-read]").hidden = !data.unread;
         find("form").hidden = !data.canSubscribe;
         if (document.activeElement !== find("input")) find("input").value = data.city || "";
+        if (document.activeElement !== find("[name=pin]")) find("[name=pin]").value = data.pin || "";
+        find("[data-stop]").hidden = !data.city;
         await inspectDevice(data.push, seq);
     }
     const updates = document.createElement("button");
@@ -279,13 +295,32 @@
     find("[data-close]").onclick = closeInbox;
     find("[data-more]").onclick = action(() => refresh(null,true));
     find("[data-read]").onclick = action(() => refresh({action:"read",through:latest}));
-    find("form").onsubmit = action(() => refresh({action:"offers",city:find("input").value}));
+    async function openOffer(id) {
+        const {link} = await request("/api/notifications", {action:"click", id});
+        const target = new URL(link, location.origin);
+        if (target.origin === location.origin) location.assign(target.href);
+    }
+    find("form").onsubmit = action(async () => {
+        const city = find("input").value.trim();
+        if (!city) throw Error("Enter your city.");
+        await refresh({action:"offers", city, pin:find("[name=pin]").value});
+        status.textContent = "Offers saved. Enable device alerts for push notifications.";
+    });
+    find("[data-stop]").onclick = action(async () => {
+        await refresh({action:"offers", city:""});
+        status.textContent = "Promotional offers turned off.";
+    });
+    const offer = /^#offer-([0-9]+)$/.exec(location.hash);
+    if (offer) {
+        history.replaceState(null, "", location.pathname + location.search);
+        openOffer(Number(offer[1])).catch(() => bell.click());
+    }
     preview.onclick = async () => {
         preview.disabled = true;
         try {
             const worker = await waitForDevice(navigator.serviceWorker.ready, "Service worker");
             await worker.showNotification("Ramjicart", {
-                body: "Open Ramjicart to view your latest updates.",
+                body: "Test notification: Order accepted by the restaurant.",
                 icon: "/images/ramjicart-app-192.png",
                 tag: "ramjicart-preview",
                 data: {ramjicart:"inbox"}

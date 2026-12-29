@@ -52,7 +52,7 @@
         list.replaceChildren();
         const past = order => /completed|delivered|cancelled|canceled|rejected|payment failed|refunded|collected|expired/i.test(order.status);
         const matches = orders.filter(order => !selected || past(order) === (selected === 2));
-        message.textContent = matches.length ? '' : orders.length ? 'No orders in this group.' : 'Your orders will appear here after checkout.';
+        message.textContent = matches.length ? '' : selected ? 'No orders in this group.' : 'Your orders will appear here after checkout.';
         [...filters.children].forEach((button, i) => button.setAttribute('aria-pressed', String(i === selected)));
         for (const order of matches) {
             const card = document.createElement('article');
@@ -81,6 +81,7 @@
     }
     async function load() {
         const id = ++request;
+        pageMore(list);
         list.replaceChildren();
         orders = [];
         login.hidden = filters.hidden = retry.hidden = true;
@@ -94,20 +95,32 @@
                 return;
             }
             if (!me.ok) throw Error();
-            const response = await fetch('/api/customer/orders/history', {cache:'no-store'});
-            const data = await response.json();
-            if (id !== request) return;
-            if (!response.ok || !Array.isArray(data.orders)) throw Error();
-            orders = data.orders;
-            filters.hidden = !orders.length;
-            render();
+            await historyPage(1, id);
         } catch {
             if (id !== request) return;
             message.textContent = 'Could not load your orders.';
             retry.hidden = false;
         }
     }
-    [...filters.children].forEach((button, i) => button.onclick = () => { selected = i; render(); });
+    async function historyPage(page, id) {
+        try {
+            const group = ['all','active','past'][selected];
+            const response = await fetch('/api/customer/orders/history?page=' + page + '&group=' + group, {cache:'no-store'});
+            const data = await response.json();
+            if (id !== request) return;
+            if (!response.ok || !Array.isArray(data.orders)) throw Error();
+            orders = pageAppend(orders, data.orders);
+            filters.hidden = !orders.length && selected === 0;
+            pageMore(list, data.nextPage, next => historyPage(next, id), false);
+            render();
+        } catch {
+            if (page > 1) return false;
+            if (id !== request) return;
+            message.textContent = 'Could not load your orders.';
+            retry.hidden = false;
+        }
+    }
+    [...filters.children].forEach((button, i) => button.onclick = () => { selected = i; load(); });
     retry.onclick = load;
     window.addEventListener('pageshow', load);
     window.addEventListener('pagehide', () => { request++; orders = []; list.replaceChildren(); });

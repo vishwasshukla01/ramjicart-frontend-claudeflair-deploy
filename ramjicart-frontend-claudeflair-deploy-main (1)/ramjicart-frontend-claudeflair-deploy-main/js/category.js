@@ -258,12 +258,44 @@
         });
     }
 
+    let generation = 0, delay;
+    function filterPage() {
+        const seq = ++generation;
+        clearTimeout(delay);
+        pageMore(shopsElement);
+        delay = setTimeout(() => fetchCategory(1, seq), 300);
+    }
+    async function fetchCategory(page, seq) {
+        const params = new URLSearchParams({page, search:search.value.trim(), sort:sort.value,
+            veg:veg.value, open:open.value, rating:rating.value});
+        try {
+            const response = await fetch("/api/customer/categories/" + encodeURIComponent(slug) + "?" + params);
+            const data = await response.json();
+            if (generation !== seq) return;
+            if (!response.ok) throw Error();
+            const shops = new Map((page === 1 ? [] : categoryData.shops).map(shop => [shop.id,shop]));
+            for (const shop of data.shops) {
+                shop.items = pageAppend(shops.get(shop.id)?.items || [], shop.items);
+                shops.set(shop.id,shop);
+            }
+            categoryData = {...data, shops:[...shops.values()]};
+            render();
+            pageMore(shopsElement,data.nextPage,next => fetchCategory(next,seq));
+        } catch {
+            if (seq !== generation) return;
+            if (page > 1) return false;
+            message.hidden = false;
+            message.textContent = "Could not load products. Please retry.";
+            pageMore(shopsElement,1,() => fetchCategory(1,seq),false);
+            shopsElement.nextElementSibling.textContent = "Retry";
+        }
+    }
     async function init() {
         const slugParam = encodeURIComponent(slug);
         try {
             const [categoriesResponse, categoryResponse] = await Promise.all([
                 fetch("/api/customer/categories"),
-                fetch("/api/customer/categories/" + slugParam)
+                fetch("/api/customer/categories/" + slugParam + "?page=1")
             ]);
             const categories = categoriesResponse.ok
                 ? await categoriesResponse.json()
@@ -272,6 +304,7 @@
             const result = await categoryResponse.json();
             if (!categoryResponse.ok) throw new Error(result.detail || "Category could not be loaded.");
             categoryData = result;
+            pageMore(shopsElement,result.nextPage,next => fetchCategory(next,0));
             attachSuggestions(search, () => categoryData.shops.flatMap(shop =>
                 [shop.name, ...shop.items.map(food => food.name)]))();
             render();
@@ -281,8 +314,8 @@
             message.textContent = error.message || "Category could not be loaded.";
         }
         [search, sort, veg, open, rating].forEach(function (control) {
-            control.addEventListener("input", render);
-            control.addEventListener("change", render);
+            control.addEventListener("input", filterPage);
+            control.addEventListener("change", filterPage);
         });
     }
 

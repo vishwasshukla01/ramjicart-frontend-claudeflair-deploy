@@ -557,7 +557,8 @@
     <script src="js/layout.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
     <link rel="stylesheet" href="css/notifications.css">
-    <script src="js/notifications.js?v=alerts6" defer></script>
+    <script src="js/notifications.js?v=offers8" defer></script>
+    <script src="/js/pages.js"></script>
 </head>
 
 
@@ -817,7 +818,29 @@
         document.addEventListener("DOMContentLoaded", function () {
 
 
-        let allOrders = [];
+        let historyStats = {}, historyDelay;
+function historyParams() {
+    return new URLSearchParams({
+        historySearch: document.getElementById("orderSearch").value.trim(),
+        historyStatus: document.getElementById("statusFilter").value || "all",
+        includeCustomer: "0"
+    });
+}
+function refreshHistory() {
+    clearTimeout(historyDelay);
+    historyDelay = setTimeout(() => loadOrders(), 300);
+}
+
+async function olderOrders(page, valid) {
+    const response = await fetch("/api/restaurant/orders?page=" + page + "&" + historyParams());
+    const data = await response.json();
+    if (!response.ok) throw Error();
+    if (!valid()) return;
+    allOrders = pageAppend(allOrders, data.orders);
+    filterOrders();
+    pageMore(document.getElementById("ordersList"), data.nextPage, olderOrders, false);
+}
+let allOrders = [];
         let updating = false;
 
 
@@ -881,7 +904,7 @@
             try {
 
                 const response = await fetch(
-                    "/api/restaurant/orders?revision=" + (background ? listRevision : "")
+                    "/api/restaurant/orders?page=1&" + historyParams() + "&revision=" + (background ? listRevision : "")
                 );
 
 
@@ -900,6 +923,8 @@
                 if (seq !== listSequence || data.unchanged || (background && (updating || editingCode()))) return;
                 listRevision = data.revision || "";
                 allOrders = data.orders || [];
+        historyStats = data.stats || {};
+        pageMore(document.getElementById("ordersList"), data.nextPage, olderOrders, false);
 
 
                 updateOrderStats();
@@ -963,7 +988,7 @@
 
             document.getElementById(
                 "totalOrders"
-            ).textContent = total;
+            ).textContent = historyStats.total ?? total;
 
 
             document.getElementById(
@@ -973,12 +998,12 @@
 
             document.getElementById(
                 "completedOrders"
-            ).textContent = completed;
+            ).textContent = historyStats.completed ?? completed;
 
 
             document.getElementById(
                 "todayOrders"
-            ).textContent = today;
+            ).textContent = historyStats.today ?? today;
 
         }
 
@@ -1216,7 +1241,7 @@
             .getElementById("orderSearch")
             .addEventListener(
                 "input",
-                filterOrders
+                refreshHistory
             );
 
 
@@ -1229,7 +1254,7 @@
             .getElementById("statusFilter")
             .addEventListener(
                 "change",
-                filterOrders
+                refreshHistory
             );
 
 

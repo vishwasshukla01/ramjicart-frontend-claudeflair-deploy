@@ -25,11 +25,12 @@ self.addEventListener('push', event => {
   try { payload = event.data?.json(); } catch { return; }
   if (payload?.data?.ramjicart !== 'inbox') return;
   event.waitUntil(Promise.all([
-    self.registration.showNotification('Ramjicart', {
-      body: 'Open Ramjicart to view your latest updates.',
+    self.registration.showNotification(payload.data.offerTitle || 'Ramjicart', {
+      image: payload.data.image || undefined,
+      body: payload.data.statusText || 'Open Ramjicart to view your latest updates.',
       tag: 'ramjicart-' + payload.data.notice,
       icon: '/images/ramjicart-app-192.png',
-      data: {ramjicart: 'inbox'}
+      data: {ramjicart: 'inbox', offer: payload.data.offerTitle ? payload.data.notice : null}
     }),
     self.clients.matchAll({type:'window'}).then(tabs => {
       for (const tab of tabs) tab.postMessage({ramjicart:'inbox'});
@@ -40,6 +41,11 @@ self.addEventListener('notificationclick', event => {
   if (event.notification.data?.ramjicart !== 'inbox') return;
   event.notification.close();
   event.waitUntil((async () => {
+    const offer = event.notification.data.offer;
+    if (/^[0-9]+$/.test(offer)) {
+      await self.clients.openWindow('/#offer-' + offer);
+      return;
+    }
     const tabs = await self.clients.matchAll({type:'window'});
     const home = tabs.find(tab => ['/', '/index.html'].includes(new URL(tab.url).pathname));
     if (home) {

@@ -808,6 +808,7 @@ form > .message {
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
     <script src="js/mobile-nav.js" defer></script>
+<script src="/js/pages.js"></script>
 </head>
 <body data-page="resturentpage" data-surface="paper">
     <header>
@@ -942,16 +943,24 @@ async function loadCategories() {
     }
 }
 
-async function loadCategoryFoods(categoryId, categoryName) {
+let categoryVersion = 0;
+async function loadCategoryFoods(categoryId, categoryName, page = 1) {
+    const seq = ++categoryVersion;
+    if (page === 1) {
+    pageMore(categoryProductList);
     categoryProducts.hidden = false;
     categoryProductsTitle.textContent = categoryName + " products";
     categoryProductList.innerHTML = "";
     categoryProductsMessage.textContent = "Loading products...";
     categoryProducts.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
     try {
-        const params = new URLSearchParams({ categoryId: String(categoryId) });
+        const params = new URLSearchParams({ page, categoryId: String(categoryId) });
         const response = await fetch("/api/customer/foods?" + params.toString());
-        const foods = await response.json();
+        const batch = await response.json();
+        if (seq !== categoryVersion) return;
+        const foods = batch.location_required ? batch : batch.foods || batch;
+        pageMore(categoryProductList, batch.nextPage, next => loadCategoryFoods(categoryId, categoryName, next));
         if (!response.ok) throw new Error(foods.message || "Products could not be loaded.");
         if (!Array.isArray(foods)) {
             categoryProductsMessage.textContent = foods.location_required
@@ -1045,7 +1054,7 @@ function renderRestaurants() {
     });
 
     restaurantList.innerHTML = "";
-    loadMoreRestaurantsButton.hidden = filtered.length <= visibleRestaurantCount;
+    loadMoreRestaurantsButton.hidden = !nextRestaurants && filtered.length <= visibleRestaurantCount;
     if (!filtered.length) {
         restaurantMessage.textContent = availableRestaurants.length
             ? "No restaurants match that search."
@@ -1146,13 +1155,22 @@ function renderRestaurants() {
 }
 
 loadMoreRestaurantsButton.addEventListener("click", function() {
+    if (nextRestaurants) {
+        loadNearbyRestaurants(lastArea, false, nextRestaurants);
+        return;
+    }
     visibleRestaurantCount += 15;
     renderRestaurants();
 });
 
 let restaurantRequest = 0;
-async function loadNearbyRestaurants(location, scrollToResults) {
+let lastArea, nextRestaurants, searchDelay;
+async function loadNearbyRestaurants(location, scrollToResults, page = 1) {
     const request = ++restaurantRequest;
+    lastArea = location;
+    loadMoreRestaurantsButton.disabled = true;
+    if (page === 1) {
+    nextRestaurants = null;
     availableRestaurants = [];
     refreshRestaurants();
     restaurantMessage.textContent = "";
@@ -1164,8 +1182,9 @@ async function loadNearbyRestaurants(location, scrollToResults) {
         restaurantList.appendChild(skeleton);
     }
     visibleRestaurantCount = 15;
+    }
     try {
-        const response = await fetch("/api/customer/restaurants");
+        const response = await fetch("/api/customer/restaurants?" + new URLSearchParams({page,shopSearch:searchText}));
         const data = await response.json();
         if (request !== restaurantRequest) return;
         if (!response.ok) {
@@ -1177,7 +1196,9 @@ async function loadNearbyRestaurants(location, scrollToResults) {
             restaurantMessage.textContent = "Location chuniye";
             return;
         }
-        availableRestaurants = data.restaurants || [];
+        nextRestaurants = data.nextPage;
+        availableRestaurants = pageAppend(availableRestaurants, data.restaurants || []);
+        if ("nextPage" in data) visibleRestaurantCount = availableRestaurants.length;
         refreshRestaurants();
         locationLabel.textContent = location.label || location.city || location.pincode || "";
         renderRestaurants();
@@ -1198,12 +1219,17 @@ async function loadNearbyRestaurants(location, scrollToResults) {
             loadNearbyRestaurants(location, scrollToResults);
         });
         restaurantMessage.appendChild(retry);
-    }
+    } finally { if (request === restaurantRequest) loadMoreRestaurantsButton.disabled = false; }
 }
 
 function filterRestaurants(scrollToResults) {
     searchText = restaurantSearchInput.value.trim().toLowerCase();
-    visibleRestaurantCount = 15;
+    clearTimeout(searchDelay);
+    if (lastArea) {
+        restaurantRequest++;
+        searchDelay = setTimeout(() => loadNearbyRestaurants(lastArea,scrollToResults), scrollToResults ? 0 : 300);
+        return;
+    }
     renderRestaurants();
     if (scrollToResults) {
         document.getElementById("restaurants").scrollIntoView({ behavior: "smooth", block: "start" });

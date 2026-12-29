@@ -2555,12 +2555,13 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
 </style>
     <script src="js/shop-spotlight.js?v=6" defer></script>
     <script src="js/fresh.js?v=hero6" defer></script>
-    <link rel="stylesheet" href="css/notifications.css?v=alerts6">
-    <script src="js/notifications.js?v=alerts6" defer></script>
+    <link rel="stylesheet" href="css/notifications.css?v=offers8">
+    <script src="js/notifications.js?v=offers8" defer></script>
     <meta name="theme-color" content="#0b1f3a">
     <link rel="apple-touch-icon" href="/images/ramjicart-app-192.png">
     <link rel="stylesheet" href="/css/install.css">
 <link rel="stylesheet" href="css/spotlight.css?v=5">
+    <script src="/js/pages.js"></script>
 </head>
 
 <body id="fresh" data-theme="4" data-page="index" data-surface="night">
@@ -3054,24 +3055,34 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             });
         }
 
-        async function loadNearbyShops(location) {
-            shopLoadFinished = false;
-            homeFeedFailed = false;
-            shopsNearYouList.replaceChildren();
-            shopsNearYouMessage.textContent = "Finding shops...";
+        let shopRequest = 0, currentShopLocation;
+        async function loadNearbyShops(location, page = 1) {
+            const seq = ++shopRequest;
+            currentShopLocation = location;
+            if (page === 1) {
+                pageMore(shopsNearYouList);
+                shopLoadFinished = false;
+                homeFeedFailed = false;
+                shopsNearYouList.replaceChildren();
+                shopsNearYouMessage.textContent = "Finding shops...";
+            }
             try {
-                const response = await fetch("/api/customer/restaurants");
+                const category = shopsNearYouCategory.selectedOptions[0]?.dataset.aliases || shopsNearYouCategory.value;
+                const params = new URLSearchParams({page, shopCategory:category});
+                const response = await fetch("/api/customer/restaurants?" + params);
                 const data = await response.json();
+                if (seq !== shopRequest) return false;
                 if (!response.ok) {
                     throw new Error(data.message || data.detail || "Nearby shops could not be loaded.");
                 }
                 if (data.location_required) {
+                    nearbyShops = [];
                     shopsNearYouMessage.textContent = "Location chuniye";
                     shopLoadFinished = true;
                     updateAreaAvailability();
                     return false;
                 }
-                nearbyShops = Array.isArray(data.restaurants) ? data.restaurants : [];
+                nearbyShops = pageAppend(page === 1 ? [] : nearbyShops, data.restaurants || []);
                 shopLoadFinished = true;
                 shopsNearYouLocation.textContent = homepageLocationLabel(location)
                     || "Nearby location";
@@ -3085,11 +3096,13 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                 }))).sort(function (a, b) {
                     return a.localeCompare(b);
                 });
-                populateShopCategoryFilter(categories);
+                populateShopCategoryFilter(data.categories || categories);
                 renderNearbyShops();
+                pageMore(shopsNearYouList, data.nextPage, next => loadNearbyShops(location, next));
                 updateAreaAvailability();
                 return true;
             } catch (error) {
+                if (seq !== shopRequest || page > 1) return false;
                 nearbyShops = [];
                 shopLoadFinished = true;
                 homeFeedFailed = true;
@@ -3104,7 +3117,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             }
         }
 
-        shopsNearYouCategory.addEventListener("change", renderNearbyShops);
+        shopsNearYouCategory.addEventListener("change", () => loadNearbyShops(currentShopLocation));
 
         try {
             const savedShopLocation = RamjicartLocation.get();
@@ -3475,6 +3488,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         function clearCustomerFoodLists(message) {
             popularRequestSequence += 1;
             generalRequestSequence += 1;
+            pageMore(generalFoodList);
             generalController?.abort();
             popularFoodIds = new Set();
             lastGeneralFoods = null;
@@ -3493,7 +3507,7 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
             renderLoadingCards(foodList, 4);
             foodMessage.textContent = "";
             try {
-                const response = await fetch(popularFoodsApi);
+                const response = await fetch(popularFoodsApi + "?ranked=1");
                 const payload = await response.json();
                 if (requestSequence !== popularRequestSequence) return;
                 if (!response.ok) {
@@ -3634,14 +3648,17 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
         ==========================================
         */
 
-        async function loadFoods(categoryId = "", searchText = "") {
+        async function loadFoods(categoryId = "", searchText = "", page = 1) {
+            if (page === 1) pageMore(generalFoodList);
             searchRequested = Boolean(searchText);
             const requestSequence = ++generalRequestSequence;
             generalController?.abort();
             generalController = new AbortController();
-            lastGeneralFoods = null;
-            generalLoadFinished = false;
-            renderLoadingCards(generalFoodList, 6);
+            if (page === 1) {
+                lastGeneralFoods = null;
+                generalLoadFinished = false;
+                renderLoadingCards(generalFoodList, 6);
+            }
             generalFoodMessage.textContent = "";
             try {
                 const params = new URLSearchParams();
@@ -3650,9 +3667,12 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                 if (categoryId) params.set("categoryId", categoryId);
                 if (restaurantId) params.set("restaurantId", restaurantId);
                 if (searchText) params.set("search", searchText);
+                params.set("page", page);
                 const url = params.size ? foodApi + "?" + params.toString() : foodApi;
                 const response = await fetch(url, { signal: generalController.signal });
-                const payload = await response.json();
+                const result = await response.json();
+                const payload = Array.isArray(result.foods)
+                    ? pageAppend(page === 1 ? [] : lastGeneralFoods || [], result.foods) : result;
                 if (requestSequence !== generalRequestSequence) return;
                 if (!response.ok) {
                     throw new Error(payload.message || payload.detail || "Food load nahi hua.");
@@ -3664,9 +3684,12 @@ body#fresh[data-page=index] :is(#foodList,#generalFoodList)>.food-card>select{
                     refreshSearch();
                 }
                 renderFoodCards(payload);
+                pageMore(generalFoodList, result.nextPage, next => loadFoods(categoryId, searchText, next), searching);
+                if (!searching && result.nextPage) generalFoodList.nextElementSibling.textContent = "More products";
                 updateAreaAvailability();
             } catch (error) {
                 if (requestSequence !== generalRequestSequence) return;
+                if (page > 1) return false;
                 generalLoadFinished = true;
                 homeFeedFailed = true;
                 generalFoodList.replaceChildren();

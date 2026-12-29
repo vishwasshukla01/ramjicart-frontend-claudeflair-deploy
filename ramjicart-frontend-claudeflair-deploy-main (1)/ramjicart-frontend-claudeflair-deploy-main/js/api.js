@@ -238,6 +238,7 @@
             try { cached = JSON.parse(sessionStorage.getItem(key)); } catch { continue; }
             if (!cached || Date.now() - cached.savedAt >= menuCacheMs) continue;
             const data = cached && cached.data;
+            if (Array.isArray(data?.foods)) foods.push(...data.foods);
             if (Array.isArray(data)
                     && /^\/api\/customer\/foods(?:\/popular)?(?:\?|$)/.test(path)) {
                 foods.push.apply(foods, data);
@@ -539,7 +540,10 @@
                 });
         if (!hasData || (data && data.location_required)) return;
         try {
-            sessionStorage.setItem(menuCachePrefix + path, JSON.stringify({
+            const key = menuCachePrefix + path;
+            const keys = Object.keys(sessionStorage).filter(k => k.startsWith(menuCachePrefix) && k !== key);
+            for (const old of keys.slice(0, Math.max(0, keys.length - 19))) sessionStorage.removeItem(old);
+            sessionStorage.setItem(key, JSON.stringify({
                 savedAt: Date.now(),
                 data: data
             }));

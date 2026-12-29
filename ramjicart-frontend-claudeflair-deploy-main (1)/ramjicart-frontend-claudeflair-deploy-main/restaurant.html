@@ -609,6 +609,7 @@
     <script src="js/analytics.js" defer></script>
     <link rel="stylesheet" href="css/ramjicart.css">
     <script src="js/mobile-nav.js" defer></script>
+    <script src="/js/pages.js"></script>
 </head>
 <body data-page="restaurant" data-surface="paper">
 
@@ -725,12 +726,13 @@
                     if (!restaurantId) throw new Error("Restaurant not found.");
                     const responses = await Promise.all([
                         fetch(`/api/customer/restaurants/${encodeURIComponent(restaurantId)}`),
-                        fetch(`/api/customer/foods?restaurantId=${encodeURIComponent(restaurantId)}`),
+                        fetch(`/api/customer/foods?page=1&restaurantId=${encodeURIComponent(restaurantId)}`),
                         fetch("/api/customer/categories")
                     ]);
                     const restaurant = await responses[0].json();
                     if (!responses[0].ok) throw new Error(restaurant.detail || "Restaurant could not be loaded.");
-                    allItems = await responses[1].json();
+                    const firstPage = await responses[1].json();
+                    allItems = firstPage.foods || firstPage;
                     if (!responses[1].ok) throw new Error(allItems.detail || "Could not load menu items.");
                     const categories = responses[2].ok ? await responses[2].json() : [];
                     const categoryNames = new Map(categories.map(category => [
@@ -761,7 +763,8 @@
                     }
                     searchInput.placeholder = "Search in " + restaurantName + "...";
                     searchInput.setAttribute("aria-label", "Search in " + restaurantName);
-                    setupCategoryTabs(allItems);
+                    setupCategoryTabs(allItems, firstPage.menuCategories);
+                    pageMore(foodGrid, firstPage.nextPage, next => fetchMenu(next));
                     attachSuggestions(searchInput, () => allItems
                         .filter(item => currentFilterCategory === "all" || (item.categoryName || item.foodType) === currentFilterCategory)
                         .flatMap(item => [item.name, item.categoryName || item.foodType]))();
@@ -786,20 +789,50 @@
                 }
             }
 
-            function setupCategoryTabs(items) {
+            let menuSequence = 0, timer;
+            function resetMenu() {
+                clearTimeout(timer);
+                menuSequence++;
+                pageMore(foodGrid);
+                timer = setTimeout(() => fetchMenu(1), 300);
+            }
+            async function fetchMenu(page) {
+                const seq = ++menuSequence;
+                const params = new URLSearchParams({restaurantId, page, search:searchInput.value.trim()});
+                if (currentFilterCategory !== "all") params.set("menuCategory", currentFilterCategory);
+                try {
+                    const response = await fetch("/api/customer/foods?" + params);
+                    const data = await response.json();
+                    if (seq !== menuSequence) return;
+                    if (!response.ok) throw Error();
+                    const items = (data.foods || data).map(item => ({...item, categoryName:item.category || item.categoryName}));
+                    allItems = pageAppend(page === 1 ? [] : allItems, items);
+                    renderMenu();
+                    pageMore(foodGrid, data.nextPage, next => fetchMenu(next));
+                } catch {
+                    if (seq !== menuSequence) return;
+                    if (page > 1) return false;
+                    foodGrid.textContent = "Menu unavailable. Please retry.";
+                    pageMore(foodGrid, 1, () => fetchMenu(1), false);
+                    foodGrid.nextElementSibling.textContent = "Retry menu";
+                }
+            }
+            function setupCategoryTabs(items, counts) {
                 const categories = new Set();
                 items.forEach(item => {
                     if (item.categoryName) categories.add(item.categoryName);
                     else if (item.foodType) categories.add(item.foodType);
                 });
 
+                for (const row of counts || []) if (row.category__name) categories.add(row.category__name);
+                const total = counts?.reduce((a,r) => a + r.count,0) ?? items.length;
                 if (categories.size > 1) {
                     categoryTabs.style.display = "flex";
                     categoryTabs.innerHTML = `
-                        <button type="button" class="category-pill active" data-category="all">All (${items.length})</button>
+                        <button type="button" class="category-pill active" data-category="all">All (${total})</button>
                     `;
                     categories.forEach(cat => {
-                        const count = items.filter(i => (i.categoryName || i.foodType) === cat).length;
+                        const count = counts?.find(row => row.category__name === cat)?.count ?? items.filter(i => (i.categoryName || i.foodType) === cat).length;
                         const btn = document.createElement("button");
                         btn.type = "button";
                         btn.className = "category-pill";
@@ -809,7 +842,7 @@
                             categoryTabs.querySelectorAll(".category-pill").forEach(p => p.classList.remove("active"));
                             btn.classList.add("active");
                             currentFilterCategory = cat;
-                            renderMenu();
+                            resetMenu();
                         });
                         categoryTabs.appendChild(btn);
                     });
@@ -818,7 +851,7 @@
                         categoryTabs.querySelectorAll(".category-pill").forEach(p => p.classList.remove("active"));
                         this.classList.add("active");
                         currentFilterCategory = "all";
-                        renderMenu();
+                        resetMenu();
                     });
                 }
             }
@@ -859,7 +892,7 @@
                         emptyClear.addEventListener("click", () => {
                             searchInput.value = "";
                             clearSearchBtn.style.display = "none";
-                            renderMenu();
+                            resetMenu();
                         });
                     }
                     return;
@@ -1047,14 +1080,14 @@
             // Search events
             searchInput.addEventListener("input", function() {
                 clearSearchBtn.style.display = this.value ? "block" : "none";
-                renderMenu();
+                resetMenu();
             });
 
             clearSearchBtn.addEventListener("click", function() {
                 searchInput.value = "";
                 this.style.display = "none";
                 searchInput.focus();
-                renderMenu();
+                resetMenu();
             });
 
             loadInitialCartCount();

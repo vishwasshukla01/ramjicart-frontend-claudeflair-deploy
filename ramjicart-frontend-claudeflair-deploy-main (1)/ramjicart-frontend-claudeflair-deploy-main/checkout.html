@@ -114,7 +114,7 @@
             <div class="row"><span>Food total</span><strong id="itemTotal">₹0.00</strong></div>
             <div class="row" hidden><span>Restaurant commission (online)</span><strong id="commissionFee">₹0.00</strong></div>
             <div class="row" id="deliveryRow" hidden><span id="deliveryFeeLabel">Delivery charge</span><strong id="deliveryFee">₹0.00</strong></div>
-            <div class="row" id="platformRow"><span>Platform fee</span><strong id="platformFee">₹10.00</strong></div>
+            <div class="row" id="platformRow"><span>Processing fee</span><strong id="platformFee">—</strong></div>
             <div class="row"><span>Pay at checkout</span><strong id="onlinePaymentAmount">₹0.00</strong></div>
             <div class="row"><span id="payLaterLabel">Pay at restaurant</span><strong id="payLaterAmount">₹0.00</strong></div>
             <div id="benefits" hidden>
@@ -178,7 +178,7 @@
     let ready = false;
     let starting = false;
     function payLabel() {
-        return cashfreeConfig?.cashfreeEnabled ? "Pay fees with Cashfree" : "Place order · Pay at handover";
+        return cashfreeConfig?.cashfreeEnabled && activeQuote?.gatewayAmount !== 0 ? "Pay fees with Cashfree" : "Place order · Pay at handover";
     }
     async function startCheckout() {
         if (starting || submitting || pendingOrderUrl) return;
@@ -328,7 +328,7 @@
         payButton.disabled = true;
         document.getElementById("deliveryAvailability").hidden = true;
         activeQuote = null;
-        const delivery = selectedOrderType() === "delivery";
+        let delivery = selectedOrderType() === "delivery";
         let cartItems;
         try {
             cartItems = RamjicartCart.items();
@@ -356,6 +356,7 @@
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
                 body: JSON.stringify({
+                    autoSelectMode: true,
                     orderType: selectedOrderType(),
                     deliveryOption: delivery ? selectedDeliveryOptionCode() : "",
                     ...choice(),
@@ -365,14 +366,31 @@
             const data = await response.json();
             if (requestId !== quoteRequestId) return;
             if (!response.ok) throw new Error(data.detail || data.message || "Could not calculate order total.");
+            const pickup = document.querySelector('input[value="pickup"][name="orderType"]');
+            const deliveryInput = document.getElementById("deliveryOrderType");
+            pickup.disabled = data.orderMode === "delivery";
+            pickup.closest("label").style.display = pickup.disabled ? "none" : "";
+            deliveryInput.closest("label").style.display = data.orderMode === "pickup" ? "none" : "";
+            if (data.orderType && data.orderType !== selectedOrderType()) {
+                delivery = data.orderType === "delivery";
+                (delivery ? deliveryInput : pickup).checked = true;
+                document.getElementById("addressField").hidden = !delivery;
+                document.getElementById("deliveryAddress").required = delivery;
+                document.getElementById("deliveryRow").hidden = !delivery;
+                document.getElementById("payLaterLabel").textContent = delivery
+                    ? "Pay delivery partner later" : "Pay restaurant later";
+            }
             const selectedCode = delivery
                 ? (data.deliveryOption || selectedDeliveryOptionCode())
                 : selectedDeliveryOptionCode();
             renderDeliveryOptions(data.deliveryOptions || [], selectedCode);
+            if (data.orderMode === "pickup") {
+                document.getElementById("deliveryAvailability").textContent = "Pickup only at this restaurant.";
+            }
             document.getElementById("savedRow").style.display = data.discount ? "flex" : "none";
             document.getElementById("rewardSaved").textContent = "−"+formatRupees(data.discount || 0);
-            payButton.textContent = payLabel();
             activeQuote = data;
+            payButton.textContent = payLabel();
             quotedCart = JSON.stringify(cartItems);
             payButton.disabled = false;
             document.getElementById("itemTotal").textContent = formatRupees(data.itemTotal);

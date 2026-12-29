@@ -7,11 +7,11 @@
     <meta name="robots" content="noindex">
     <title>My orders | Ramjicart</title>
     <link rel="stylesheet" href="css/ramjicart.css">
-    <link rel="stylesheet" href="css/orders.css?v=repeat1">
+    <link rel="stylesheet" href="css/orders.css?v=daily2">
     <script src="config.js"></script>
     <script defer src="js/config.js"></script>
     <script defer src="js/api.js?v=verify1"></script>
-    <script defer src="js/cart.js?v=repeat1"></script>
+    <script defer src="js/cart.js?v=daily2"></script>
     <script defer src="js/mobile-nav.js"></script>
     <script defer src="js/orders.js?v=pages1"></script>
     <meta name="theme-color" content="#0b1f3a">
@@ -29,7 +29,13 @@
     </div></div>
     <main>
         <div style="display:flex;align-items:center;justify-content:space-between;flex-direction:row-reverse"><h1 id="orderHeading">My orders</h1></div>
-        <a href="/daily.html">My Daily subscriptions &#8594;</a>
+        <a class="daily-plans" href="/daily.html">
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>
+            </svg>
+            My Daily subscriptions
+            <span aria-hidden="true">&#8594;</span>
+        </a>
         <p role="status" id="orderMessage">Loading orders…</p>
         <div id="orderActions" hidden><button type="button" aria-pressed="true">All orders</button><button type="button" aria-pressed="false">Active</button><button type="button" aria-pressed="false">Past orders</button></div>
         <section id="orders" aria-label="Orders"></section>

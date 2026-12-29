@@ -31,3 +31,24 @@ body[data-page=orders] .rc-dock a[aria-current]{color:#a73711;background:#ffeadd
 #orders .reorder-message{flex-basis:100%;margin:0;color:#a73711}
 #orders .reorder-message:empty{display:none}
 @media(max-width:440px){#orders .reorder{flex-basis:100%}}
+
+main a.daily-plans {
+    display:flex;
+    align-items:center;
+    gap:10px;
+    box-sizing:border-box;
+    margin:0 0 18px;
+    padding:12px 16px;
+    min-height:50px;
+    border:1px solid #b8dfcc;
+    border-radius:16px;
+    color:#09583f;
+    background:#e7f7ef;
+    font-size:1rem;
+    font-weight:700;
+    text-decoration:none;
+}
+.daily-plans span {margin-left:auto;font-size:1.4rem;line-height:1}
+.daily-plans svg {flex:none}
+main a.daily-plans:hover {background:#d5f1e3}
+main a.daily-plans:focus-visible {outline:3px solid #146949;outline-offset:3px}

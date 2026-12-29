@@ -303,6 +303,14 @@
             renderTabs(categories.length ? categories : fallbackCategories);
             const result = await categoryResponse.json();
             if (!categoryResponse.ok) throw new Error(result.detail || "Category could not be loaded.");
+            if (result.location_required) {
+                message.hidden=false;
+                const link=document.createElement("a");
+                link.href="/#choose-location";
+                link.textContent="Choose a delivery pin to find nearby items";
+                message.replaceChildren(link);
+                return;
+            }
             categoryData = result;
             pageMore(shopsElement,result.nextPage,next => fetchCategory(next,0));
             attachSuggestions(search, () => categoryData.shops.flatMap(shop =>

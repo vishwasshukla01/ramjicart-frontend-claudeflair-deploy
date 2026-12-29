@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js" defer></script>
+    <script src="js/api.js?v=pin1" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -800,7 +800,10 @@ form > .message {
 </style>
     <script src="js/auth-client.js" defer></script>
     <script src="js/maps-client.js" defer></script>
-    <script src="js/customer-location.js" defer></script>
+    <link rel="stylesheet" href="/js/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/css/customer-location.css?v=pin1">
+    <script src="/js/leaflet/leaflet.js" defer></script>
+    <script src="/js/customer-location.js?v=pin1" defer></script>
     <script src="js/layout.js" defer></script>
     <script src="js/product-detail.js" defer></script>
     <script src="js/product-page.js" defer></script>
@@ -864,7 +867,7 @@ form > .message {
             Load more
         </button>
         <p id="restaurant-message" class="message" role="status" aria-live="polite">
-            Share your current location for distance-ranked results, or enter your city and PIN code.
+            Use GPS or place a pin to find nearby restaurants.
         </p>
 
     </section>
@@ -1109,7 +1112,7 @@ function renderRestaurants() {
         const match = document.createElement("span");
         match.className = "restaurant-match-label";
         match.textContent = restaurant.distance_km !== null && restaurant.distance_km !== undefined
-            ? Number(restaurant.distance_km).toFixed(1) + " km"
+            ? "~" + Number(restaurant.distance_km).toFixed(1) + " km · straight line"
             : restaurant.proximityMatch || "Nearby";
         details.appendChild(match);
         if (

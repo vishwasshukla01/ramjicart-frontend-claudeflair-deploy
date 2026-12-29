@@ -78,7 +78,7 @@
                 return el;
             }
             function action(key, text) {
-                add("button",text).onclick = () => run({action:key,id:ad.id});
+                add("button",text).onclick = event => run({action:key,id:ad.id}, event.currentTarget);
             }
             add("small", "#" + ad.id + " · " + ad.radius + " km");
             add("small", ad.hero ? "Premium · Home slider" : ad.premium ? "Premium · Order confirmation" : "Home & Rewards");
@@ -106,6 +106,7 @@
             };
             if (!ad.paid) {
                 if (data.enabled) {
+                    paymentUI.preload();
                     action("pay","Pay " + money(ad.budget) + " via Cashfree");
                     action("verify","Check payment");
                 } else add("p","Payments are currently disabled.");
@@ -122,23 +123,17 @@
         if (!response.ok) throw Error(result.message || result.detail || "Please refresh and try again.");
         return result;
     }
-    async function run(data) {
+    async function run(data, button) {
         if (busy) return;
         busy = true;
+        const stop = ["subscribe","pay","verify"].includes(data?.action)
+            ? paymentUI.start(button, data.action === "verify" ? "Checking payment status…" : "Preparing payment…", data.action !== "verify")
+            : null;
         notice.textContent = "Please wait…";
         try {
             let result = await request(data);
             if (result.paymentSessionId) {
-                if (!window.Cashfree) await new Promise((resolve,reject) => {
-                    const script = document.createElement("script");
-                    script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
-                    script.onload = resolve;
-                    script.onerror = () => reject(Error("Unable to open Cashfree."));
-                    document.head.append(script);
-                });
-                const outcome = await window.Cashfree({mode:result.cashfreeMode}).checkout({
-                    paymentSessionId:result.paymentSessionId, redirectTarget:"_self"});
-                if (outcome?.error) throw Error("Check payment status before retrying.");
+                await paymentUI.open(result);
                 return;
             }
             notice.textContent = "";
@@ -152,7 +147,7 @@
             notice.textContent = error.message;
             notice.scrollIntoView();
             if (form.hidden && data) await request().then(draw).catch(() => {});
-        } finally { busy = false; }
+        } finally { stop?.(); busy = false; }
     }
     form.onsubmit = e => {
         e.preventDefault();

@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="css/site.css">
     <script src="config.js"></script>
     <script src="js/config.js" defer></script>
-    <script src="js/api.js?v=verify1" defer></script>
+    <script src="js/api.js?v=fastcheck3" defer></script>
     <script src="js/cart.js" defer></script>
     
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -37,6 +37,17 @@
         .row.total { font-size: 20px; font-weight: 700; border: 0; }
         button { width: 100%; padding: 14px; border: 0; border-radius: 9px; background: #ff4d2d; color: white; font-size: 17px; font-weight: 700; cursor: pointer; }
         button:disabled { opacity: .6; cursor: wait; }
+        #checkoutChallenge { display:grid; justify-items:center; }
+        #payButton[aria-busy="true"] {display:flex;justify-content:center;align-items:center;gap:10px;opacity:1;background:#0c674f;color:white}
+        #payButton[aria-busy="true"]:before {content:"";width:18px;height:18px;border-radius:50%;border:3px solid #ffffff50;border-top-color:white;animation:paySpin .8s linear infinite}
+        #checkoutProgress:not([hidden]) { background:#eaf7f1;color:#103e30;padding:15px;border-radius:16px;margin:12px 0;line-height:1.45; }
+        #checkoutProgress strong { display:flex;gap:10px;align-items:center;font-size:16px; }
+
+        #checkoutProgress small { display:block;margin-top:6px;color:#275242; }
+        #stopCheckoutCheck:not([hidden]) { display:block;background:transparent;color:#284739;padding:10px 0 0;text-decoration:underline;font-size:14px;width:auto; }
+        #stopCheckoutCheck[hidden],#checkoutProgress[hidden]{display:none!important}
+        @keyframes paySpin { to { transform:rotate(360deg) } }
+        @media(prefers-reduced-motion:reduce){#payButton[aria-busy="true"]:before{animation:none}}
         #message { min-height: 24px; color: #b42318; }
         .note { color: #667085; line-height: 1.5; font-size: 14px; }
         @media (max-width: 700px) {
@@ -73,6 +84,10 @@
         #benefits #benefitHint{display:block;font:13px/1.5 system-ui;color:#315344;overflow-wrap:anywhere}
         #savedRow span,#savedRow strong{color:#84efbd}
     </style>
+<link rel="stylesheet" href="/js/leaflet/leaflet.css">
+    <link rel="stylesheet" href="/css/customer-location.css?v=pin1">
+    <script src="/js/leaflet/leaflet.js" defer></script>
+    <script src="/js/customer-location.js?v=pin1" defer></script>
 </head>
 <body data-page="checkout" data-surface="night">
 <main>
@@ -95,11 +110,10 @@
                 <label for="deliveryAddress">Delivery address</label>
                 <textarea id="deliveryAddress" maxlength="2000" autocomplete="street-address"></textarea>
                 <button id="captureDeliveryLocationButton" type="button">
-                    Use my current location
+                    Review or change delivery pin
                 </button>
-                <p id="deliveryLocationMessage" class="note" role="status" aria-live="polite">
-                    Location is optional. Your address is still required for delivery.
-                </p>
+                <p id="deliveryLocationMessage" class="note" role="status" aria-live="polite"></p>
+                <label><input id="pinReviewed" type="checkbox"> I confirm this address and map pin for delivery.</label>
                 <input id="deliveryLatitude" type="hidden">
                 <input id="deliveryLongitude" type="hidden">
             </div>
@@ -126,6 +140,11 @@
             <div class="row total"><span>Total order amount</span><strong id="customerTotal">₹0.00</strong></div>
             <p id="paymentNote" class="note">Checking payment options…</p>
             <p id="message" role="status"></p>
+            <div id="checkoutChallenge"></div>
+            <div id="checkoutProgress" hidden>
+                <div role="status" aria-live="polite"><strong id="checkoutStage"></strong><small id="checkoutHint"></small></div>
+                <button type="button" id="stopCheckoutCheck" hidden>Cancel verification</button>
+            </div>
             <button id="payButton" type="button" disabled>Checking checkout…</button>
         </aside>
     </div>
@@ -198,7 +217,25 @@
         } finally { starting = false; }
     }
 
-    async function loadCashfreeSdk() {
+    const progress = document.getElementById("checkoutProgress");
+    let sdkTask, slowTimer;
+    function stage(title, hint, slowHint) {
+        clearTimeout(slowTimer);
+        progress.hidden = false;
+        document.getElementById("checkoutStage").textContent = title;
+        const text = document.getElementById("checkoutHint");
+        text.textContent = hint;
+        if (slowHint) slowTimer = setTimeout(() => { text.textContent = slowHint; }, 6000);
+    }
+    document.addEventListener("ramjicart:order-sending", () => {
+        if (submitting) stage("Creating your order…","Please stay on this page.",
+            "Still waiting for order confirmation. Please do not submit again.");
+    });
+    function loadCashfreeSdk() {
+        if (!sdkTask) sdkTask = fetchCashfreeSdk().catch(error => { sdkTask = null; throw error; });
+        return sdkTask;
+    }
+    async function fetchCashfreeSdk() {
         if (window.Cashfree) return;
         await new Promise(function(resolve, reject) {
             const script = document.createElement("script");
@@ -207,7 +244,11 @@
                 script.remove();
                 reject(new Error("Payment service is slow. Check your connection and retry."));
             }, 20000);
-            script.onload = () => { clearTimeout(timeout); resolve(); };
+            script.onload = () => {
+                clearTimeout(timeout);
+                if (typeof window.Cashfree === "function") resolve();
+                else reject(Error("Payment service unavailable. Please retry."));
+            };
             script.onerror = function() {
                 clearTimeout(timeout);
                 reject(new Error("Cashfree checkout could not be loaded."));
@@ -220,6 +261,8 @@
         const response = await fetch("/api/config/public");
         if (!response.ok) throw new Error("Could not check payment options. Please retry.");
         cashfreeConfig = await response.json();
+        window.prepareCheckoutSecurity?.(cashfreeConfig.turnstile);
+        if (cashfreeConfig.cashfreeEnabled) loadCashfreeSdk().catch(() => {});
         document.getElementById("paymentNote").textContent = cashfreeConfig.cashfreeEnabled
             ? "Cashfree will collect the commission and applicable fees now. The remaining amount is payable at handover."
             : "No online payment will be collected at checkout.";
@@ -246,32 +289,6 @@
     function selectedOrderType() {
         return document.querySelector('input[name="orderType"]:checked').value;
     }
-
-    document.getElementById("captureDeliveryLocationButton")
-        .addEventListener("click", function() {
-            const locationMessage =
-                document.getElementById("deliveryLocationMessage");
-            if (!navigator.geolocation) {
-                locationMessage.textContent =
-                    "This browser does not support device location. You can enter your address manually.";
-                return;
-            }
-            this.disabled = true;
-            locationMessage.textContent = "Requesting location permission...";
-            Promise.resolve().then(() => RamjicartMaps.getCurrentPosition(
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 }
-            )).then(function(position) {
-                    document.getElementById("deliveryLatitude").value =
-                        position.coords.latitude.toFixed(6);
-                    document.getElementById("deliveryLongitude").value =
-                        position.coords.longitude.toFixed(6);
-                    locationMessage.textContent =
-                        "Location captured for this order.";
-                }).catch(function(error) {
-                    locationMessage.textContent =
-                        error.message || "Could not read device location.";
-                }).finally(() => { this.disabled = false; });
-        });
 
     function formatRupees(value) {
         return "₹" + Number(value || 0).toFixed(2);
@@ -431,6 +448,10 @@
     });
 
     let pendingOrderUrl = "";
+    window.addEventListener("pageshow", event => {
+        // A cached checkout can still show the spinner after leaving Cashfree.
+        if (event.persisted && pendingOrderUrl) window.location.replace(pendingOrderUrl);
+    });
     payButton.addEventListener("click", async function() {
         if (payButton.disabled) return;
         if (!ready) return startCheckout();
@@ -458,6 +479,11 @@
             message.textContent = "Please wait for your location before ordering.";
             return;
         }
+        if (delivery && (!deliveryLatitude || !deliveryLongitude || !document.getElementById("pinReviewed").checked)) {
+            message.textContent = "Review the delivery pin, then confirm the address.";
+            RamjicartCustomerLocation.open();
+            return;
+        }
         if (delivery && !deliveryAddress) {
             message.textContent = "Please enter a delivery address.";
             return;
@@ -471,11 +497,15 @@
         const controls = document.querySelectorAll('.layout section :is(input,button,textarea):enabled, #benefit:enabled');
         controls.forEach(control => { control.disabled = true; });
         payButton.disabled = true;
-        payButton.textContent = "Placing order...";
+        const online = cashfreeConfig?.cashfreeEnabled && Number(activeQuote.gatewayAmount)>0;
+        payButton.setAttribute("aria-busy","true");
+        payButton.textContent = online ? "Preparing payment…" : "Placing order…";
+        stage("Preparing secure checkout…", "Please keep this page open.", "Connection is slow. Please wait while checkout loads.");
+        progress.scrollIntoView({block:"nearest"});
         message.textContent = "";
         try {
             const cartSnapshot = quotedCart;
-            if (cashfreeConfig?.cashfreeEnabled) await loadCashfreeSdk();
+            if (online) await loadCashfreeSdk();
             const payload = {
                 orderType, deliveryOption,
                 items: checkoutItems(JSON.parse(cartSnapshot)),
@@ -490,6 +520,8 @@
             const retrySlot = "checkout:" + Array.from(new Uint8Array(digest)).join("-");
             const checkoutKey = sessionStorage.getItem(retrySlot) || crypto.randomUUID();
             sessionStorage.setItem(retrySlot, checkoutKey);
+            stage("Checking your request…", "Complete the security check if it appears.",
+                "Security check is taking longer. Please wait or cancel verification and retry.");
             const response = await fetch("/api/customer/orders", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken() },
@@ -506,6 +538,8 @@
                     window.location.assign(pendingOrderUrl);
                     return;
                 }
+                stage("Opening Cashfree…", "Complete payment on the secure Cashfree page.",
+                    "Still connecting to Cashfree. Please do not pay twice.");
                 await loadCashfreeSdk();
                 const cashfree = window.Cashfree({ mode: data.cashfreeMode });
                 const result = await cashfree.checkout({
@@ -521,6 +555,9 @@
             sessionStorage.setItem("orderConfirmationCode", data.confirmationCode);
             window.location.href = "orderpage.html?id=" + encodeURIComponent(data.orderId);
         } catch (error) {
+            clearTimeout(slowTimer);
+            payButton.removeAttribute("aria-busy");
+            progress.hidden = true;
             message.textContent = error.message;
             payButton.disabled = false;
             submitting = false;

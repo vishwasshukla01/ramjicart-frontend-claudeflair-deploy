@@ -1,0 +1,22 @@
+dialog.rc-pin{position:fixed;inset:0;margin:auto;width:min(460px,94vw);max-height:92dvh;overflow:auto;overscroll-behavior:contain;border:0;border-radius:22px;padding:20px;background:white;color:#19263b;box-sizing:border-box;box-shadow:0 22px 60px #10233d30;font:15px/1.45 system-ui;text-align:left}
+.rc-pin::backdrop{background:#15203898}
+.rc-pin .rc-pin-head,.rc-pin [data-list]>div{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.rc-pin h2{margin:0;font:700 22px system-ui;color:#15233c}
+dialog.rc-pin button{border:none;border-radius:12px;padding:10px 14px;min-height:42px;cursor:pointer;background:#eff5f2;color:#095b48;width:auto;font:600 14px system-ui;overflow-wrap:anywhere}
+.rc-pin [data-list] button:first-child{flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+dialog.rc-pin [data-use],dialog.rc-pin [data-gps]{width:100%;background:#12684f;color:#fff}
+dialog.rc-pin [data-use]{background:#e84420;margin-top:14px}
+dialog.rc-pin button:disabled{opacity:.48;cursor:default}
+.rc-pin p,.rc-pin [data-point]{font:14px/1.45 system-ui;color:#536176;margin:8px 0}
+.rc-pin [role=status]{color:#a33312;font-weight:600}
+.rc-pin label{display:block;font-weight:600;margin-top:10px}
+.rc-pin textarea,.rc-pin select{display:block;box-sizing:border-box;margin-top:4px;padding:9px;width:100%;border:1px solid #ccd6dc;border-radius:9px;background:white;color:#182639;font:16px system-ui}
+.rc-map-wrap{position:relative;isolation:isolate;border-radius:14px;overflow:hidden}
+.rc-pin [data-map]{height:clamp(210px,33dvh,330px);width:100%}
+.rc-pin [data-map] img.leaflet-tile{max-width:none!important;max-height:none!important;border-radius:0}
+.rc-map-wrap>span{position:absolute;z-index:500;top:50%;left:50%;width:26px;height:26px;background:#f34524;border:3px solid white;border-radius:50% 50% 50% 0;box-shadow:0 2px 6px #0005;transform:translate(-50%,-120%) rotate(-45deg);pointer-events:none;box-sizing:content-box}
+.rc-map-wrap>span:after{content:"";position:absolute;inset:8px;background:white;border-radius:50%}
+.rc-pin .leaflet-control-attribution{font:10px/1.5 system-ui}
+#pinReviewed{width:auto;accent-color:#12684f}
+.rc-pin [data-pair]{display:block;width:100%;box-sizing:border-box;padding:10px;margin:6px 0;font:16px system-ui;border:1px solid #ccd6dc;border-radius:9px}
+.rc-pin summary{cursor:pointer;color:#12684f;font-weight:600}

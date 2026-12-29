@@ -36,42 +36,28 @@
     }
 
     function savedCustomerLocation() {
-        const storages = [];
-        let local = null;
-        let session = null;
-        try {
-            local = localStorage;
-        } catch (error) {
-            console.warn("Local storage is unavailable for customer location.", error);
-        }
-        try {
-            session = sessionStorage;
-        } catch (error) {
-            console.warn("Session storage is unavailable for customer location.", error);
-        }
-        const candidates = [
-            [local, CUSTOMER_LOCATION_KEY],
-            [local, "restaurantSearchLocation"],
-            [session, CUSTOMER_LOCATION_KEY],
-            [session, "restaurantSearchLocation"]
-        ];
-        for (const [storage, key] of candidates) {
-            if (!storage) continue;
+        for (const store of ["sessionStorage","localStorage"]) {
             try {
-                const raw = storage.getItem(key);
-                if (!raw) continue;
-                const location = JSON.parse(raw);
-                if (location && typeof location === "object") return location;
-            } catch (error) {
-                console.warn("Saved customer location could not be read.", error);
-            }
+                const pin = JSON.parse(window[store].getItem(CUSTOMER_LOCATION_KEY));
+                if (pin && Number.isFinite(pin.latitude) && Number.isFinite(pin.longitude)
+                    && Math.abs(pin.latitude)<=90 && Math.abs(pin.longitude)<=180) return pin;
+            } catch { /* Storage may be disabled. */ }
         }
         return null;
     }
 
+    function forgetPin() {
+        for (const store of ["localStorage","sessionStorage"]) {
+            try {
+                window[store].removeItem(CUSTOMER_LOCATION_KEY);
+                window[store].removeItem("restaurantSearchLocation");
+            } catch { /* Storage may be disabled. */ }
+        }
+    }
+
     function withCustomerLocation(path) {
         const url = new URL(path, window.location.origin);
-        if (!/^\/api\/customer\/(?:foods(?:\/popular)?|restaurants)$/.test(url.pathname)) {
+        if (!/^\/api\/customer\/(?:foods(?:\/popular)?|categories\/[^/]+|restaurants)$/.test(url.pathname)) {
             return path;
         }
         const isFoodList = /^\/api\/customer\/foods(?:\/popular)?$/.test(url.pathname);
@@ -106,41 +92,14 @@
             && rawLatitude !== null && rawLatitude !== undefined && rawLatitude !== ""
             && rawLongitude !== null && rawLongitude !== undefined && rawLongitude !== "";
         if (hasCoordinates) {
-            const previous = savedCustomerLocation();
-            const previousRawLatitude = previous && (
-                previous.latitude !== undefined ? previous.latitude : previous.lat
-            );
-            const previousRawLongitude = previous && (
-                previous.longitude !== undefined ? previous.longitude : previous.lng
-            );
-            const previousLatitude = Number(previousRawLatitude);
-            const previousLongitude = Number(previousRawLongitude);
-            if (previousRawLatitude !== null && previousRawLatitude !== undefined
-                    && previousRawLatitude !== "" && previousRawLongitude !== null
-                    && previousRawLongitude !== undefined && previousRawLongitude !== ""
-                    && Number.isFinite(previousLatitude) && Number.isFinite(previousLongitude)) {
-                const radians = Math.PI / 180;
-                const deltaLatitude = (latitude - previousLatitude) * radians;
-                const deltaLongitude = (longitude - previousLongitude) * radians;
-                const haversine = Math.sin(deltaLatitude / 2) ** 2
-                    + Math.cos(previousLatitude * radians) * Math.cos(latitude * radians)
-                    * Math.sin(deltaLongitude / 2) ** 2;
-                const distanceKm = 6371 * 2 * Math.atan2(
-                    Math.sqrt(haversine),
-                    Math.sqrt(1 - haversine)
-                );
-                if (distanceKm <= 0.3) {
-                    latitude = previousLatitude;
-                    longitude = previousLongitude;
-                }
-            }
-            latitude = Number(latitude.toFixed(4));
-            longitude = Number(longitude.toFixed(4));
+            latitude = Number(latitude.toFixed(6));
+            longitude = Number(longitude.toFixed(6));
         } else {
             latitude = null;
             longitude = null;
         }
         const normalized = {
+            address: String(source.address || "").slice(0,2000),
             lat: latitude,
             lng: longitude,
             latitude: latitude,
@@ -151,21 +110,14 @@
             savedAt: new Date().toISOString()
         };
         const serialized = JSON.stringify(normalized);
-        let saved = false;
-        try {
+        const remember = ["Home","Office","Other"].includes(normalized.label);
+        if (remember) {
             localStorage.setItem(CUSTOMER_LOCATION_KEY, serialized);
-            saved = true;
-        } catch (error) {
-            console.warn("Customer location could not be saved to local storage.", error);
-        }
-        try {
+            sessionStorage.removeItem(CUSTOMER_LOCATION_KEY);
+        } else {
             sessionStorage.setItem(CUSTOMER_LOCATION_KEY, serialized);
-            sessionStorage.setItem("restaurantSearchLocation", serialized);
-            saved = true;
-        } catch (error) {
-            console.warn("Customer location could not be saved to session storage.", error);
         }
-        if (!saved) throw new Error("Location could not be saved in this browser.");
+        sessionStorage.setItem("restaurantSearchLocation", JSON.stringify({latitude,longitude,pincode:normalized.pincode}));
         document.dispatchEvent(new CustomEvent("ramjicart:location-saved"));
         return normalized;
     }
@@ -436,38 +388,116 @@
         return widgetScript;
     }
 
-    async function verifyBrowser(sitekey, action) {
-        await loadVerification();
+    async function verifyBrowser(path) {
+        if (!document.getElementById("rc-verification-style")) {
+            const style = document.createElement("style");
+            style.id = "rc-verification-style";
+            style.textContent = `
+              dialog.rc-security {box-sizing:border-box;position:fixed;inset:0;margin:auto;padding:24px 18px 14px;
+                width:min(346px,94vw);max-height:90dvh;overflow:auto;border:0;border-radius:22px;background:#fff;
+                color:#152b36;text-align:center;font:15px/1.45 system-ui;box-shadow:0 18px 64px #071b3044}
+              dialog.rc-security::backdrop {background:#0d203285}
+              .rc-security strong {display:block;font-size:18px}
+              .rc-security small {display:block;color:#516470;font-size:14px;margin:7px auto 12px}
+              .rc-security .rc-slot {display:grid;justify-items:center}
+              .rc-security .rc-spin {width:32px;height:32px;border-radius:50%;border:4px solid #d9eee6;
+                border-top-color:#107452;margin:0 auto 14px;animation:rc-check .85s linear infinite}
+              @keyframes rc-check {to{transform:rotate(360deg)}}
+              @media(prefers-reduced-motion:reduce){.rc-security .rc-spin{animation:none}}
+              dialog.rc-security button {background:transparent;color:#415869;box-shadow:none;border:0;
+                font:600 14px system-ui;padding:10px 16px;width:auto;min-height:42px;cursor:pointer;text-decoration:underline}`;
+            document.head.append(style);
+        }
         const dialog = document.createElement("dialog");
-        const slot = document.createElement("div");
-        const cancel = document.createElement("button");
-        cancel.type = "button";
-        cancel.textContent = "Cancel";
-        dialog.append("Verifying your request...", slot, cancel);
+        dialog.className = "rc-security";
+        dialog.setAttribute("aria-label","Security check");
+        dialog.innerHTML = `<div class="rc-spin" aria-hidden="true"></div>
+            <div role="status"><strong>Checking your request…</strong><small>Please keep this page open.</small></div>
+            <div class="rc-slot"></div><button type="button">Cancel verification</button>`;
+        const slot = dialog.querySelector(".rc-slot");
+        const hint = dialog.querySelector("small");
         document.body.append(dialog);
-        let widget, timer;
+        let widget, timer, slow;
         try {
             dialog.showModal();
             return await new Promise((resolve, reject) => {
-                const fail = () => {
-                    reject(new Error("Verification incomplete"));
-                    return true;
-                };
-                cancel.onclick = fail;
+                const fail = () => { reject(new Error("Verification incomplete")); return true; };
+                dialog.querySelector("button").onclick = fail;
                 dialog.oncancel = fail;
+                slow = setTimeout(() => { hint.textContent = "Still checking. You don’t need to tap again."; }, 5000);
                 timer = setTimeout(fail, 90000);
-                widget = window.turnstile.render(slot, {
-                    sitekey, action, appearance: "interaction-only", size: "compact",
-                    callback: resolve, retry: "never",
-                    "error-callback": fail, "expired-callback": fail, "timeout-callback": fail
-                });
+                window.RamjicartMode().then(async ({turnstile}) => {
+                    const action = turnstile?.actions?.[path];
+                    if (!action) return resolve(null);
+                    if (!dialog.open) return;
+                    await loadVerification();
+                    if (!dialog.open) return;
+                    widget = window.turnstile.render(slot, {
+                        sitekey: turnstile.siteKey, action, appearance:"interaction-only", size:"compact",
+                        callback: resolve, retry:"never",
+                        "before-interactive-callback": () => {
+                            clearTimeout(slow);
+                            dialog.querySelector(".rc-spin").hidden = true;
+                            hint.textContent = "Complete the check below to continue.";
+                        },
+                        "error-callback":fail, "expired-callback":fail, "timeout-callback":fail
+                    });
+                }).catch(fail);
             });
         } finally {
             clearTimeout(timer);
+            clearTimeout(slow);
+            dialog.close();
             dialog.remove();
             if (widget != null) window.turnstile.remove(widget);
         }
     }
+
+    // Checkout only. Never persist a token or share one across submissions.
+    let checkoutCheck;
+    function warmCheckout(config) {
+        const sitekey = config?.siteKey;
+        const action = config?.actions?.["/api/customer/orders"];
+        const slot = document.getElementById("checkoutChallenge");
+        if (!slot || !sitekey || !action) return;
+        if (checkoutCheck && checkoutCheck.sitekey === sitekey && checkoutCheck.action === action
+            && Date.now() < checkoutCheck.until) return checkoutCheck;
+        checkoutCheck?.stop();
+        let finish, widget, deadline;
+        const check = {
+            sitekey, action, until: Date.now()+90000,
+            result: new Promise(resolve => { finish = resolve; }),
+            stop() {
+                if (checkoutCheck !== check) return;
+                checkoutCheck = null;
+                clearTimeout(deadline);
+                finish(null);
+                if (widget != null) window.turnstile.remove(widget);
+                slot.replaceChildren();
+            }
+        };
+        checkoutCheck = check;
+        const fail = () => { check.stop(); return true; };
+        deadline = setTimeout(fail, 90000);
+        loadVerification().then(() => {
+            if (checkoutCheck !== check) return;
+            widget = window.turnstile.render(slot, {
+                sitekey, action, appearance:"interaction-only", size:"compact", retry:"never",
+                callback(token) {
+                    if (checkoutCheck !== check) return;
+                    clearTimeout(deadline);
+                    check.until = Date.now() + 240000;
+                    deadline = setTimeout(check.stop, 240000);
+                    finish(token);
+                },
+                "before-interactive-callback": () => slot.scrollIntoView({block:"center"}),
+                "error-callback": fail, "expired-callback": fail, "timeout-callback": fail
+            });
+        }).catch(fail);
+        return check;
+    }
+    window.prepareCheckoutSecurity = config => { warmCheckout(config); };
+    window.addEventListener("pagehide", () => checkoutCheck?.stop());
 
     async function prepareVerification(url, options) {
         const target = new URL(url, location.origin);
@@ -475,10 +505,31 @@
         if (target.origin !== new URL(apiBase, location.origin).origin ||
             !["/api/auth/login", "/api/auth/register", "/api/auth/whatsapp/send",
               "/api/customer/orders"].includes(path)) return;
-        const {turnstile} = await window.RamjicartMode();
-        const action = turnstile?.actions?.[path];
-        if (!action) return;
-        const token = await verifyBrowser(turnstile.siteKey, action);
+        let token;
+        if (path === "/api/customer/orders" && document.getElementById("checkoutChallenge")) {
+            // An existing checkout challenge already has its action and site key.
+            // Avoid blocking Pay on a second config fetch while it is valid.
+            const check = checkoutCheck && Date.now() < checkoutCheck.until
+                ? checkoutCheck : warmCheckout((await window.RamjicartMode()).turnstile);
+            if (!check) return;
+            if (check.claimed) throw Error("Checkout in progress");
+            check.claimed = true;
+            const cancel = document.getElementById("stopCheckoutCheck");
+            if (cancel) {
+                cancel.hidden = false;
+                cancel.onclick = check.stop;
+            }
+            try {
+                token = await check.result;
+                if (!token || checkoutCheck !== check || Date.now() >= check.until) throw Error("Verification incomplete");
+            } finally {
+                if (cancel) { cancel.hidden = true; cancel.onclick = null; }
+                check.stop();
+            }
+        } else {
+            token = await verifyBrowser(path);
+            if (!token) return;
+        }
         options.headers.set("X-Turnstile-Token", token);
         options.redirect = "error";
     }
@@ -487,6 +538,8 @@
         if (String(options.method).toUpperCase() === "POST") {
             try {
                 await prepareVerification(url, options);
+                if (new URL(url, location.origin).pathname === "/api/customer/orders")
+                    document.dispatchEvent(new Event("ramjicart:order-sending"));
             } catch {
                 return responseJson({detail: "Verification incomplete. Please try again."}, 403);
             }
@@ -652,6 +705,8 @@
         }
         if (response.ok && path === "/api/auth/me") markSession(true);
         if (response.ok && path.endsWith("auth/logout")) {
+            forgetPin();
+            try { localStorage.removeItem("rc:places:1"); } catch {}
             markSession(false);
         }
         if (response.ok && (
@@ -803,8 +858,14 @@
         });
     }
     window.fetch = apiFetch;
+    if (document.querySelector("#loginForm, #registrationForm")) {
+        window.RamjicartMode().then(config => {
+            if (config.turnstile?.siteKey) return loadVerification();
+        }).catch(() => { /* Submission retries the loader with visible feedback. */ });
+    }
     window.RamjicartLocation = Object.freeze({
         get: savedCustomerLocation,
+        clear: forgetPin,
         save: saveCustomerLocation
     });
     // A hint triggers a fresh authorized read. Keep polling until a stream actually sends bytes.

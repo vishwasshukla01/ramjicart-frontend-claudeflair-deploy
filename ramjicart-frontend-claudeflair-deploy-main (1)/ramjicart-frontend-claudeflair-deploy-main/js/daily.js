@@ -104,20 +104,6 @@
         form.dataset.advance = (advance/100).toFixed(2);
         form.querySelector("output").textContent = "Plan total "+money(total/100)+"\nPay now (10%) "+money(advance/100)+"\nPer delivery "+money(low/100)+(high===low?"":" – "+money(high/100));
     }
-    async function checkout(result) {
-        if (!window.Cashfree) await new Promise((resolve,reject)=>{
-            const script=document.createElement("script");
-            const fail=()=>reject(Error("Cashfree unavailable. Refresh and check payment status."));
-            const timer=setTimeout(fail,20000);
-            script.src="https://sdk.cashfree.com/js/v3/cashfree.js";
-            script.onload=()=>{clearTimeout(timer);resolve()};
-            script.onerror=()=>{clearTimeout(timer);fail()};
-            document.head.appendChild(script);
-        });
-        const cf=window.Cashfree({mode:result.cashfreeMode});
-        const outcome=await cf.checkout({paymentSessionId:result.paymentSessionId,redirectTarget:"_self"});
-        if (outcome?.error) throw Error("Refresh and check payment before trying again.");
-    }
     async function request(data) {
         const response = await fetch(endpoint+(pin && !data ? "?pin="+encodeURIComponent(pin) : ""),
             data ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(data)} : undefined);
@@ -125,15 +111,18 @@
         if (!response.ok) throw Error(json.detail || json.message || "Unable to load plans. Sign in and retry.");
         return json;
     }
-    async function run(data) {
+    async function run(data, button) {
         if (busy) return;
         busy = true;
+        const stop = ["subscribe","pay","verify"].includes(data?.action)
+            ? paymentUI.start(button, data.action === "verify" ? "Checking payment status…" : "Preparing payment…", data.action !== "verify")
+            : null;
         content.inert = true;
         notice.textContent = "Please wait…";
         let saved = false;
         try {
             const result = data ? await request(data) : null;
-            if (result?.paymentSessionId) { await checkout(result); return; }
+            if (result?.paymentSessionId) { await paymentUI.open(result); return; }
             saved = Boolean(data);
             board = await request();
             render();
@@ -142,6 +131,7 @@
             notice.textContent = saved ? "Saved. Refresh to see the latest details." : err.message;
         } finally {
             busy = false;
+            stop?.();
             content.inert = false;
             notice.scrollIntoView({block:"nearest"});
         }
@@ -153,6 +143,7 @@
             Object.assign(data,{id:row.id, revision:row.revision, day:row.day});
         }
         if (action==="subscribe") {
+            paymentUI.preload();
             const p = board.plans.find(p=>p.plan===Number(node.dataset.plan));
             Object.assign(data,{plan:p.plan,price:p.price,fee:p.fee,title:p.name,pin});
             updateTotal(node);
@@ -170,7 +161,7 @@
         if (action==="publish") data.slots=data.slot==="Both"?Object.keys(slots):[data.slot];
         if (["pause","resume","skip","missed","disable","pack","paid"].includes(action) &&
             !confirm("Confirm — "+(node.querySelector("button") || node).textContent.trim()+"?")) return;
-        run({...data,action});
+        run({...data,action}, node.querySelector("button") || node);
     }
     content.addEventListener("change", e=>{
         if (e.target.form?.dataset.plan) updateTotal(e.target.form);

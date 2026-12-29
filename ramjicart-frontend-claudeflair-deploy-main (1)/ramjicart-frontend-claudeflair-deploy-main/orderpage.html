@@ -425,7 +425,7 @@ body [hidden] { display: none !important; }
     <script src="js/mobile-nav.js" defer></script>
     <link rel="stylesheet" href="css/notifications.css">
     <script src="js/notifications.js?v=offers8" defer></script>
-</head>
+<link rel="stylesheet" href="css/payment-ui.css"><script src="js/payment-ui.js"></script></head>
 
 <body data-page="orderpage" data-surface="paper">
 
@@ -544,7 +544,7 @@ body [hidden] { display: none !important; }
 
         <p>You can cancel your order if needed</p>
 
-        <button id="cancel-order-btn">
+        <button id="cancel-order-btn" hidden>
             Cancel Order
         </button>
 
@@ -685,6 +685,7 @@ async function fetchOrder() {
                     "Payment confirmed. Your order has been sent to the restaurant.";
             } else if (paymentData.paymentSessionId) {
                 document.getElementById("retryCashfreePayment").hidden = false;
+                paymentUI.preload();
                 document.getElementById("orderMessage").textContent =
                     "Cashfree has not confirmed payment yet. If money was deducted, please wait while we verify it.";
             }
@@ -723,37 +724,25 @@ async function fetchOrder() {
 
 document.getElementById("retryCashfreePayment").addEventListener("click", async function() {
     const button = this;
-    button.disabled = true;
+    if (button.disabled) return;
+    const stop = paymentUI.start(button, "Checking payment status…");
     try {
-        const response = await fetch(`/api/customer/orders/${orderId}/payment-status`);
+        const [response, configResponse] = await Promise.all([
+            fetch(`/api/customer/orders/${orderId}/payment-status`),
+            fetch("/api/config/public")
+        ]);
         const data = await response.json();
         if (!response.ok || !data.paymentSessionId) {
             throw new Error(data.message || "Payment retry is not available.");
         }
-        if (!window.Cashfree) {
-            await new Promise(function(resolve, reject) {
-                const script = document.createElement("script");
-                script.src = "https://sdk.cashfree.com/js/v3/cashfree.js";
-                script.onload = resolve;
-                script.onerror = reject;
-                document.head.appendChild(script);
-            });
-        }
-        const configResponse = await fetch("/api/config/public");
-        if (!configResponse.ok) {
-            throw new Error("Payment options could not be loaded. Please try again.");
-        }
+        if (!configResponse.ok) throw Error("Unable to load payment options.");
         const config = await configResponse.json();
-        const cashfree = window.Cashfree({ mode: config.cashfreeMode });
-        await cashfree.checkout({
-            paymentSessionId: data.paymentSessionId,
-            redirectTarget: "_self"
-        });
+        await paymentUI.open({...data, cashfreeMode:config.cashfreeMode});
     } catch (error) {
         document.getElementById("orderMessage").textContent = error.message ||
             "Could not open Cashfree checkout.";
     } finally {
-        button.disabled = false;
+        stop();
     }
 });
 
@@ -1104,7 +1093,7 @@ document
     .getElementById("cancel-order-btn")
     .addEventListener("click", async function() {
 
-        if (!orderId) {
+        if (!orderId || this.disabled) {
             return;
         }
 
@@ -1116,6 +1105,10 @@ document
         }
 
 
+        this.disabled = true;
+        this.setAttribute("aria-busy", "true");
+        this.textContent = "Cancelling order…";
+        let cancelled = false;
         try {
 
             const response = await fetch(
@@ -1146,6 +1139,7 @@ document
             }
 
 
+            cancelled = true;
             alert(
                 data.message || "Order cancelled successfully"
             );
@@ -1157,6 +1151,10 @@ document
         } catch (error) {
 
             alert(error.message);
+        } finally {
+            this.removeAttribute("aria-busy");
+            this.disabled = cancelled;
+            this.textContent = cancelled ? "Order cancelled" : "Cancel Order";
 
         }
 

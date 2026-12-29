@@ -12,9 +12,17 @@
         return element;
     };
     let sending = false;
-    async function refresh(body) {
+    async function refresh(body, target) {
         if (sending) return;
         sending = true;
+        const label = target?.textContent;
+        const controls = target ? [...document.querySelectorAll("#claim:enabled, #answers button:enabled")] : [];
+        let updated = false;
+        if (target) {
+            controls.forEach(b => b.disabled = true);
+            target.setAttribute("aria-busy","true");
+            target.textContent = body.action === "quiz" ? "Checking answer…" : "Checking in…";
+        }
         try {
             const response = await fetch("/api/customer/rewards", body ? {
                 method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)
@@ -31,10 +39,18 @@
             el("notice").textContent = "";
             el("panel").hidden = el("jump").hidden = false;
             render(data);
+            updated = true;
             document.dispatchEvent(new CustomEvent("ramjicart:rewards-ads", {detail: !!data.ads}));
         } catch (error) {
             el("notice").textContent = error.message;
-        } finally { sending = false; }
+        } finally {
+            sending = false;
+            target?.removeAttribute("aria-busy");
+            if (target && !updated) {
+                target.textContent = label;
+                controls.forEach(b => b.disabled = false);
+            }
+        }
     }
 
     function render(d) {
@@ -49,7 +65,7 @@
         }));
         el("claim").disabled = d.checked;
         el("claim").textContent = d.checked ? "Checked in today ✓" : "Check in · +"+d.weekly[streak]+" coins";
-        el("claim").onclick = () => refresh({action:"check"});
+        el("claim").onclick = () => refresh({action:"check"}, el("claim"));
         el("quizTitle").textContent = "Quiz of the day · "+d.quizCoins+" coins";
         el("question").textContent = d.quiz?.question || "No quiz scheduled today";
         el("answers").replaceChildren();
@@ -58,7 +74,7 @@
         } else if (d.quiz) {
             d.quiz.options.forEach((answer,i) => {
                 const button = node("button",answer);
-                button.onclick = () => refresh({action:"quiz",quiz:d.quiz.id,answer:"ABC"[i]});
+                button.onclick = () => refresh({action:"quiz",quiz:d.quiz.id,answer:"ABC"[i]}, button);
                 el("answers").append(button);
             });
         }

@@ -3,6 +3,93 @@
     const form = get("campaign"), notice = get("notice");
     const money = p => "₹" + (p/100).toFixed(2);
     let busy = false, rate, prices;
+    const file = get("coverFile"), photo = get("coverImage"), tools = get("coverTools");
+    let savedCover = "", preview = "";
+    function coverMessage(text, error=false) {
+        get("coverStatus").textContent = text;
+        get("coverStatus").classList.toggle("error", error);
+    }
+    function showCover() {
+        const source = preview || savedCover;
+        get("coverPanel").classList.toggle("has-cover", !!source);
+        get("coverFrame").hidden = !source;
+        if (source) photo.src = source;
+        else photo.removeAttribute("src");
+        get("chooseCover").hidden = !!preview;
+        get("chooseCover").textContent = savedCover ? "Change photo" : "Add cover photo";
+        get("removeCover").hidden = !savedCover || !!preview;
+        get("saveCover").hidden = get("cancelCover").hidden = !preview;
+        get("saveCover").disabled = true;
+    }
+    function clearPreview() {
+        if (preview) URL.revokeObjectURL(preview);
+        preview = "";
+        file.value = "";
+    }
+    photo.onload = () => {
+        if (!preview || photo.src !== preview) return;
+        if (photo.naturalHeight * photo.naturalWidth > 16000000) {
+            clearPreview();
+            showCover();
+            coverMessage("Choose a photo up to 16 megapixels.", true);
+            return;
+        }
+        get("saveCover").disabled = false;
+        coverMessage("Preview only. Save to update your dashboard.");
+    };
+    photo.onerror = () => {
+        if (preview) {
+            clearPreview();
+            showCover();
+            coverMessage("Cannot read this photo. Choose another image.", true);
+        } else {
+            get("coverPanel").classList.remove("has-cover");
+            get("coverFrame").hidden = true;
+            coverMessage("Could not load your saved photo.", true);
+        }
+    };
+    get("chooseCover").onclick = () => file.click();
+    file.onchange = () => {
+        const image = file.files[0];
+        if (!image) return;
+        if (!["image/jpeg","image/png","image/webp"].includes(image.type) || image.size > 2097152) {
+            file.value = "";
+            coverMessage("Choose a JPG, PNG or WebP up to 2 MB.", true);
+            return;
+        }
+        preview = URL.createObjectURL(image);
+        showCover();
+    };
+    get("cancelCover").onclick = () => {
+        clearPreview();
+        showCover();
+        coverMessage("");
+    };
+    async function updateCover(remove) {
+        if (busy || (!remove && !preview)) return;
+        if (remove && !confirm("Remove your dashboard cover photo?")) return;
+        busy = true;
+        tools.inert = true;
+        coverMessage(remove ? "Removing photo…" : "Saving photo…");
+        try {
+            const payload = new FormData();
+            payload.set("action",remove ? "remove_cover" : "cover");
+            if (!remove) payload.set("cover",file.files[0]);
+            const data = await request(payload);
+            if (typeof data.coverUrl !== "string") throw Error("Photo could not be saved.");
+            savedCover = data.coverUrl;
+            clearPreview();
+            showCover();
+            coverMessage(remove ? "Photo removed." : "Photo saved.");
+        } catch (error) {
+            coverMessage(error.message, true);
+        } finally {
+            tools.inert = false;
+            busy = false;
+        }
+    }
+    get("saveCover").onclick = () => updateCover(false);
+    get("removeCover").onclick = () => updateCover(true);
     function estimate() {
         const fields = form.elements;
         if (!prices) return;
@@ -46,6 +133,11 @@
         if (data.register) {
             business.elements.phone.value = (data.phone || "").replace(/\D/g,"").slice(-10);
             return;
+        }
+        tools.hidden = typeof data.coverUrl !== "string";
+        if (!tools.hidden && !preview) {
+            savedCover = data.coverUrl;
+            showCover();
         }
         get("historyTitle").hidden = false;
         if (data.independent) {

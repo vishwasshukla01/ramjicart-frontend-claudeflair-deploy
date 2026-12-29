@@ -5,9 +5,24 @@
 <meta name="robots" content="noindex"><title>Ramjicart Ads</title>
 <link rel="stylesheet" href="css/daily.css">
 <script src="config.js"></script><script defer src="js/config.js"></script>
-<script defer src="js/api.js?v=advertiser"></script><script defer src="js/promote-shop.js?v=6"></script><link rel="stylesheet" href="css/payment-ui.css"><script src="js/payment-ui.js"></script></head>
+<script defer src="js/api.js?v=advertiser"></script><script defer src="js/promote-shop.js?v=cover1"></script><link rel="stylesheet" href="css/payment-ui.css"><script src="js/payment-ui.js"></script><link rel="stylesheet" href="css/ads-cover.css?v=1"></head>
 <body><header><a href="/">Ramji<span>cart</span></a><a id="back" href="/">Home</a></header>
-<main><section class="hero"><small>RAMJICART ADS · LOCAL CAMPAIGNS</small><h1>Reach nearby customers</h1><p id="shop">Local campaigns for businesses and restaurants</p></section>
+<main><section id="coverPanel">
+<div id="coverFrame" hidden><img id="coverImage" alt="Business cover photo"></div>
+<div class="hero"><small>RAMJICART ADS · LOCAL CAMPAIGNS</small><h1>Reach nearby customers</h1><p id="shop">Local campaigns for businesses and restaurants</p></div>
+<div id="coverTools" hidden>
+  <div><strong>Dashboard cover</strong>
+    <p id="coverHint">JPG, PNG or WebP · Up to 2 MB and 16 MP. A wide photo works best.</p>
+    <p role="status" id="coverStatus"></p>
+  </div>
+  <input hidden type="file" id="coverFile" accept="image/jpeg,image/png,image/webp" aria-label="Cover photo">
+  <div class="coverActions">
+    <button type="button" class="primary" id="chooseCover" aria-describedby="coverHint">Add cover photo</button>
+    <button type="button" class="primary" id="saveCover" hidden>Save photo</button>
+    <button type="button" id="cancelCover" hidden>Cancel</button>
+    <button type="button" class="danger" id="removeCover" hidden>Remove</button>
+  </div>
+</div></section>
 <p role="status" id="notice"></p>
 <section class="panel" id="welcome" hidden>
 <h2>Advertise your business</h2>

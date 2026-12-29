@@ -1,0 +1,31 @@
+#coverPanel {
+    overflow:hidden;
+    border-radius:24px;
+    background:white;
+    box-shadow:0 5px 24px #12362c0d;
+}
+#coverPanel [hidden] {display:none!important}
+#coverPanel .hero {border-radius:0;overflow-wrap:anywhere}
+#coverFrame {background:#092e2b}
+#coverImage {
+    display:block;
+    width:100%;
+    height:auto;
+    max-height:min(65vh,600px);
+    object-fit:contain;
+}
+#coverPanel.has-cover .hero {background:#074a40;padding:18px 24px}
+#coverPanel.has-cover h1 {display:none}
+#coverPanel.has-cover #shop {font-size:clamp(22px,4vw,34px);font-weight:750;max-width:none}
+#coverTools,.coverActions {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+#coverTools {justify-content:space-between;padding:18px 24px;border:1px solid #e6e5d9;border-top:0;border-radius:0 0 24px 24px}
+#coverTools button {font-size:14px;margin:0}
+#coverTools p {font-size:14px;margin:4px 0 0;color:#50647a}
+#coverTools #coverStatus {color:#07594c;font-weight:650}
+#coverTools #coverStatus.error {color:#a4331f}
+#coverStatus:empty {display:none}
+@media(max-width:540px) {
+    #coverTools,#coverPanel.has-cover .hero {padding:16px}
+    .coverActions {width:100%}
+    .coverActions button {flex:auto}
+}

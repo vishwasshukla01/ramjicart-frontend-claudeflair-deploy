@@ -99,42 +99,45 @@
             quantity.value = "1";
             quantity.setAttribute("aria-label", "Quantity in kilograms");
             const unit = element("select", "size-picker");
+            unit.setAttribute("aria-label", "Weight unit");
+            quantity.required = true;
+            const controls = element("div", "weight-controls");
+            const quickQuantities = element("div", "quick-quantities");
             unit.add(new Option("kg", "1"));
             unit.add(new Option("g", "0.001"));
             const price = element("p", "price", "₹" + Number(food.price).toFixed(2));
-            const updateQuantity = function () {
-                selectedQuantity = Math.round(
-                    Number(quantity.value || 0) * Number(unit.value) * 100
-                ) / 100;
-                price.textContent = "₹" + (
-                    Math.round(Number(food.price) * selectedQuantity * 100) / 100
-                ).toFixed(2);
-            };
+            function updateQuantity() {
+                const grams = unit.value === "0.001";
+                quantity.min = grams ? "50" : "0.05";
+                quantity.max = grams ? "99000" : "99";
+                quantity.step = grams ? "10" : "0.01";
+                quantity.setAttribute("aria-label", grams ? "Weight in grams" : "Weight in kilograms");
+                selectedQuantity = Number(quantity.value) / (grams ? 1000 : 1);
+                price.textContent = quantity.validity.valid
+                    ? "₹" + (Math.round(Number(food.price)*selectedQuantity*100)/100).toFixed(2)
+                    : "Check weight";
+                for (const b of quickQuantities.children)
+                    b.setAttribute("aria-pressed", String(Number(b.dataset.kg) === selectedQuantity));
+            }
             quantity.addEventListener("input", updateQuantity);
-            unit.addEventListener("change", function () {
-                quantity.min = unit.value === "0.001" ? "50" : "0.05";
-                quantity.step = unit.value === "0.001" ? "1" : "0.01";
+            unit.addEventListener("change", () => {
+                if (quantity.value) quantity.value = Number((selectedQuantity / Number(unit.value)).toFixed(5));
                 updateQuantity();
             });
-            const quickQuantities = element("div", "quick-quantities");
             [[250, "g"], [500, "g"], [1, "kg"], [2, "kg"]].forEach(function (choice) {
                 const button = element("button", "add", choice[0] + " " + choice[1]);
                 button.type = "button";
+                button.dataset.kg = choice[1] === "g" ? choice[0]/1000 : choice[0];
                 button.addEventListener("click", function () {
                     quantity.value = choice[0];
                     unit.value = choice[1] === "g" ? "0.001" : "1";
-                    unit.dispatchEvent(new Event("change"));
                     updateQuantity();
                 });
                 quickQuantities.appendChild(button);
             });
-            info.append(
-                element("p", "", "Aapko kitna chahiye?"),
-                quantity,
-                unit,
-                quickQuantities,
-                price
-            );
+            controls.append(quantity, unit, quickQuantities);
+            info.append(controls, price);
+            updateQuantity();
         }
 
         (food.addons || []).forEach(function (addon) {
@@ -222,6 +225,8 @@
                 add.type = "button";
                 add.disabled = !shop.open;
                 add.addEventListener("click", async function () {
+                    const weight = info.querySelector(".weight-controls input");
+                    if (weight && !weight.reportValidity()) return;
                     if (options.variantSelect && !options.variantSelect.value) {
                         message.hidden = false;
                         message.className = "empty";
@@ -229,6 +234,7 @@
                         return;
                     }
                     add.disabled = true;
+                    add.textContent = "Adding…";
                     try {
                         await RamjicartCart.add(food, options.quantity(), {
                             variantId: options.variantSelect ? options.variantSelect.value : "",
@@ -245,6 +251,7 @@
                         message.hidden = false;
                         message.className = "empty";
                         message.textContent = error.message || "Could not add this item.";
+                        add.textContent = "Add to Cart";
                         add.disabled = false;
                     }
                 });

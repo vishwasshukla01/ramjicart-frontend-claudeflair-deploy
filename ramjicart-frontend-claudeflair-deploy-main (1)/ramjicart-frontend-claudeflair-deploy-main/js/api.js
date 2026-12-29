@@ -455,6 +455,14 @@
 
     // Checkout only. Never persist a token or share one across submissions.
     let checkoutCheck;
+    function checkoutTiming(stage, start) {
+        // Diagnostics must never block checkout on older WebViews.
+        try {
+            const name = "ramjicart-verification-" + stage;
+            performance.clearMeasures(name);
+            performance.measure(name, {start});
+        } catch { /* Timing API unavailable. */ }
+    }
     function warmCheckout(config) {
         const sitekey = config?.siteKey;
         const action = config?.actions?.["/api/customer/orders"];
@@ -464,6 +472,7 @@
             && Date.now() < checkoutCheck.until) return checkoutCheck;
         checkoutCheck?.stop();
         let finish, widget, deadline;
+        const started = performance.now();
         const check = {
             sitekey, action, until: Date.now()+90000,
             result: new Promise(resolve => { finish = resolve; }),
@@ -486,6 +495,7 @@
                 callback(token) {
                     if (checkoutCheck !== check) return;
                     clearTimeout(deadline);
+                    checkoutTiming("ready", started);
                     check.until = Date.now() + 240000;
                     deadline = setTimeout(check.stop, 240000);
                     finish(token);
@@ -520,7 +530,9 @@
                 cancel.onclick = check.stop;
             }
             try {
+                const waiting = performance.now();
                 token = await check.result;
+                if (token) checkoutTiming("wait", waiting);
                 if (!token || checkoutCheck !== check || Date.now() >= check.until) throw Error("Verification incomplete");
             } finally {
                 if (cancel) { cancel.hidden = true; cancel.onclick = null; }
@@ -858,7 +870,7 @@
         });
     }
     window.fetch = apiFetch;
-    if (document.querySelector("#loginForm, #registrationForm")) {
+    if (document.body?.dataset.page === "cartpage" || document.querySelector("#loginForm, #registrationForm")) {
         window.RamjicartMode().then(config => {
             if (config.turnstile?.siteKey) return loadVerification();
         }).catch(() => { /* Submission retries the loader with visible feedback. */ });

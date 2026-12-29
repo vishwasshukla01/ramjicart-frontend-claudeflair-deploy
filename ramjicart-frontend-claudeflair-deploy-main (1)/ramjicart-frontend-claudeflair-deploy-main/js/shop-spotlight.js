@@ -44,7 +44,21 @@ function spotlightLink(ad) {
     daily.hidden = true;
     slots.find(node => node.getAttribute("href") === "/daily.html")?.after(daily);
     const monitors = new Set();
-    async function post(data) {
+    // Carousel slides can be remounted with the same signed view ticket.
+    const submitted = new Set();
+    const pending = new Map();
+    function post(data) {
+        const key = JSON.stringify(data);
+        if (pending.has(key)) return pending.get(key);
+        if (data.ticket) {
+            if (submitted.has(data.ticket)) return Promise.resolve({});
+            submitted.add(data.ticket);
+        }
+        const task = send(data).finally(() => pending.delete(key));
+        pending.set(key,task);
+        return task;
+    }
+    async function send(data) {
         const result = await fetch("/api/customer/ad", {method:"POST", headers:{"Content-Type":"application/json"},
             body:JSON.stringify(data)});
         return result.ok ? result.json() : {};
@@ -75,8 +89,24 @@ function spotlightLink(ad) {
         observer.observe(node);
         return stop;
     }
+    let holdTimer, heldOrder;
+    function releaseScroll() {
+        clearTimeout(holdTimer);
+        document.documentElement.classList.remove("rc-order-hold");
+    }
+    function showOrderOffers() {
+        const group = slots[0].closest(".order-offers");
+        if (!group || document.hidden || !orderId || heldOrder === orderId ||
+            group.querySelectorAll(".rc-premium").length < 2) return;
+        heldOrder = orderId;
+        group.scrollIntoView({block:"center", behavior:"instant"});
+        document.documentElement.classList.add("rc-order-hold");
+        holdTimer = setTimeout(releaseScroll, 2000);
+    }
     function reset() {
+        releaseScroll();
         version++;
+        submitted.clear();
         if (page === "home") window.setHomeOffers?.([]);
         monitors.forEach(m => m.stop());
         daily.hidden = true;
@@ -132,6 +162,7 @@ function spotlightLink(ad) {
             slots[i] = link;
             if (!ad.house && ad.ticket) watch(link,ad.ticket,seq);
         });
+        if (page === "order") showOrderOffers();
     }
     const load = () => refresh().catch(() => {});
     if (page === "order") {
@@ -150,7 +181,11 @@ function spotlightLink(ad) {
             load();
         });
     }
-    document.addEventListener("visibilitychange", () => monitors.forEach(m => m.measure()));
+    document.addEventListener("visibilitychange", () => {
+        if (document.hidden) releaseScroll();
+        else if (page === "order") showOrderOffers();
+        monitors.forEach(m => m.measure());
+    });
     let pausedAds = false;
     document.addEventListener("ramjicart:mode", e => {
         const paused = !!e.detail.pausedFeatures?.includes("ads");

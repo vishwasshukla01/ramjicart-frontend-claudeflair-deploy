@@ -43,3 +43,9 @@ a.rc-promo{display:flex;align-items:center;justify-content:space-between;gap:12p
 #fresh .special.rc-sponsored h1 span{color:white}
 #fresh .special.rc-sponsored h1 em{margin-top:6px;font:600 clamp(13px,3.5vw,19px)/1.25 system-ui;letter-spacing:0;color:#ffdb99}
 #fresh .special .slide-controls[hidden],#fresh .special .slide-controls button[hidden]{display:none!important}
+
+html.rc-order-hold, html.rc-order-hold body {
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    touch-action: pinch-zoom;
+}

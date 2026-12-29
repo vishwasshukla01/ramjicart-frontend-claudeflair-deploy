@@ -20,3 +20,17 @@ dialog.rc-pin button:disabled{opacity:.48;cursor:default}
 #pinReviewed{width:auto;accent-color:#12684f}
 .rc-pin [data-pair]{display:block;width:100%;box-sizing:border-box;padding:10px;margin:6px 0;font:16px system-ui;border:1px solid #ccd6dc;border-radius:9px}
 .rc-pin summary{cursor:pointer;color:#12684f;font-weight:600}
+
+dialog.rc-pin [hidden]{display:none!important}
+dialog.rc-pin [data-choices]>button{width:100%;min-height:48px;margin-top:10px;font-size:15px}
+dialog.rc-pin [data-new]{background:white;border:1px dashed #8eb9aa}
+dialog.rc-pin [data-x]{padding:0;min-width:44px;border-radius:50%;font-size:22px}
+dialog.rc-pin [data-list] button{padding:9px;min-width:0;min-height:44px}
+dialog.rc-pin [data-list] button:first-child{white-space:normal;line-height:1.4}
+dialog.rc-pin [data-list] button:last-child{color:#a3341b;background:#fff2eb}
+dialog.rc-pin h3{font:700 15px system-ui;color:#19263b;margin:20px 0 10px}
+dialog.rc-pin [data-list]>div{gap:5px}
+dialog.rc-pin [role=status]:empty{display:none}
+dialog.rc-pin details{margin-top:10px}
+dialog.rc-pin button:focus-visible{outline:3px solid #f68a44;outline-offset:2px}
+dialog.rc-pin [data-editor]{position:relative}

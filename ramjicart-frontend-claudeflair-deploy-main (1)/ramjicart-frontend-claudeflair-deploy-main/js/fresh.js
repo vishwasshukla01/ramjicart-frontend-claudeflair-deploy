@@ -54,7 +54,7 @@
     const destinations = slides.map(([, , slug]) => 'category.html?slug=' + slug);
     const position = i => (i % 4 * 100 / 3) + '% ' + (Math.floor(i / 4) * 100 / 3) + '%';
     const browse = document.querySelector('#browseSpecial');
-    const controls = document.querySelectorAll('.slide-controls button');
+    const controls = Array.from(document.querySelectorAll('.slide-controls button'));
     let offers = [], unwatch;
     const brand = document.querySelector('.special .banner-brand');
     const originalBrand = [...brand.childNodes];
@@ -62,11 +62,22 @@
     function slide(i) {
         unwatch?.();
         unwatch = null;
+        const previous = banner.querySelector(".campaign-card");
+        previous?.stop();
+        previous?.remove();
         const offer = offers[i];
         banner.classList.toggle("rc-sponsored", !!offer);
         const art = banner.querySelector(".dish-art");
         if (offer) {
             const {ad,link} = offer;
+            if (link.classList.contains("campaign-card")) {
+                banner.append(link);
+                link.onFailure = () => window.setHomeOffers(offers.filter(o => o && o !== offer));
+                controls.forEach((b,j) => b.setAttribute("aria-pressed",String(i === j)));
+                link.start();
+                unwatch = offer.observe(link);
+                return;
+            }
             banner.dataset.slide = "2";
             brand.textContent = "Sponsored";
             const headline = document.createElement("em");
@@ -113,8 +124,10 @@
         clearTimeout(timer);
         pause.textContent = paused ? '▶' : 'Ⅱ';
         pause.setAttribute('aria-label', paused ? 'Play slides' : 'Pause slides');
-        if (!document.documentElement.classList.contains("rc-lite") && offers.length !== 1 && !paused && !document.hidden && !touch && !browse.matches(':focus-visible')) {
-            timer = setTimeout(() => show(current + 1), 3000);
+        if (!banner.querySelector("dialog[open]") && !document.documentElement.classList.contains("rc-lite") && offers.length !== 1 && !paused && !document.hidden && !touch && !browse.matches(':focus-visible')) {
+            const ad = offers[current]?.ad;
+            const wait = ad?.mediaKind === "video" ? 30500 : ad?.mediaKind === "carousel" ? ad.media.length * 3000 : 3000;
+            timer = setTimeout(() => show(current + 1), wait);
         }
     }
     function show(index) {
@@ -129,12 +142,14 @@
         schedule();
     }
     controls.forEach((button, i) => button.onclick = () => show(i));
+    banner.addEventListener("campaign-zoom", schedule);
     pause.onclick = () => { paused = !paused; schedule(); };
     motion.addEventListener('change', () => { paused = motion.matches; schedule(); });
     document.addEventListener('visibilitychange', () => { touch = null; schedule(); });
     browse.addEventListener('focus', schedule);
     browse.addEventListener('blur', schedule);
     banner.addEventListener('touchstart', event => {
+        if (event.target.closest('video')) return;
         touch = event.touches.length === 1 ? event.touches[0] : null;
         schedule();
     }, {passive:true});
@@ -152,14 +167,22 @@
     }, {passive:false});
     const labels = Array.from(controls,b => b.getAttribute("aria-label"));
     window.setHomeOffers = items => {
-        offers = items.slice(0,controls.length);
+        banner.classList.toggle("has-campaigns",items.some(item=>item.link.classList.contains("campaign-card")));
+        offers = items.length ? [...slides.map(()=>null), ...items.slice(0,4)] : [];
+        while (controls.length > slides.length) controls.pop().remove();
+        for (let i=slides.length; i<offers.length; i++) {
+            const dot = controls[0].cloneNode(false);
+            dot.onclick = () => show(i);
+            pause.before(dot);
+            controls.push(dot);
+        }
         controls.forEach((b,i) => {
             b.hidden = !!offers.length && i >= offers.length;
             b.setAttribute("aria-label",offers[i]?.ad.shop || labels[i]);
         });
         pause.parentElement.hidden = offers.length === 1;
         pause.parentElement.setAttribute("aria-label",offers.length ? "Sponsored businesses" : "Featured categories");
-        show(0);
+        show(offers.length ? slides.length : 0);
     };
     document.addEventListener("ramjicart:mode",schedule);
     slide(0);

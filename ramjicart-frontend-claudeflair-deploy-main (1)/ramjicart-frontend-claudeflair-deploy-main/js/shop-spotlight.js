@@ -69,11 +69,12 @@ function spotlightLink(ad) {
             stopped = true;
             clearTimeout(timer);
             observer.disconnect();
+            node.removeEventListener("adready",measure);
             monitors.delete(monitor);
         }
         function measure() {
             clearTimeout(timer);
-            if (stopped || !visible || document.hidden || seq !== version) return;
+            if ((node.classList.contains("campaign-card") && node.dataset.ready !== "true") || stopped || !visible || document.hidden || seq !== version) return;
             timer = setTimeout(() => {
                 if (visible && !document.hidden && node.isConnected && seq === version)
                     post({ticket}).catch(() => {});
@@ -86,7 +87,8 @@ function spotlightLink(ad) {
         }, {threshold:[0,.5]});
         const monitor = {stop,measure};
         monitors.add(monitor);
-        observer.observe(node);
+        node.addEventListener("adready",measure);
+        observer.observe(node.querySelector(".campaign-stage") || node);
         return stop;
     }
     let holdTimer, heldOrder;
@@ -103,6 +105,26 @@ function spotlightLink(ad) {
         document.documentElement.classList.add("rc-order-hold");
         holdTimer = setTimeout(releaseScroll, 2000);
     }
+    // Local promotions never carry a paid view ticket.
+    function showOwn(i) {
+        let own;
+        if (page === "order") {
+            const [shop, headline, href, action] = i === 0
+                ? ["Ramjicart Daily", "Explore weekly and monthly meal plans.", "/daily.html", "Explore plans"]
+                : ["Ramjicart Rewards", "Check your rewards and available offers.", "/rewards.html", "View rewards"];
+            own = spotlightLink({house:true, shop, headline});
+            own.href = href;
+            own.querySelector("b").textContent = action + " →";
+            own.classList.add("rc-premium");
+        } else {
+            own = originals[i].cloneNode(true);
+            own.hidden = false;
+            if (own.getAttribute("href") === "/daily.html") daily.hidden = true;
+        }
+        slots[i].stop?.();
+        slots[i].replaceWith(own);
+        slots[i] = own;
+    }
     function reset() {
         releaseScroll();
         version++;
@@ -112,7 +134,8 @@ function spotlightLink(ad) {
         daily.hidden = true;
         originals.forEach((original,i) => {
             const fallback = original.cloneNode(true);
-            fallback.hidden = !enabled || page === "order";
+            slots[i].stop?.();
+            fallback.hidden = true;
             slots[i].replaceWith(fallback);
             slots[i] = fallback;
         });
@@ -123,43 +146,42 @@ function spotlightLink(ad) {
         if (!enabled) return;
         const config = await window.RamjicartMode?.();
         if (seq !== version || config?.pausedFeatures?.includes("ads")) return;
+        slots.forEach((_,i) => showOwn(i));
         if (!window.IntersectionObserver || !window.RamjicartAPI?.signedIn()) return;
         const loc = window.RamjicartLocation?.get();
         const lat = loc?.latitude ?? loc?.lat, lng = loc?.longitude ?? loc?.lng;
         if (!orderId && (!Number.isFinite(lat) || !Number.isFinite(lng))) return;
+        async function prepare(ad) {
+            const link = ad.mediaKind && ad.mediaKind !== "legacy"
+                ? await campaignCard(ad).ready : spotlightLink(ad);
+            return {ad,link,observe:node => watch(node,ad.ticket,seq)};
+        }
+        async function usable(ads) {
+            const results = await Promise.allSettled(ads.map(prepare));
+            return results.filter(r=>r.status==="fulfilled").map(r=>r.value);
+        }
         if (page === "home") {
-            post({page:"hero",lat,lng}).then(({ads}) => {
+            post({page:"hero",lat,lng}).then(async ({ads}) => {
                 if (seq !== version || !Array.isArray(ads)) return;
-                const offers = ads.filter(ad => ad.ticket).map(ad => {
-                    const link = spotlightLink(ad);
-                    return {ad, link, observe:node => watch(node,ad.ticket,seq)};
-                });
-                window.setHomeOffers?.(offers);
+                const offers = await usable(ads.filter(ad=>ad.ticket));
+                if (seq === version) window.setHomeOffers?.(offers);
             }).catch(() => {});
         }
         const {ads} = await post(orderId ? {page,orderId} : {page,lat,lng});
         if (seq !== version || !Array.isArray(ads)) return;
-        if (page === "order") {
-            const picks = [
-                ["Ramjicart Daily", "Explore weekly and monthly meal plans.", "/daily.html", "Explore plans"],
-                ["Ramjicart Rewards", "Check your rewards and available offers.", "/rewards.html", "View rewards"]
-            ];
-            for (let i = ads.length; i < slots.length; i++) {
-                const [shop, headline, href, action] = picks[i - ads.length];
-                const own = spotlightLink({house:true, shop, headline});
-                own.href = href;
-                own.querySelector("b").textContent = action + " \u2192";
-                own.classList.add("rc-premium");
-                slots[i].replaceWith(own);
-                slots[i] = own;
-            }
-        }
-        ads.slice(0,slots.length).forEach((ad,i) => {
-            const link = spotlightLink(ad);
+        const ready = await usable(ads.slice(0, slots.length));
+        if (seq !== version) return;
+        ready.forEach(({ad,link},i) => {
             if (page === "order") link.classList.add("rc-premium");
             if (originals[i].getAttribute("href") === "/daily.html") daily.hidden = false;
             slots[i].replaceWith(link);
             slots[i] = link;
+            link.onFailure = () => {
+                if (seq !== version) return;
+                showOwn(i);
+                releaseScroll();
+            };
+            link.start?.();
             if (!ad.house && ad.ticket) watch(link,ad.ticket,seq);
         });
         if (page === "order") showOrderOffers();

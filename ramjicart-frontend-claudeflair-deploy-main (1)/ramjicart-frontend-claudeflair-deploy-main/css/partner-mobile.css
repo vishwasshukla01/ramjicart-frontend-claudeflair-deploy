@@ -1,0 +1,60 @@
+#partnerNav,#partnerAlert {display:none}
+#partnerSearch {width: min(100%,280px);padding:12px 14px;font:16px system-ui;border:1px solid #ccd7d2;border-radius:12px;background:white;color:#10233f}
+#menu-section .menu-header {flex-wrap:wrap}
+#menuItems .menu-item-controls {display:flex;gap:5px;align-items:center}
+#menuItems .menu-item-controls button {min-height:44px;padding:5px 10px;display:flex;align-items:center;justify-content:center;gap:5px}
+#menuItems button[data-more] {min-width:44px;background:#f3f5f8;color:#243446;letter-spacing:1px}
+#menuItems button[aria-checked=false] {color:#415161;background:#eef1f4}
+.partner-switch {display:inline-block;background:#728093;border-radius:14px;width:34px;padding:3px;box-sizing:border-box}
+.partner-switch:before {content:"";display:block;background:white;width:14px;height:14px;border-radius:50%}
+[aria-checked=true] .partner-switch {background:#087652}
+[aria-checked=true] .partner-switch:before {transform:translateX(14px)}
+#menuItems button:disabled {opacity:.55;cursor:wait}
+.product-dialog button[data-delete-product] {background:#fff0ea;color:#a23218;grid-column:1/-1}
+.product-dialog h2 {overflow-wrap:anywhere}
+@media(max-width:760px) {
+ html {scroll-padding-top:85px;scroll-padding-bottom:100px}
+ body[data-page=resturenthomepage] {padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+ .header #restaurantAccount,.header .header-divider,.header .main-upperdiv h4 {display:none!important}
+ .header .header-container {min-height:62px!important;padding:8px 10px!important;gap:4px!important}
+ .header .header-right {gap:4px!important}
+ .header .main-upperdiv h1 {font-size:16px!important;display:flex;align-items:center;gap:5px}
+ .header .main-upperdiv h1 img {width:30px!important;height:30px!important}
+ #partnerNav {display:flex;position:fixed;bottom:0;left:0;right:0;z-index:1000;padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:white;box-shadow:0 -3px 18px #132a4414;border-top:1px solid #eee}
+ #partnerNav a {flex:1;display:grid;justify-items:center;gap:3px;padding:6px 0;font:600 11px system-ui;color:#394757;border-radius:13px;text-decoration:none}
+ #partnerNav svg {width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linejoin:round;stroke-linecap:round}
+ #partnerNav a.current {color:#aa390c;background:#fff0e6}
+ #partnerAlert:not([hidden]) {display:block;position:fixed;bottom:calc(70px + env(safe-area-inset-bottom));left:12px;right:12px;text-align:center;padding:13px;background:#94300c;color:white;border-radius:14px;z-index:999;font:bold 15px system-ui}
+ #menu-section {width:calc(100% - 16px)!important;margin:18px auto!important;padding:10px!important;box-sizing:border-box}
+ #menu-section .menu-header {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-bottom:12px}
+ #menu-section .back-to-dashboard,#menu-section .menu-title p {display:none}
+ #partnerSearch {width:100%}
+ #menu-section .menu-filters {display:flex;flex-wrap:nowrap;overflow:auto;justify-content:flex-start;gap:7px;width:100%;padding:3px 0}
+ #menu-section .category-filter {min-height:40px;flex:none}
+ #menuItems {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:10px!important}
+ #menuItems .menu-item {display:grid!important;grid-template-columns:70px minmax(0,1fr);gap:8px 11px;align-items:center;margin:0;padding:10px!important;min-height:0;height:auto;transform:none}
+ #menuItems .menu-item-image {width:70px!important;height:70px!important;object-fit:cover;margin:0;padding:0}
+ #menuItems .menu-item-content {padding:0;min-width:0;display:flex;flex-wrap:wrap;gap:3px 10px;align-items:center;text-align:left;overflow-wrap:anywhere}
+ #menuItems .menu-item-content>* {margin:0;font:13px/1.35 system-ui;color:#506173}
+ #menuItems .menu-item-name {width:100%;font:bold 16px/1.2 system-ui;color:#10233f}
+ #menuItems .menu-item-category {width:100%}
+ #menuItems .menu-item-price {font-weight:700;color:#076448;font-size:15px}
+ #menuItems .menu-item-status,#menuItems .menu-item-options:empty {display:none}
+ #menuItems .menu-item-options:not(:empty) {width:100%;order:4}
+ #menuItems .menu-item-controls {grid-column:1/-1;padding:0;flex-wrap:nowrap}
+ #menuItems button[data-quick] {flex:1;font-size:13px;padding-inline:3px}
+ .product-dialog input,.product-dialog select {font-size:16px}
+}
+@media(max-width:365px){.header .main-upperdiv h1 img{display:none!important}}
+
+.partner-add-link {font:600 14px system-ui;color:#075d43;text-decoration:none;padding:12px 5px}
+@media(max-width:760px){
+ #menu-section .menu-header {grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ #menu-section .menu-filters,#partnerSearch {grid-column:1/-1}
+ #menu-section .menu-title h2 {font-size:17px}
+ #menu-section .menu-title .menu-icon {display:none}
+ #menuItems .menu-item-image {background:#fff3e9}
+ #menuItems .menu-item {grid-template-columns:60px minmax(0,1fr);padding:8px!important;gap:6px 11px}
+ #menuItems .menu-item-image {width:60px!important;height:60px!important}
+ #restaurantLogoutButton {white-space:nowrap;padding:5px 8px!important}
+}

@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex"><title>Ramjicart Ads</title>
 <link rel="stylesheet" href="css/daily.css">
 <script src="config.js"></script><script defer src="js/config.js"></script>
-<script defer src="js/api.js?v=advertiser"></script><script defer src="js/promote-shop.js?v=cover1"></script><link rel="stylesheet" href="css/payment-ui.css"><script src="js/payment-ui.js"></script><link rel="stylesheet" href="css/ads-cover.css?v=1"></head>
+<script defer src="js/api.js?v=advertiser"></script><link rel="stylesheet" href="css/campaign-card.css?v=11"><script defer src="js/campaign-card.js?v=11"></script><script defer src="js/promote-shop.js?v=media11"></script><link rel="stylesheet" href="css/payment-ui.css"><script src="js/payment-ui.js"></script><link rel="stylesheet" href="css/ads-cover.css?v=1"></head>
 <body><header><a href="/">Ramji<span>cart</span></a><a id="back" href="/">Home</a></header>
 <main><section id="coverPanel">
 <div id="coverFrame" hidden><img id="coverImage" alt="Business cover photo"></div>
@@ -30,10 +30,10 @@
 <a href="login.html?ads=1">Sign in or register →</a></section>
 <form id="business" method="post" class="panel" hidden>
 <h2>Create your advertiser profile</h2>
-<p>Your name, website and photo will appear in your ads. Check these details before saving.</p>
+<p>Your business name appears on your ads. Add a website for linked posters. Check these details before saving.</p>
 <div class="row"><label>Business name<input name="name" autocomplete="organization" maxlength="80" required></label>
 <label>Contact number<input name="phone" type="tel" pattern="[6-9][0-9]{9}" maxlength="10" placeholder="10 digits" required></label></div>
-<label>Website<input name="website" type="url" placeholder="https://example.in" maxlength="300" pattern="https://.+" required></label>
+<label>Website (optional for unlinked ads)<input name="website" type="url" placeholder="https://example.in" maxlength="300" pattern="https://.+"></label>
 <label>Business photo or logo (optional, up to 2 MB)<input type="file" name="logo" accept="image/jpeg,image/webp,image/png"></label>
 <h3>Where is your business?</h3>
 <label>Area and city<input name="locality" maxlength="100" placeholder="Gaur, Basti" required></label>
@@ -45,6 +45,9 @@
 <form class="panel" id="campaign" hidden><h2 id="campaignTitle">Promote your menu</h2>
 <label hidden id="businessOptions">Banner headline<input name="headline" maxlength="70" placeholder="Class 10 &amp; 12 tuition in Basti"></label>
 <label id="restaurantOptions">Banner headline<select name="creative"><option value="menu">Explore our menu</option><option value="popular">Discover our favourites</option><option value="local">Order from a local kitchen</option></select></label>
+<label>Ad format<select id="mediaKind" name="mediaKind"><option value="photo">Photo only</option><option value="link">Photo + link</option><option value="carousel">Carousel</option><option value="video">Video</option></select></label>
+<label>Campaign media<input type="file" name="media" id="mediaFiles" required aria-describedby="mediaHint"></label>
+<p id="mediaHint"></p><div id="creativePreview" aria-live="polite"></div>
 <p id="destination">Your shop name, logo and menu link appear in your selected placement.</p><p>One charge per viewer per day across all placements.</p>
 <label>Placement<select name="placement" style="width:100%;padding:12px;border-radius:12px"><option value="standard">Home &amp; Rewards</option><option value="order">Premium · Order confirmation</option><option value="hero">Premium · Home slider</option></select></label>
 <div class="row"><label>Radius (km)<input type="number" min="1" max="20" required name="radius" value="3"></label>

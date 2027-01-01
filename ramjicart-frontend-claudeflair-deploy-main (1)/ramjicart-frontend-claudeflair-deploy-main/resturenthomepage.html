@@ -1609,6 +1609,7 @@ body {
     <script src="js/notifications.js?v=offers8" defer></script>
     <link rel="stylesheet" href="css/restaurant-editor.css">
     <script src="/js/pages.js"></script>
+<link rel="stylesheet" href="css/partner-mobile.css">
 </head>
 
 <body data-page="resturenthomepage" data-surface="paper">
@@ -1846,7 +1847,7 @@ body {
     <div id="reportSummary" class="report-summary"></div>
     <div class="report-table-wrap"><table class="report-table"><thead><tr><th>Order</th><th>Name</th><th>Date</th><th>Item sales</th></tr></thead><tbody id="reportRows"></tbody></table></div>
 </section>
-<section class="add-product-section">
+<section class="add-product-section" id="partner-add">
 
     <div class="section-header">
         <h2>Add New Product</h2>
@@ -1977,6 +1978,8 @@ body {
             </div>
         </div>
 
+        <a class="partner-add-link" href="#partner-add">+ Add item</a>
+        <input type="search" id="partnerSearch" placeholder="Search menu items" aria-label="Search menu items">
         <div class="menu-filters"></div>
 
         <a class="back-to-dashboard" href="#dashboard">← Dashboard</a>
@@ -2273,6 +2276,27 @@ document.addEventListener("error", function (event) {
     }
 }, true);
 
+const productBusy = new Set();
+const partnerSearch = document.getElementById("partnerSearch");
+partnerSearch.addEventListener("input", () => renderMenuProducts(menuProducts));
+
+function quickPriceStock(product) {
+    const dialog = productDialog(product.name, `
+        <label>Price (₹)<input required type="number" name="price" min="0.01" step="0.01" inputmode="decimal"></label>
+        <label>Stock<input type="number" name="stockQuantity" min="0" step="0.01" inputmode="decimal" placeholder="Not tracked"></label>
+        <small class="wide">Leave stock blank to stop tracking. Enter 0 for sold out.</small>`,
+        "Save", async form => {
+            const changed = {};
+            for (const field of ["price","stockQuantity"]) {
+                const value = form.elements[field].value;
+                if (value !== String(product[field] ?? "")) changed[field] = value;
+            }
+            if (Object.keys(changed).length) await updateMenuFields(product, changed);
+        });
+    for (const field of ["price","stockQuantity"]) dialog.querySelector('[name="'+field+'"]').value = product[field] ?? "";
+    dialog.showModal();
+}
+
 function renderMenuProducts(products) {
     products = renderMenuFilters(products);
 
@@ -2321,7 +2345,6 @@ function renderMenuProducts(products) {
         productCard.innerHTML = `
 
             <img loading="lazy"
-                loading="lazy"
                 class="menu-item-image"
                 src="${escapeMenuHtml(product.image || "images/food-placeholder.svg")}" 
                 alt="${escapeMenuHtml(product.name || "Product")}"
@@ -2356,11 +2379,31 @@ function renderMenuProducts(products) {
 
         const controls = document.createElement("div");
         controls.className = "menu-item-controls";
-        controls.innerHTML = `<button type="button" data-toggle-product="${Number(product.id)}">${product.available ? "Mark unavailable" : "Mark available"}</button><button type="button" data-edit-product="${Number(product.id)}">Edit</button><button type="button" data-delete-product="${Number(product.id)}">Remove</button>`;
-        controls.querySelector("[data-toggle-product]").addEventListener("click", () => toggleMenuProduct(product));
+        controls.innerHTML = `
+            <button type="button" data-toggle-product="${Number(product.id)}" role="switch" aria-checked="${!!product.available}">
+              <span class="partner-switch"></span>${product.available ? "On" : "Off"}
+            </button>
+            <button type="button" data-quick>Price &amp; stock</button>
+            <button type="button" data-more aria-haspopup="dialog">•••</button>`;
+        const toggle = controls.querySelector("[data-toggle-product]");
+        toggle.setAttribute("aria-label", "Availability for " + product.name);
+        toggle.onclick = () => updateMenuFields(product, {available:!product.available}).catch(error => alert(error.message));
+        controls.querySelector("[data-quick]").onclick = () => quickPriceStock(product);
+        const more = controls.querySelector("[data-more]");
+        more.setAttribute("aria-label", "More options for " + product.name);
+        more.onclick = () => {
+            const choices = productDialog(product.name, '<button type="button" data-delete-product>Remove product</button>', "Edit product", async () => {
+                choices.close();
+                editMenuProduct(product);
+            });
+            choices.querySelector("[data-delete-product]").onclick = () => {
+                choices.close();
+                deleteMenuProduct(product);
+            };
+            choices.showModal();
+        };
+        if (productBusy.has(product.id)) controls.querySelectorAll("button").forEach(b=>b.disabled=true);
         productCard.appendChild(controls);
-        controls.querySelector("[data-edit-product]").addEventListener("click", () => editMenuProduct(product));
-        controls.querySelector("[data-delete-product]").addEventListener("click", () => deleteMenuProduct(product));
         menuItems.appendChild(productCard);
 
     });
@@ -2627,14 +2670,24 @@ function chooseProductImages(existingImages, dialog, previous) {
     });
 }
 
-async function toggleMenuProduct(product) {
+async function updateMenuFields(product, fields) {
+    if (productBusy.has(product.id)) return;
+    productBusy.add(product.id);
+    const buttons = () => document.querySelector(`[data-toggle-product="${Number(product.id)}"]`)?.parentElement.querySelectorAll("button");
+    buttons()?.forEach(b=>b.disabled=true);
     try {
-        const response = await fetch(`/api/restaurant/products/${product.id}`, {method:"PUT", headers:{"Content-Type":"application/json","X-CSRFToken":orderCsrfToken()}, body:JSON.stringify({available:!product.available})});
+        const response = await fetch(`/api/restaurant/products/${product.id}`, {
+            method:"PUT", headers:{"Content-Type":"application/json","X-CSRFToken":orderCsrfToken()},
+            body:JSON.stringify(fields)
+        });
         const result = await response.json();
-        if (!response.ok) throw new Error(result.message || "Availability could not be updated.");
+        if (!response.ok || result.id !== product.id) throw Error(result.detail || result.message || "Could not update product.");
         menuProducts = menuProducts.map(item => item.id === result.id ? result : item);
         renderMenuProducts(menuProducts);
-    } catch (error) { alert(error.message); }
+    } finally {
+        productBusy.delete(product.id);
+        buttons()?.forEach(b=>b.disabled=false);
+    }
 }
 
 function deleteMenuProduct(product) {
@@ -2679,7 +2732,11 @@ function renderMenuFilters(products) {
         });
         filters.append(button);
     }
-    return current ? products.filter(product => product.category === current) : products;
+    const query = partnerSearch.value.trim().toLowerCase();
+    const active = filters.querySelector(".active");
+    if (active) filters.scrollLeft += active.getBoundingClientRect().left - filters.getBoundingClientRect().left - 8;
+    return products.filter(product => (!current || product.category === current) &&
+        (!query || String(product.name).toLowerCase().includes(query)));
 }
 
 
@@ -3137,6 +3194,11 @@ function renderNewOrderAlerts(pendingOrders) {
     const alertBox = document.getElementById("newOrderAlerts");
     const activeAlerts = pendingOrders.filter(order => ringingPendingOrderIds.has(order.id));
     alertBox.hidden = activeAlerts.length === 0;
+    const promptLink = document.getElementById("partnerAlert");
+    if (promptLink) {
+        promptLink.hidden = !activeAlerts.length;
+        promptLink.textContent = 'New orders (' + activeAlerts.length + ') · View orders →';
+    }
     document.title = activeAlerts.length
         ? `(${activeAlerts.length}) New Order!`
         : originalRestaurantTitle;
@@ -3715,6 +3777,26 @@ loadRestaurantReport();
         });
     </script>
 
+<nav id="partnerNav" aria-label="Partner shortcuts">
+<a href="#dashboard"><svg viewBox="0 0 24 24"><path d="M3 10L12 3L21 10V21H14V14H10V21H3Z"/></svg>Home</a>
+<a href="#restaurant-orders"><svg viewBox="0 0 24 24"><path d="M5 3H19V21L15 19L12 21L9 19L5 21Z M9 8H15M9 13H15"/></svg>Orders</a>
+<a href="#menu-section"><svg viewBox="0 0 24 24"><path d="M3 4H10V11H3ZM14 4H21V11H14ZM3 15H10V21H3ZM14 15H21V21H14Z"/></svg>Menu</a>
+<a href="#restaurant-reports"><svg viewBox="0 0 24 24"><path d="M4 3V21H22M9 16V11M14 16V5M19 16V8"/></svg>Reports</a>
+<a href="resturentprofilepage.html"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21Q4 14 12 14T20 21"/></svg>Profile</a>
+</nav>
+<a id="partnerAlert" href="#newOrderAlerts" hidden></a>
+<script>
+const shortcuts = document.querySelectorAll('#partnerNav a[href^="#"]');
+function markShortcut(){
+    const active = Array.from(shortcuts)
+        .map(link => ({link, top:document.querySelector(link.hash).getBoundingClientRect().top}))
+        .filter(entry => entry.top <= 120)
+        .sort((a,b) => b.top - a.top)[0]?.link;
+    shortcuts.forEach(a=>a.classList.toggle('current', a === (active || shortcuts[0])));
+}
+window.addEventListener('scroll', markShortcut, {passive:true});
+markShortcut();
+</script>
 </body>
 
 </html>

@@ -145,7 +145,8 @@
             get("restaurantOptions").hidden = true;
             get("businessOptions").hidden = false;
             form.elements.headline.required = true;
-            get("destination").textContent = "Visit website → " + data.website;
+            destination = data.website;
+            format.querySelector('[value="link"]').disabled = !destination;
         } else {
             get("back").href = "resturenthomepage.html";
             get("back").textContent = "Back to shop";
@@ -157,7 +158,8 @@
         choices[2].disabled = choices[1].disabled = !data.orderRate;
         choices[1].textContent = "Premium · Order confirmation · " + money(data.orderRate) + "/view";
         get("shop").textContent = data.shop;
-        form.hidden = false;
+        form.hidden = !data.campaignMedia;
+        if (form.hidden) notice.textContent = "Campaign uploads are being upgraded. Please try again later.";
         estimate();
         const list = get("list");
         list.textContent = data.campaigns.length ? "" : "No campaigns yet.";
@@ -175,6 +177,7 @@
             add("small", "#" + ad.id + " · " + ad.radius + " km");
             add("small", ad.hero ? "Premium · Home slider" : ad.premium ? "Premium · Order confirmation" : "Home & Rewards");
             add("h3", ad.headline);
+            add("small", ({photo:"Photo only", link:"Photo + link", carousel:"Carousel", video:"Video"})[ad.mediaKind] || "Classic banner");
             add("b", !ad.approved ? "Disabled by owner" : !ad.paid ? "Awaiting payment" :
                 ad.paused ? "Paused" : ad.budget-ad.spent < ad.rate ? "Complete" : ad.todayViews >= Math.floor(ad.daily/ad.rate) ? "Daily limit reached" : "Active");
             add("p", ad.views + " paid views · " + money(ad.rate) + " each");
@@ -234,18 +237,75 @@
                 result = await request();
             }
             draw(result);
-            if (data?.action === "create") get("list").scrollIntoView();
+            if (data instanceof FormData && data.get("action") === "create") {
+                configureMedia();
+                get("list").scrollIntoView();
+            }
         } catch (error) {
             notice.textContent = error.message;
             notice.scrollIntoView();
             if (form.hidden && data) await request().then(draw).catch(() => {});
         } finally { stop?.(); busy = false; }
     }
+    const format = get("mediaKind"), upload = get("mediaFiles"), previewBox = get("creativePreview");
+    let filesReady = false, previewUrls = [], destination = "";
+    function clearMedia() {
+        filesReady = false;
+        previewBox.firstChild?.stop?.();
+        previewBox.replaceChildren();
+        previewUrls.forEach(url=>URL.revokeObjectURL(url));
+        previewUrls = [];
+    }
+    function configureMedia() {
+        clearMedia();
+        upload.value = "";
+        const kind = format.value;
+        upload.multiple = kind === "carousel";
+        upload.accept = kind === "video" ? "video/mp4" : "image/jpeg,image/png,image/webp";
+        get("mediaHint").textContent = kind === "video" ? "H.264 MP4 · up to 30 seconds, 10 MB · AAC audio or silent" :
+            (upload.multiple ? "Choose 2–5 photos" : "Choose one photo") + " · JPG, PNG or WebP · up to 2 MB each";
+        get("destination").textContent = kind === "link" ? (destination ? "Visit website → "+destination : "Opens your restaurant menu") : "No destination link";
+    }
+    format.onchange = configureMedia;
+    upload.onchange = async () => {
+        clearMedia();
+        const files = Array.from(upload.files);
+        if (!files.length) return;
+        if ((upload.multiple ? files.length<2 || files.length>5 : files.length!==1) ||
+            files.some(file=>file.size > (format.value==="video"?10:2)*1048576)) {
+            previewBox.textContent = get("mediaHint").textContent;
+            return;
+        }
+        previewUrls = files.map(file=>URL.createObjectURL(file));
+        const card = campaignCard({mediaKind:format.value,media:previewUrls,shop:get("shop").textContent,
+            headline:form.elements.headline.value || "Ad preview",website:destination},true);
+        previewBox.append(card);
+        try {
+            await card.ready;
+            if (!card.isConnected) return;
+            card.start();
+            filesReady = true;
+        } catch {
+            if (card.isConnected) {
+                clearMedia();
+                previewBox.textContent = "Cannot play or display this file. " + get("mediaHint").textContent;
+            }
+        }
+    };
+    configureMedia();
     form.onsubmit = e => {
         e.preventDefault();
-        const data = Object.fromEntries(new FormData(form));
-        if (!data.viewLimit) delete data.viewLimit;
-        run({...data,action:"create",rate});
+        if (busy) return;
+        if (!filesReady) {
+            notice.textContent = "Wait for a valid media preview before creating the campaign.";
+            upload.focus();
+            return;
+        }
+        const data = new FormData(form);
+        if (!data.get("viewLimit")) data.delete("viewLimit");
+        data.set("action","create");
+        data.set("rate",rate);
+        run(data);
     };
     const id = new URLSearchParams(location.search).get("verify");
     if (!RamjicartAPI.signedIn()) { get("welcome").hidden = false; return; }

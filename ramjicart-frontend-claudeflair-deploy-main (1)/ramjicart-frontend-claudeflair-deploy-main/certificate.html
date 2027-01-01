@@ -143,7 +143,7 @@
             border: 3px solid #ff7417;
             border-radius: 50%;
             object-fit: cover;
-            object-position: center 28%;
+            object-position: center 4%;
         }
         .ceo-signature { min-width: 0; }
         .signature-mark {
@@ -156,11 +156,13 @@
             position: absolute;
             top: 50%;
             left: 50%;
-            width: 72px;
-            height: 128px;
+            width: 148px;
+            height: 263px;
+            max-width: none;
             object-fit: contain;
             filter: brightness(0) opacity(.78);
-            transform: translate(-50%, -50%) rotate(270deg);
+            /* Center the ink, accounting for the transparent signature margins. */
+            transform: translate(-50%, -50%) rotate(270deg) translate(-22.8%, 2%);
         }
         .signature-rule { width: 170px; border-top: 1px solid #10233f; }
         .ceo-signature strong { display: block; margin-top: 5px; font-size: 15px; }
@@ -228,7 +230,7 @@
             .ceo-photo { width: 62px; height: 62px; flex-basis: 62px; }
             .signature-mark, .signature-rule { width: 140px; }
             .signature-mark { height: 64px; }
-            .signature-mark img { width: 64px; height: 114px; }
+            .signature-mark img { width: 122px; height: 217px; }
         }
         @media print {
             @page { size: A4 landscape; margin: 8mm; }

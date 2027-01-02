@@ -49,3 +49,22 @@ html.rc-order-hold, html.rc-order-hold body {
     overscroll-behavior: none;
     touch-action: pinch-zoom;
 }
+
+.ramji-art{padding:0;box-sizing:border-box;scroll-margin-bottom:95px;--ink:#431708;--accent:#ffdc8a;position:relative;container-type:inline-size;isolation:isolate;overflow:hidden;border-radius:22px;margin:16px auto;width:100%;background:var(--ink);text-align:left}
+.ramji-art.art-coins{--ink:#25132e;--accent:#ffdc8a}
+.ramji-art.art-meals{--ink:#123c31;--accent:#ffe6a5}
+.ramji-art.art-friends{--ink:#590f2c;--accent:#ffe2b2}
+.ramji-art>a{display:flex;align-items:center;position:relative;box-sizing:border-box;min-height:clamp(172px,33cqw,310px);padding:clamp(16px,4cqw,48px);color:white;text-decoration:none;font:600 14px/1.15 system-ui}
+.ramji-art .art-picture{position:absolute;inset:0 0 0 36%;background:url('../images/category-stories.webp') 100% 0/max(200%, 96cqw) 200%;mask-image:linear-gradient(90deg,transparent,#000 45%);z-index:-1}
+.ramji-art.art-meals .art-picture{background:url('../images/ramjicart-food-and-groceries.webp') left center/cover}
+.ramji-art.art-friends .art-picture{background-position:100% 100%}
+.ramji-art video{width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.ramji-art .art-copy{display:grid;justify-items:start;gap:clamp(9px,2cqw,19px);width:55%;text-shadow:0 1px 5px #0005}
+.ramji-art .art-copy small{font:800 clamp(10px,1.7cqw,14px)/1.2 system-ui;letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+.ramji-art .art-copy strong{font:700 clamp(20px,5.4cqw,49px)/1.02 Georgia,serif;color:white;letter-spacing:-.035em;text-wrap:balance}
+.ramji-art .art-copy b{display:inline-block;border-radius:30px;padding:10px 14px;background:var(--accent);color:var(--ink);font:750 clamp(12px,2cqw,16px)/1.2 system-ui;text-shadow:none}
+.ramji-art button{margin:0;position:absolute;bottom:10px;right:10px;border-radius:50%;background:#170e0cc9;color:white;border:1px solid #ffffff70;width:40px;height:40px;padding:0;font:700 16px system-ui;cursor:pointer}
+.ramji-art a:focus-visible{outline:3px solid white;outline-offset:-5px}
+.order-offers .ramji-art{margin:0;min-width:0}
+.order-offers .ramji-art>a{min-height:149px}
+@container (max-width:420px){.ramji-art .art-picture{left:34%;background-size:auto 200%;background-repeat:no-repeat}.ramji-art .art-copy{width:54%}.ramji-art .art-copy b{padding:10px 11px}}

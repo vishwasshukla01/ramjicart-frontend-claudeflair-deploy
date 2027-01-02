@@ -1,4 +1,4 @@
-.campaign-card{display:block;box-sizing:border-box;width:100%;min-width:0;margin:14px auto;max-width:840px;border-radius:18px;overflow:hidden;background:#f4f5f2;color:#fff;font:600 14px system-ui;box-shadow:0 1px 6px #10233f18}
+.campaign-card{padding:0;display:block;box-sizing:border-box;width:100%;min-width:0;margin:14px auto;max-width:840px;border-radius:18px;overflow:hidden;background:#f4f5f2;color:#fff;font:600 14px system-ui;box-shadow:0 1px 6px #10233f18}
 .campaign-card .campaign-label{background:#074f3f;color:#fff;padding:7px 14px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .campaign-card .campaign-stage{position:relative;line-height:0}
 .campaign-card .campaign-stage :is(img,video){display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;border-radius:0;margin:0}

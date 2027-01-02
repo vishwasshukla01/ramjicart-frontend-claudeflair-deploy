@@ -105,25 +105,108 @@ function spotlightLink(ad) {
         document.documentElement.classList.add("rc-order-hold");
         holdTimer = setTimeout(releaseScroll, 2000);
     }
-    // Local promotions never carry a paid view ticket.
-    function showOwn(i) {
-        let own;
-        if (page === "order") {
-            const [shop, headline, href, action] = i === 0
-                ? ["Ramjicart Daily", "Explore weekly and monthly meal plans.", "/daily.html", "Explore plans"]
-                : ["Ramjicart Rewards", "Check your rewards and available offers.", "/rewards.html", "View rewards"];
-            own = spotlightLink({house:true, shop, headline});
-            own.href = href;
-            own.querySelector("b").textContent = action + " →";
-            own.classList.add("rc-premium");
-        } else {
-            own = originals[i].cloneNode(true);
-            own.hidden = false;
-            if (own.getAttribute("href") === "/daily.html") daily.hidden = true;
+    // Built-in artwork remains available without a campaign, login or GPS.
+    const designs = {
+        home0: ["coins", "Ramji Coins", "Make every bite count", "Explore rewards", "/rewards.html"],
+        rewards0: ["local", "Ramjicart", "Hungry? Find a local favourite", "Browse shops", "/"],
+        rewards1: ["meals", "Ramjicart Daily", "Your week, one meal at a time", "Explore plans", "/daily.html"],
+        rewards2: ["friends", "Ramji Coins", "More fun with friends", "Invite friends", "#invite"],
+        order0: ["meals", "Ramjicart Daily", "Plan your next meal", "Explore plans", "/daily.html"],
+        order1: ["coins", "Ramji Coins", "Check your rewards", "View rewards", "/rewards.html"]
+    };
+    let banners = {};
+    function artwork(key) {
+        const [theme,brand,title,action,href] = designs[key];
+        const box = document.createElement("section");
+        box.className = "ramji-art art-" + theme;
+        const link = document.createElement("a");
+        link.href = href;
+        link.innerHTML = '<span class="art-picture"></span><span class="art-copy"><small></small><strong></strong><b></b></span>';
+        link.querySelector("small").textContent = brand;
+        link.querySelector("strong").textContent = title;
+        link.querySelector("b").textContent = action + " →";
+        box.append(link);
+        const picture = link.firstChild;
+        const motion = matchMedia("(prefers-reduced-motion: reduce)");
+        if (!["home0","rewards0"].includes(key) || !window.IntersectionObserver ||
+            motion.matches || navigator.connection?.saveData) return box;
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        let paused = false, visible = false, timer, frame = 0, movie;
+        function update() {
+            clearInterval(timer);
+            const running = visible && !paused && !document.hidden && box.isConnected;
+            toggle.textContent = paused ? "▶" : "Ⅱ";
+            toggle.setAttribute("aria-label", (paused ? "Play " : "Pause ") + brand + " banner");
+            if (movie) {
+                if (running) {
+                    if (!movie.src) movie.src = "/images/ramji-market.mp4";
+                    movie.play().catch(() => {
+                        if (movie && !movie.error && !document.hidden && visible && !paused) {
+                            paused = true;
+                            update();
+                        }
+                    });
+                } else movie.pause();
+            } else if (running) {
+                timer = setInterval(() => {
+                    frame = (frame + 1) % 4;
+                    picture.style.backgroundPosition = ["100% 0","100% 100%","0 0","0 100%"][frame];
+                }, 3500);
+            }
         }
+        if (key === "home0") {
+            movie = document.createElement("video");
+            movie.muted = movie.playsInline = movie.loop = true;
+            movie.onplaying = () => movie.style.opacity = "1";
+            movie.onerror = () => { movie.remove(); movie = null; update(); };
+            picture.append(movie);
+        }
+        toggle.onclick = () => { paused = !paused; update(); };
+        box.append(toggle);
+        const observer = new IntersectionObserver(entries => {
+            visible = entries[entries.length-1].intersectionRatio >= .25;
+            update();
+        }, {threshold:.25});
+        box.start = () => {
+            update();
+            observer.observe(box);
+            document.addEventListener("visibilitychange",update);
+        };
+        box.stop = () => {
+            observer.disconnect();
+            document.removeEventListener("visibilitychange",update);
+            clearInterval(timer);
+            visible = false;
+            if (movie) { movie.onerror = null; movie.pause(); }
+        };
+        return box;
+    }
+    function showOwn(i, useUpload = true) {
+        const key = page + i;
+        const custom = banners[key];
+        const own = custom === false ? document.createElement("div") : artwork(key);
+        own.hidden = custom === false;
+        own.dataset.spotlight = "";
+        own.dataset.page = page;
+        if (page === "order" && !own.hidden) own.classList.add("rc-premium");
+        if (originals[i].getAttribute("href") === "/daily.html") daily.hidden = !custom;
         slots[i].stop?.();
         slots[i].replaceWith(own);
         slots[i] = own;
+        own.start?.();
+        if (!useUpload || !custom?.media?.length || !window.IntersectionObserver) return;
+        const card = campaignCard({...custom, shop:"Ramjicart", headline:designs[key][2]});
+        card.querySelector(".campaign-label").textContent = "Ramjicart";
+        card.ready.then(() => {
+            if (slots[i] !== own) return card.stop();
+            if (page === "order") card.classList.add("rc-premium");
+            own.stop?.();
+            own.replaceWith(card);
+            slots[i] = card;
+            card.onFailure = () => { if (slots[i] === card) showOwn(i,false); };
+            card.start();
+        }).catch(() => card.stop());
     }
     function reset() {
         releaseScroll();
@@ -146,11 +229,14 @@ function spotlightLink(ad) {
         if (!enabled) return;
         const config = await window.RamjicartMode?.();
         if (seq !== version || config?.pausedFeatures?.includes("ads")) return;
-        slots.forEach((_,i) => showOwn(i));
-        if (!window.IntersectionObserver || !window.RamjicartAPI?.signedIn()) return;
+        banners = config?.ramjiBanners || {};
+        const canRequest = window.IntersectionObserver && window.RamjicartAPI?.signedIn();
         const loc = window.RamjicartLocation?.get();
         const lat = loc?.latitude ?? loc?.lat, lng = loc?.longitude ?? loc?.lng;
-        if (!orderId && (!Number.isFinite(lat) || !Number.isFinite(lng))) return;
+        const requestAds = canRequest && (orderId || (Number.isFinite(lat) && Number.isFinite(lng)));
+        // Delay R2 downloads until we know which slots have a paid campaign.
+        slots.forEach((_,i) => showOwn(i,!requestAds));
+        if (!requestAds) return;
         async function prepare(ad) {
             const link = ad.mediaKind && ad.mediaKind !== "legacy"
                 ? await campaignCard(ad).ready : spotlightLink(ad);
@@ -167,17 +253,22 @@ function spotlightLink(ad) {
                 if (seq === version) window.setHomeOffers?.(offers);
             }).catch(() => {});
         }
-        const {ads} = await post(orderId ? {page,orderId} : {page,lat,lng});
-        if (seq !== version || !Array.isArray(ads)) return;
+        const result = await post(orderId ? {page,orderId} : {page,lat,lng}).catch(() => null);
+        if (seq !== version) return;
+        const ads = Array.isArray(result?.ads) ? result.ads : [];
         const ready = await usable(ads.slice(0, slots.length));
         if (seq !== version) return;
+        for (let i = ready.length; i < slots.length; i++) {
+            if (banners[page+i]) showOwn(i);
+        }
         ready.forEach(({ad,link},i) => {
             if (page === "order") link.classList.add("rc-premium");
             if (originals[i].getAttribute("href") === "/daily.html") daily.hidden = false;
+            slots[i].stop?.();
             slots[i].replaceWith(link);
             slots[i] = link;
             link.onFailure = () => {
-                if (seq !== version) return;
+                if (seq !== version || slots[i] !== link) return;
                 showOwn(i);
                 releaseScroll();
             };
